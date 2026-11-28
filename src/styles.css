@@ -2379,30 +2379,6 @@ button {
 }
 
 /* ── The week: Monday to Sunday, one icon per session ────── */
-.resume-bar {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 0.92rem;
-}
-
-.resume-bar .grow {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.resume-bar .ico {
-  color: var(--muted);
-}
-
 .live {
   width: 9px;
   height: 9px;
@@ -2976,15 +2952,6 @@ button.block:active {
   gap: 14px;
 }
 
-.wk-dash {
-  display: block;
-  width: 22px;
-  height: 2px;
-  margin: 6px 4px;
-  border-radius: 2px;
-  background: var(--line);
-}
-
 /* A note: pale, tinted from its space, a little askew, with a folded corner. */
 .postit {
   --paper: color-mix(in srgb, var(--space, var(--accent)) 22%, #fffdf4);
@@ -3090,6 +3057,35 @@ button.block:active {
   .pi-stamp {
     border-color: var(--ok);
     color: var(--ok);
+  }
+}
+
+/* A day with nothing scheduled: a paler, plain note. It is not a link. */
+.postit.rest {
+  --paper: #f6f3ea;
+  color: var(--muted);
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.05),
+    0 4px 10px -6px rgba(0, 0, 0, 0.18);
+}
+
+.postit.rest .pi-ico {
+  color: var(--faint);
+}
+
+.postit.rest b {
+  font-weight: 600;
+}
+
+.postit.rest:active {
+  transform: rotate(var(--tilt, 0deg));
+}
+
+@media (prefers-color-scheme: dark) {
+  .postit.rest {
+    --paper: #26251f;
+    color: var(--muted);
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.6);
   }
 }
 
@@ -3797,6 +3793,63 @@ button.block:active {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--muted);
+}
+
+/* Today's one-off sessions: the same card, a little smaller, under the scheduled ones. */
+.today-cards.oneoffs {
+  margin-top: 14px;
+}
+
+.today-card.oneoff {
+  min-height: 104px;
+  padding: 18px 20px;
+}
+
+.today-card.oneoff .tc-ico {
+  width: 60px;
+  height: 60px;
+}
+
+.today-card.oneoff .tc-ico .ico {
+  width: 36px;
+  height: 36px;
+}
+
+.tc-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+
+.tc-text small {
+  font-size: 0.76rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* The quiet round "+" under the cards. */
+.today-add {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 18px auto 0;
+  border: 1.5px dashed var(--line);
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+}
+
+.today-add:active {
+  background: var(--surface-2);
+}
+
+.today-add .ico {
+  width: 24px;
+  height: 24px;
 }
 
 .today-none {

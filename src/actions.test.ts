@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
-import { describe, expect, it } from 'vitest';
-import { db, type Routine } from './db/schema';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { db, TABLES, type Routine } from './db/schema';
 import { scheduleWeek } from './db/queries';
 import { setItemRest } from './lib/logging';
 import { startWorkout } from './actions';
@@ -14,6 +14,11 @@ const routine: Routine = {
   days: [0, 2, 4],
   items: [{ id: 'i1', exerciseId: 'e1', sets: 3, rest: 90 }],
 };
+
+// Each test starts from an empty database.
+beforeEach(async () => {
+  for (const t of TABLES) await db.table(t).clear();
+});
 
 describe('starting from a day card', () => {
   it('records the day, and resumes only that day’s unfinished session', async () => {
@@ -31,6 +36,35 @@ describe('starting from a day card', () => {
     await db.workouts.update(mon, { status: 'done' });
     const week = scheduleWeek([routine], await db.workouts.toArray(), '2026-11-23');
     expect(week.map((d) => d.map((c) => c.state))).toEqual([['done'], [], ['resume'], [], ['open'], [], []]);
+  });
+
+  it('a routine started elsewhere on one of its days ticks that day’s card', async () => {
+    await db.routines.put(routine);
+    // Wednesday, from a space or the "+" on Today: no day card given.
+    const id = await startWorkout({ spaceId: 's1', routine, date: '2026-11-25' });
+    expect((await db.workouts.get(id))?.scheduleDay).toBe(2);
+    // Starting it again from the card resumes the same session, rather than making a second.
+    expect(await startWorkout({ spaceId: 's1', routine, scheduleDay: 2, date: '2026-11-25' })).toBe(id);
+    await db.workouts.update(id, { status: 'done' });
+    const week = scheduleWeek([routine], await db.workouts.toArray(), '2026-11-23');
+    expect(week[2].map((c) => c.state)).toEqual(['done']);
+  });
+
+  it('a routine started on a day it does not repeat on stays a one-off', async () => {
+    await db.routines.put(routine);
+    const tue = await startWorkout({ spaceId: 's1', routine, date: '2026-11-24' });
+    expect((await db.workouts.get(tue))?.scheduleDay).toBeUndefined();
+    // A programme session is the programme's, even on a day the routine repeats on.
+    const prog = await startWorkout({
+      spaceId: 's1',
+      routine,
+      programme: { id: 'p1', spaceId: 's1', name: 'P', startDate: '2026-11-23', weeks: 4, slots: [], active: true },
+      slot: { week: 1, day: 2, title: 'Day' },
+      date: '2026-11-25',
+    });
+    expect((await db.workouts.get(prog))?.scheduleDay).toBeUndefined();
+    // Nothing about the routine's schedule changed.
+    expect((await db.routines.get(routine.id))?.days).toEqual([0, 2, 4]);
   });
 
   it('saves a rest change for this session and for next time', async () => {

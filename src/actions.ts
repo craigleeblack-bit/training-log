@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { db, uid, type Programme, type ProgrammeSlot, type Routine, type TimerPreset, type Workout } from './db/schema';
 import { slotKey } from './db/queries';
-import { isoDate, weekStart } from './lib/dates';
+import { isoDate, weekStart, weekdayIndex } from './lib/dates';
 import { activityOf, type ActivityKey } from './lib/activities';
 import type { TimerSpec } from './lib/timer';
 import { CLAUDE_URL_KEY, copyText, normaliseClaudeUrl } from './lib/claude';
@@ -35,6 +35,12 @@ interface StartArgs {
 export async function startWorkout({ spaceId, routine, programme, slot, title, activity, scheduleDay, date }: StartArgs): Promise<string> {
   const key = slot ? slotKey(slot) : undefined;
   const day = date ?? isoDate();
+  // A routine that is on the schedule for this day counts for that day's card, wherever it was
+  // started from (a space, Plan, the "+" on Today). So the card ticks and no one-off is made.
+  // Programme sessions belong to their programme and are left alone.
+  if (scheduleDay === undefined && routine && !programme && routine.days?.includes(weekdayIndex(day))) {
+    scheduleDay = weekdayIndex(day);
+  }
   const open = await db.workouts.where('status').equals('in_progress').toArray();
   const existing = open.find((w) =>
     programme && key

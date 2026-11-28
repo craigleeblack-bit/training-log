@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Routine, Workout } from '../db/schema';
-import { msToMidnight, todaysCells, watchDay, type DayWatchEnv } from './today';
+import { msToMidnight, oneOffs, todaysCells, watchDay, type DayWatchEnv } from './today';
 
 // 28 November 2026 is a Saturday (weekday 5).
 const SAT = '2026-11-28';
@@ -53,6 +53,42 @@ describe("today's routines", () => {
 
   it('nothing scheduled gives an empty list', () => {
     expect(todaysCells([routine('A', [0])], [], SAT)).toEqual([]);
+  });
+});
+
+describe("today's one-off sessions", () => {
+  const routines = [routine('A', [5]), routine('Mon', [0]), routine('Spare', [])];
+
+  it('lists sessions started today that no card counts, oldest first', () => {
+    const workouts = [
+      workout({ id: 'card', routineId: 'A', scheduleDay: 5, status: 'done', startedAt: 1 }),
+      workout({ id: 'run', title: 'Run', startedAt: 5 }),
+      workout({ id: 'spare', routineId: 'Spare', status: 'done', startedAt: 3 }),
+      workout({ id: 'prog', programmeId: 'p1', slotKey: '1-5', startedAt: 4 }),
+      workout({ id: 'skipped', title: 'Quick session', status: 'skipped', startedAt: 6 }),
+    ];
+    expect(oneOffs(routines, workouts, SAT).map((w) => w.id)).toEqual(['spare', 'prog', 'run']);
+  });
+
+  it('leaves out a session dated today that ticks an earlier day of the week', () => {
+    // Monday's card, logged late on Saturday.
+    const late = workout({ id: 'late', routineId: 'Mon', scheduleDay: 0, status: 'done' });
+    expect(oneOffs(routines, [late], SAT)).toEqual([]);
+  });
+
+  it('shows a second run of a card already done, so it is not hidden', () => {
+    const workouts = [
+      workout({ id: 'first', routineId: 'A', scheduleDay: 5, status: 'done', startedAt: 1 }),
+      workout({ id: 'again', routineId: 'A', scheduleDay: 5, status: 'in_progress', startedAt: 2 }),
+    ];
+    expect(oneOffs(routines, workouts, SAT).map((w) => w.id)).toEqual(['again']);
+  });
+
+  it('belongs to its own day only', () => {
+    const friday = workout({ id: 'fri', title: 'Run', date: '2026-11-27' });
+    expect(oneOffs(routines, [friday], SAT)).toEqual([]);
+    // …and nothing about it reaches next week's schedule.
+    expect(oneOffs(routines, [friday], '2026-12-04')).toEqual([]);
   });
 });
 

@@ -3,6 +3,24 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## Built on `further-development`, not yet published
+
+One-off sessions (`docs/plans/one-off-sessions.md`):
+
+- No "Resume …" bar on Today or Week any more.
+- **One-off cards on Today:** anything started today that no card counts (a
+  quick session, a run recording, a routine not on today's schedule, a
+  programme day) shows under the scheduled cards, labelled "One-off", ticked
+  when done. Never on another day or next week.
+- **"+" on Today:** start any routine once, or a quick session by name.
+  Neither changes the routine or the schedule.
+- **Starting a routine on one of its days from anywhere** (a space, Plan,
+  "+") counts for that day's card (`startWorkout`), so it ticks.
+- **Rest note on Week:** a pale post-it with the rest icon on empty days.
+- **Programmes that come back:** nothing in the app's code makes one; the
+  likely sources are the private starter file, an old backup, or a device
+  syncing an old copy. Findings in the plan file. Not fixed.
+
 ## What works now (published, commit `2b277d6`)
 
 - **Today (front page, `/`):** the date, a Week link, and one large card per
@@ -46,7 +64,7 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## In progress
 
-Nothing half-built. 152 tests pass and the build is clean.
+Nothing half-built. 162 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -61,9 +79,14 @@ Nothing half-built. 152 tests pass and the build is clean.
 - Reorder drag with a real finger (tried with a mouse and a scripted touch);
   Today's midnight and return-to-app change (covered by tests, not watched
   live).
+- A GPS run recording shown as a one-off card, and a programme day started
+  today (covered by the `oneOffs` test, not tried live).
 
 ## Next
 
-- Try the Today checklist on the phone: open on Today, a card, reorder, an
-  exercise, the timer button twice, the Week link.
-- Then whatever comes next from the owner.
+- Owner decides whether to publish the one-off sessions (merge
+  `further-development` into `main`).
+- Then on the phone: "+" on Today, a quick session, a space's Start on
+  today's routine, the Rest notes on Week.
+- If a programme comes back again: note its name and whether any other
+  device or browser is signed in to sync, before choosing a fix.

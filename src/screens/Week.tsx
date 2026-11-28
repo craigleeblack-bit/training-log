@@ -86,9 +86,6 @@ export default function Week() {
   const week = scheduleWeek(routines, workouts, monday);
   const todayIndex = offset === 0 ? weekdayIndex(today) : -1;
   const anything = routines.some((r) => r.days?.length);
-  const scheduled = new Set(week.flat().flatMap((c) => (c.workout ? [c.workout.id] : [])));
-  // A session started from somewhere other than a note (a space, a programme) can still be resumed.
-  const resume = workouts.filter((w) => w.status === 'in_progress' && !scheduled.has(w.id)).sort((a, b) => b.startedAt - a.startedAt)[0];
 
   const range = weekRangeLabel(monday);
   return (
@@ -114,16 +111,6 @@ export default function Week() {
         </>
       }
     >
-      {resume && (
-        <Link to={`/workout/${resume.id}`} className="resume-bar" style={{ ['--space' as string]: spaceById.get(resume.spaceId)?.color }}>
-          <span className="live" />
-          <span className="grow">
-            Resume <b>{resume.title}</b>
-          </span>
-          {Icon.chevRight}
-        </Link>
-      )}
-
       {anything ? (
         <div className="week-notes">
           {week.map((cells, day) => {
@@ -157,7 +144,11 @@ export default function Week() {
                       );
                     })
                   ) : (
-                    <span className="wk-dash" aria-label="Nothing planned" />
+                    // Nothing scheduled: a paler note saying so. Not a link; the schedule changes in Plan.
+                    <div className="postit rest" style={{ ['--tilt' as string]: `${tiltOf('rest' + date)}deg` }}>
+                      <span className="pi-ico">{ActivityIcon.rest}</span>
+                      <b>Rest</b>
+                    </div>
                   )}
                 </div>
               </section>

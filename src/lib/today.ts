@@ -10,6 +10,23 @@ export function todaysCells(routines: Routine[], workouts: Workout[], today: str
   return scheduleWeek(routines, workouts, weekStart(today))[weekdayIndex(today)] ?? [];
 }
 
+/**
+ * Today's one-off sessions: anything started today (from a space, a programme, a run recording,
+ * the "+" on Today) that is not the session behind one of this week's cards. In progress or
+ * finished, oldest first; a skipped session is left out. They belong to today only, so they never
+ * show on another day or in another week.
+ */
+export function oneOffs(routines: Routine[], workouts: Workout[], today: string): Workout[] {
+  const onCards = new Set(
+    scheduleWeek(routines, workouts, weekStart(today))
+      .flat()
+      .flatMap((c) => (c.workout ? [c.workout.id] : [])),
+  );
+  return workouts
+    .filter((w) => w.date === today && w.status !== 'skipped' && !onCards.has(w.id))
+    .sort((a, b) => a.startedAt - b.startedAt);
+}
+
 /** Milliseconds from `now` until just after the next local midnight. */
 export function msToMidnight(now: Date): number {
   const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1);
