@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, MEASURE_LABEL, uid, type Exercise, type Measure, type Routine, type RoutineItem } from '../db/schema';
 import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCategory } from '../lib/categories';
-import { linkAbove, normaliseGroups, parseLadder } from '../lib/logging';
+import { linkAbove, normaliseGroups, parseLadder, updateRoutine } from '../lib/logging';
 import { routineCopy } from '../lib/planning';
 import { kitList, missingIn } from '../lib/equipment';
 import { Chips, Field, Icon, IconPicker, Page, SectionTitle, Sheet, parseNumber, useFeedback } from '../ui';
@@ -297,7 +297,8 @@ export default function RoutineEdit({
     return e ? missingIn(e, space) : [];
   };
   const impossible = routine.items.filter((i) => missingFor(i.exerciseId).length).length;
-  const patch = (changes: Partial<Routine>) => db.routines.update(id, changes);
+  // Through updateRoutine, so a session of this routine already open follows the edit.
+  const patch = (changes: Partial<Routine>) => updateRoutine(id, changes);
   const setItems = (items: RoutineItem[]) => patch({ items: normaliseGroups(items) });
 
   const move = (index: number, by: number) => {

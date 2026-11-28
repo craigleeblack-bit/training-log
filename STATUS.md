@@ -12,9 +12,16 @@ the timer as a card with a start button, "Form" lines that fold, and a slim
 video row. Text that fits no pattern shows as written. Checked in the
 preview (light and dark); not on the phone.
 
-**Next:** fix routine edits not reaching a session already open (an open
-session keeps its own copy of the name and exercise list: the pull-ups
-report). Later passes in the plan: saving rounds done, the current week,
+**Fixed, also not published: routine edits now reach a session already
+open** (the pull-ups report). Saving a routine (`updateRoutine` in
+`src/lib/logging.ts`) carries just what changed into any open session of
+it: the name, exercises added, removed or edited, a new order. Anything
+logged or ticked stays; swaps or removals made just for today are kept.
+Finished sessions never change. A session that went stale before this fix
+stays stale until it is finished or closes at the end of its day.
+
+**Next:** publish (merge to `main`) and try both on the phone. Later passes
+in `docs/plans/exercise-screen.md`: saving rounds done, the current week,
 the running EMOM dial.
 
 ## Published 28 November 2026 (commit `e93d7ce`): new colours and a new Today

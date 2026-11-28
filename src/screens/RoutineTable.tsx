@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 
 import { db, uid, type Exercise, type Routine, type RoutineItem, type Space } from '../db/schema';
 import { formatSeconds } from '../db/queries';
 import { kitList, missingIn } from '../lib/equipment';
-import { groupItems, insertItemAt, moveItemTo, normaliseGroups, parseLadder, ungroupItems } from '../lib/logging';
+import { groupItems, insertItemAt, moveItemTo, normaliseGroups, parseLadder, ungroupItems, updateRoutine } from '../lib/logging';
 import { Icon, parseDuration, parseNumber } from '../ui';
 import { EXERCISE_DRAG } from './RoutineEdit';
 
@@ -16,7 +16,7 @@ export const newItem = (e: Exercise): RoutineItem => ({ id: uid(), exerciseId: e
 export async function addToRoutine(routineId: string, e: Exercise, at?: number): Promise<void> {
   const r = await db.routines.get(routineId);
   if (!r) return;
-  await db.routines.update(routineId, { items: insertItemAt(r.items, newItem(e), at ?? r.items.length) });
+  await updateRoutine(routineId, { items: insertItemAt(r.items, newItem(e), at ?? r.items.length) });
 }
 
 /** One cell's text, saved when it loses focus or on Enter; Escape puts it back. */
@@ -128,7 +128,7 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
     return () => window.clearTimeout(t);
   }, [removed]);
 
-  const save = (next: RoutineItem[]) => db.routines.update(routine.id, { items: normaliseGroups(next) });
+  const save = (next: RoutineItem[]) => updateRoutine(routine.id, { items: normaliseGroups(next) });
   const change = (next: RoutineItem) => save(items.map((i) => (i.id === next.id ? next : i)));
   const remove = (item: RoutineItem) => {
     setRemoved({ item, at: items.indexOf(item), name: nameOf(item) });

@@ -7,6 +7,8 @@ import {
   addSet,
   dropSlot,
   followOrder,
+  followRoutine,
+  updateRoutine,
   reorderItems,
   groupItems,
   insertItemAt,
@@ -277,5 +279,63 @@ describe('reordering the routine screen', () => {
     await reorderItems({ workoutId: 'w1', routineId: 'r' }, 'c', 3);
     expect(ids((await db.workouts.get('w1'))?.items)).toEqual(['a', 'b', 'c', 'x']);
     expect(ids((await db.routines.get('r'))?.items)).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('routine edits reaching a session already open', () => {
+  const a: RoutineItem = { id: 'a', exerciseId: 'press', sets: 3 };
+  const b: RoutineItem = { id: 'b', exerciseId: 'squat', sets: 2 };
+  const c: RoutineItem = { id: 'c', exerciseId: 'pull', sets: 3 };
+  const before = { name: 'Strength B', logStyle: 'session' as const, items: [a, b, c] };
+  const session = { title: 'Strength B', logStyle: 'session' as const, items: [a, b, c] };
+
+  it('takes out an exercise removed from the routine, and follows the new name', () => {
+    const next = followRoutine(session, before, { ...before, name: 'B', items: [a, b] }, new Set());
+    expect(next.title).toBe('B');
+    expect(next.items.map((i) => i.id)).toEqual(['a', 'b']);
+  });
+
+  it('keeps a removed exercise that already has something logged or ticked', () => {
+    const next = followRoutine(session, before, { ...before, items: [a, b] }, new Set(['c']));
+    expect(next.items.map((i) => i.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('adds a new exercise after the one before it', () => {
+    const d: RoutineItem = { id: 'd', exerciseId: 'row', sets: 3 };
+    const next = followRoutine(session, before, { ...before, items: [a, d, b, c] }, new Set());
+    expect(next.items.map((i) => i.id)).toEqual(['a', 'd', 'b', 'c']);
+  });
+
+  it('takes an edited plan, but not over a change made just for today', () => {
+    const swapped = { ...b, exerciseId: 'lunge' };
+    const today = { ...session, items: [a, swapped, c] };
+    const next = followRoutine(today, before, { ...before, items: [{ ...a, sets: 5 }, { ...b, sets: 4 }, c] }, new Set());
+    expect(next.items.find((i) => i.id === 'a')?.sets).toBe(5);
+    expect(next.items.find((i) => i.id === 'b')).toEqual(swapped);
+  });
+
+  it('leaves alone what the edit did not touch: a removal or order just for today, a session name', () => {
+    const today = { title: 'Monday extra', logStyle: 'session' as const, items: [c, a] };
+    const next = followRoutine(today, before, { ...before, name: 'B', items: [a, b, { ...c, sets: 4 }] }, new Set());
+    expect(next.title).toBe('Monday extra');
+    expect(next.items.map((i) => i.id)).toEqual(['c', 'a']);
+  });
+
+  it('follows a new order', () => {
+    const next = followRoutine(session, before, { ...before, items: [c, a, b] }, new Set());
+    expect(next.items.map((i) => i.id)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('updates open sessions in the database, never finished ones', async () => {
+    await db.routines.add({ id: 'r1', spaceId: 's1', name: 'Strength B', logStyle: 'sets', items: [item, other], order: 0 });
+    await db.workouts.bulkAdd([
+      workout({ id: 'open', routineId: 'r1', title: 'Strength B' }),
+      workout({ id: 'done', routineId: 'r1', title: 'Strength B', status: 'done' }),
+    ]);
+    await updateRoutine('r1', { name: 'B', items: [item] });
+    expect((await db.workouts.get('open'))?.items.map((i) => i.id)).toEqual(['i1']);
+    expect((await db.workouts.get('open'))?.title).toBe('B');
+    expect((await db.workouts.get('done'))?.items.map((i) => i.id)).toEqual(['i1', 'i2']);
+    expect((await db.workouts.get('done'))?.title).toBe('Strength B');
   });
 });

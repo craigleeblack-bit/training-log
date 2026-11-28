@@ -1,4 +1,4 @@
-import { db, type Exercise, type Measure, type RoutineItem, type SetEntry, type Side, type Workout } from '../db/schema';
+import { db, type Exercise, type Measure, type Routine, type RoutineItem, type SetEntry, type Side, type Workout } from '../db/schema';
 import { formatSeconds, hasValue, loadCount } from '../db/queries';
 
 export type NumKey = 'weight' | 'reps' | 'seconds' | 'metres';
@@ -389,5 +389,73 @@ export async function moveItem(workoutId: string, itemId: string, by: 1 | -1): P
     if (from < 0 || to < 0 || to >= items.length) return;
     [items[from], items[to]] = [items[to], items[from]];
     await db.workouts.update(workoutId, { items: normaliseGroups(items) });
+  });
+}
+
+type SessionCopy = Pick<Workout, 'title' | 'logStyle' | 'items'>;
+type RoutinePlan = Pick<Routine, 'name' | 'logStyle' | 'items'>;
+
+/**
+ * Carry an edit of a routine into a session of it that is still open. A session keeps its own
+ * copy of the routine (so finished sessions never change), which meant an exercise taken out
+ * of the routine stayed in a session already started. Only what the edit changed is applied,
+ * so anything changed just for today (a swap, a removal, a new order) stays as it is:
+ *
+ * - the name and log style follow, unless the session had its own;
+ * - an exercise taken out goes, unless it has something logged or ticked (`keep`);
+ * - an exercise added comes in after the one before it in the routine;
+ * - an exercise edited takes the new plan, unless the session had already changed it;
+ * - a new order is followed, when the edit changed the order.
+ */
+export function followRoutine(session: SessionCopy, before: RoutinePlan, after: RoutinePlan, keep: Set<string>): SessionCopy {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const was = new Map(before.items.map((i) => [i.id, i]));
+  const now = new Map(after.items.map((i) => [i.id, i]));
+
+  let items = session.items
+    .filter((i) => now.has(i.id) || !was.has(i.id) || keep.has(i.id))
+    .map((i) => {
+      const b = was.get(i.id);
+      const a = now.get(i.id);
+      return a && b && same(i, b) && !same(a, b) ? { ...a } : i;
+    });
+
+  after.items.forEach((a, n) => {
+    if (was.has(a.id) || items.some((i) => i.id === a.id)) return;
+    let at = 0;
+    for (let k = n - 1; k >= 0; k--) {
+      const idx = items.findIndex((i) => i.id === after.items[k].id);
+      if (idx >= 0) {
+        at = idx + 1;
+        break;
+      }
+    }
+    items = [...items.slice(0, at), { ...a }, ...items.slice(at)];
+  });
+
+  const sharedOrder = (list: RoutineItem[]) => list.filter((i) => was.has(i.id) && now.has(i.id)).map((i) => i.id);
+  if (!same(sharedOrder(before.items), sharedOrder(after.items))) items = followOrder(items, after.items);
+
+  return {
+    title: session.title === before.name ? after.name : session.title,
+    logStyle: session.logStyle === before.logStyle ? after.logStyle : session.logStyle,
+    items: normaliseGroups(items),
+  };
+}
+
+/** Save a change to a routine, and carry it into any open session of it (see `followRoutine`). */
+export async function updateRoutine(id: string, changes: Partial<Routine>): Promise<void> {
+  await db.transaction('rw', db.routines, db.workouts, db.sets, async () => {
+    const before = await db.routines.get(id);
+    if (!before) return;
+    await db.routines.update(id, changes);
+    const after = await db.routines.get(id);
+    if (!after) return;
+    const open = await db.workouts.where('status').equals('in_progress').filter((w) => w.routineId === id).toArray();
+    for (const w of open) {
+      const logged = await db.sets.where('workoutId').equals(w.id).toArray();
+      const keep = new Set([...(w.checked ?? []), ...logged.flatMap((s) => (s.itemId ? [s.itemId] : []))]);
+      await db.workouts.update(w.id, followRoutine(w, before, after, keep));
+    }
   });
 }
