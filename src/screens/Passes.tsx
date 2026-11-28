@@ -268,7 +268,7 @@ export default function Passes() {
   };
 
   return (
-    <Page title="Passes" back="/">
+    <Page title="Passes" back="/week">
       <div className="grid-2">
         <button className="btn primary big" onClick={() => setScanning(true)}>
           {Icon.scan}

@@ -121,6 +121,52 @@ export function moveItemTo(items: RoutineItem[], id: string, at: number): Routin
 }
 
 /**
+ * Where a dragged row would land: the gap above the first row whose middle is below the pointer,
+ * or the end. The same rule as the Plan workspace's drag (above or below a row's middle).
+ */
+export function dropSlot(y: number, rows: { top: number; height: number }[]): number {
+  const k = rows.findIndex((r) => y < r.top + r.height / 2);
+  return k < 0 ? rows.length : k;
+}
+
+/**
+ * Put `items` in the order of `order`. Only the exercises both lists share move, each into a
+ * place one of them held, and they take their superset from `order`; the rest stay where they
+ * are. A session and its routine can differ (an exercise added or removed just for today), so
+ * this is how one list's new order is copied to the other.
+ */
+export function followOrder(items: RoutineItem[], order: RoutineItem[]): RoutineItem[] {
+  const pos = new Map(order.map((i, k) => [i.id, k]));
+  const groupOf = new Map(order.map((i) => [i.id, i.group]));
+  const shared = items.filter((i) => pos.has(i.id)).sort((a, b) => pos.get(a.id)! - pos.get(b.id)!);
+  let n = 0;
+  const out = items.map((i) => {
+    if (!pos.has(i.id)) return i;
+    const { group: _old, ...plain } = shared[n++];
+    const group = groupOf.get(plain.id);
+    return group ? { ...plain, group } : plain;
+  });
+  return normaliseGroups(out);
+}
+
+/**
+ * Move an exercise to a gap (0 = before the first), saving the new order to the routine, so
+ * it holds for future weeks, and to the session, when one is open. The gap counts the list
+ * shown: the session's when there is one, else the routine's.
+ */
+export async function reorderItems(where: { workoutId?: string; routineId?: string }, itemId: string, at: number): Promise<void> {
+  await db.transaction('rw', db.workouts, db.routines, async () => {
+    const w = where.workoutId ? await db.workouts.get(where.workoutId) : undefined;
+    const r = where.routineId ? await db.routines.get(where.routineId) : undefined;
+    const shown = w?.items ?? r?.items;
+    if (!shown) return;
+    const order = moveItemTo(shown, itemId, at);
+    if (w) await db.workouts.update(w.id, { items: order });
+    if (r) await db.routines.update(r.id, { items: w ? followOrder(r.items, order) : order });
+  });
+}
+
+/**
  * Make the chosen exercises one superset (or circuit). Any group a chosen exercise is already
  * in comes along whole, and the lot moves together to where the first of them was.
  */

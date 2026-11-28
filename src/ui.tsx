@@ -120,6 +120,7 @@ export function Pips({ done, of }: { done: number; of: number }) {
 export function Block({
   title,
   sub,
+  icon,
   done,
   progress,
   now,
@@ -129,6 +130,8 @@ export function Block({
 }: {
   title: ReactNode;
   sub?: ReactNode;
+  /** A small picture before the name. */
+  icon?: ReactNode;
   done?: boolean;
   /** Sets logged so far, shown as pips while the block is part done. */
   progress?: { done: number; of: number };
@@ -145,6 +148,7 @@ export function Block({
   ) : null;
   const body = (
     <>
+      {icon && <span className="block-pic">{icon}</span>}
       <span className="block-text">
         <b>{title}</b>
         {sub && <small>{sub}</small>}
@@ -599,6 +603,14 @@ export const Icon = {
     <svg viewBox="0 0 24 24" {...stroke}>
       <path d="M4 11.5 12 4l8 7.5V20H4z" />
       <path d="M10 20v-5h4v5" />
+    </svg>
+  ),
+  /** A calendar page showing one week. */
+  week: (
+    <svg viewBox="0 0 24 24" {...stroke}>
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="M3 9.5h18" />
+      <path d="M7 13.5h.01M10.3 13.5h.01M13.7 13.5h.01M17 13.5h.01M7 16.5h.01M10.3 16.5h.01" strokeWidth={2.6} />
     </svg>
   ),
   exercises: (

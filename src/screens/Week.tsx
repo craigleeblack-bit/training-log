@@ -64,8 +64,8 @@ function AddSheet({ spaces, onClose }: { spaces: Space[]; onClose: () => void })
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
-/** The front page: Monday to Sunday of the real week, one post-it note per routine on each day. */
-export default function Home() {
+/** The week page (`/week`): Monday to Sunday of the real week, one post-it note per routine on each day. */
+export default function Week() {
   const today = useToday();
   const [offset, setOffset] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -94,6 +94,7 @@ export default function Home() {
   return (
     <Page
       title="Week"
+      back="/"
       kicker={offset === 0 ? range : `${range} · ${weekWord(offset)}`}
       large
       actions={

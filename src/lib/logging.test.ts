@@ -5,6 +5,9 @@ import { complexTotals, describeParts, exerciseHistory, lastTime, loadCount, set
 import { workoutLines } from './claude';
 import {
   addSet,
+  dropSlot,
+  followOrder,
+  reorderItems,
   groupItems,
   insertItemAt,
   linkAbove,
@@ -212,5 +215,67 @@ describe('Claude export', () => {
     const lines = await workoutLines(db, w);
     expect(lines).toContain('- [ ] Press');
     expect(lines).toContain('- [x] Squat');
+  });
+});
+
+describe('reordering the routine screen', () => {
+  const a: RoutineItem = { id: 'a', exerciseId: 'press' };
+  const b: RoutineItem = { id: 'b', exerciseId: 'squat' };
+  const c: RoutineItem = { id: 'c', exerciseId: 'press' };
+  const d: RoutineItem = { id: 'd', exerciseId: 'squat' };
+  const ids = (items: RoutineItem[] | undefined) => items?.map((i) => i.id);
+
+  it('drops a row above or below the middle of the one under the pointer', () => {
+    const rows = [
+      { top: 0, height: 60 },
+      { top: 68, height: 60 },
+      { top: 136, height: 60 },
+    ];
+    expect(dropSlot(10, rows)).toBe(0);
+    expect(dropSlot(40, rows)).toBe(1);
+    expect(dropSlot(100, rows)).toBe(2);
+    expect(dropSlot(180, rows)).toBe(3);
+    expect(dropSlot(500, rows)).toBe(3);
+  });
+
+  it('copies one list’s order to another that has an exercise of its own', () => {
+    // The session dropped b and added x just for today; the routine still has b.
+    const session = [c, { id: 'x', exerciseId: 'squat' }, a];
+    expect(ids(followOrder([a, b, c], session))).toEqual(['c', 'b', 'a']);
+    expect(ids(followOrder([a, b, c], [a, b, c]))).toEqual(['a', 'b', 'c']);
+  });
+
+  it('takes the superset from the new order', () => {
+    const order = [
+      { ...a, group: 'g0' },
+      { ...c, group: 'g0' },
+      b,
+    ];
+    const out = followOrder([a, b, c], order);
+    expect(ids(out)).toEqual(['a', 'c', 'b']);
+    expect(out[0].group).toBe(out[1].group);
+    expect(out[0].group).toBeDefined();
+    expect(out[2].group).toBeUndefined();
+  });
+
+  it('saves a new order to the routine alone when no session is open', async () => {
+    await db.routines.add({ id: 'r', spaceId: 's1', name: 'R', logStyle: 'sets', order: 0, items: [a, b, c, d] });
+    await reorderItems({ routineId: 'r' }, 'd', 0);
+    expect(ids((await db.routines.get('r'))?.items)).toEqual(['d', 'a', 'b', 'c']);
+    // Down one, as the Move down button does: to the gap after the next row.
+    await reorderItems({ routineId: 'r' }, 'a', 3);
+    expect(ids((await db.routines.get('r'))?.items)).toEqual(['d', 'b', 'a', 'c']);
+  });
+
+  it('saves to the open session and its routine, so next week keeps it too', async () => {
+    await db.routines.add({ id: 'r', spaceId: 's1', name: 'R', logStyle: 'sets', order: 0, items: [a, b, c] });
+    await db.workouts.put(workout({ routineId: 'r', items: [a, b, c, { id: 'x', exerciseId: 'squat' }] }));
+    await reorderItems({ workoutId: 'w1', routineId: 'r' }, 'c', 0);
+    expect(ids((await db.workouts.get('w1'))?.items)).toEqual(['c', 'a', 'b', 'x']);
+    expect(ids((await db.routines.get('r'))?.items)).toEqual(['c', 'a', 'b']);
+    // Back where it was: nothing lost from either list.
+    await reorderItems({ workoutId: 'w1', routineId: 'r' }, 'c', 3);
+    expect(ids((await db.workouts.get('w1'))?.items)).toEqual(['a', 'b', 'c', 'x']);
+    expect(ids((await db.routines.get('r'))?.items)).toEqual(['a', 'b', 'c']);
   });
 });

@@ -1,9 +1,10 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { db, uid, type Programme, type ProgrammeSlot, type Routine, type Workout } from './db/schema';
+import { db, uid, type Programme, type ProgrammeSlot, type Routine, type TimerPreset, type Workout } from './db/schema';
 import { slotKey } from './db/queries';
 import { isoDate, weekStart } from './lib/dates';
 import { activityOf, type ActivityKey } from './lib/activities';
+import type { TimerSpec } from './lib/timer';
 import { CLAUDE_URL_KEY, copyText, normaliseClaudeUrl } from './lib/claude';
 import { useFeedback } from './ui';
 
@@ -92,6 +93,22 @@ export async function deleteWorkout(id: string): Promise<void> {
   await db.transaction('rw', db.workouts, db.sets, async () => {
     await db.sets.where('workoutId').equals(id).delete();
     await db.workouts.delete(id);
+  });
+}
+
+/** Attach a saved timer to an exercise, or detach it (no id). The timer itself is kept. */
+export async function attachTimer(exerciseId: string, timerId?: string): Promise<void> {
+  // Dexie removes a field updated to undefined, so detaching leaves no trace.
+  await db.exercises.update(exerciseId, { timerId });
+}
+
+/** Save a new timer, at the end of the Timer tab's list, and attach it to an exercise. */
+export async function createTimerFor(exerciseId: string, name: string, spec: TimerSpec): Promise<TimerPreset> {
+  return db.transaction('rw', db.timers, db.exercises, async () => {
+    const preset: TimerPreset = { id: uid(), name, spec, order: await db.timers.count() };
+    await db.timers.add(preset);
+    await db.exercises.update(exerciseId, { timerId: preset.id });
+    return preset;
   });
 }
 

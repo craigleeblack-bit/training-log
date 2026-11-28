@@ -49,7 +49,7 @@ export default function TrackScreen() {
 
   if (id !== 'new' && !workout) {
     return (
-      <Page title="Track" back="/">
+      <Page title="Track" back="/week">
         <div className="empty">This session no longer exists.</div>
       </Page>
     );
@@ -170,7 +170,7 @@ export default function TrackScreen() {
   /* ── Another session's recording is still running ── */
   if (rec) {
     return (
-      <Page title="Track" back="/">
+      <Page title="Track" back="/week">
         <div className="card stack">
           <p>A recording is already under way for another session.</p>
           <Link className="btn primary" to={`/track/${rec.workoutId}`}>
@@ -183,7 +183,7 @@ export default function TrackScreen() {
 
   /* ── Ready to start ── */
   return (
-    <Page title="Track with GPS" kicker={workout?.title} back={workout ? `/workout/${workout.id}` : '/'}>
+    <Page title="Track with GPS" kicker={workout?.title} back={workout ? `/workout/${workout.id}` : '/week'}>
       <div className="field">
         <span>Activity</span>
         <Chips options={ACTIVITIES} value={activity} onChange={(v) => v && setActivity(v)} label={(a) => ACTIVITY_LABEL[a]} />

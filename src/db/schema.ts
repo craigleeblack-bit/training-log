@@ -67,6 +67,12 @@ export interface Exercise {
   needs?: EquipmentKey[];
   /** What one round is made of, for an exercise measured in rounds. */
   parts?: ComplexPart[];
+  /**
+   * The saved timer (`TimerPreset.id`) its timer button starts. It belongs to the exercise, so
+   * it follows it into every routine. It may point at a timer since deleted; treat that as none.
+   * Optional and not indexed, so it needed no new database version.
+   */
+  timerId?: string;
   links: Link[];
 }
 

@@ -12,6 +12,7 @@ import {
   type TimerMode,
   type TimerSpec,
 } from '../lib/timer';
+import { startPreset } from '../lib/exerciseTimer';
 import { useTimer, useTimerPrefs } from '../timerContext';
 import { TimerIcon } from '../icons';
 import { Chips, Field, Icon, NumInput, Page, Sheet, parseDuration, useFeedback } from '../ui';
@@ -153,30 +154,39 @@ function SpecFields({ spec, onChange }: { spec: TimerSpec; onChange: (s: TimerSp
 
 /* ── Build, start, save ───────────────────────────────────── */
 
-function Builder({
+/** The new-timer (and edit-timer) form. The exercise screen uses it too, to make a timer for an exercise. */
+export function Builder({
   preset,
   mode,
+  startName,
   count,
   onStart,
+  onSaved,
   onClose,
 }: {
   /** The saved timer being edited, or undefined for a new one. */
   preset?: TimerPreset;
   /** The kind a new timer starts as. */
   mode?: TimerMode;
+  /** The name a new timer starts with, such as the exercise it is for. */
+  startName?: string;
   count: number;
   onStart: (spec: TimerSpec, name: string) => void;
+  /** Called with the timer once it is saved. */
+  onSaved?: (preset: TimerPreset) => void | Promise<void>;
   onClose: () => void;
 }) {
   const { confirm, toast } = useFeedback();
   const [spec, setSpec] = useState<TimerSpec>(preset?.spec ?? STARTING[mode ?? 'intervals']);
-  const [name, setName] = useState(preset?.name ?? '');
+  const [name, setName] = useState(preset?.name ?? startName ?? '');
   const total = specSeconds(spec);
   const usable = spec.mode === 'stopwatch' || buildPhases(spec).length > 0;
   const label = name.trim() || MODE_LABEL[spec.mode];
 
   const save = async () => {
-    await db.timers.put({ id: preset?.id ?? uid(), name: label, spec, order: preset?.order ?? count });
+    const saved: TimerPreset = { id: preset?.id ?? uid(), name: label, spec, order: preset?.order ?? count };
+    await db.timers.put(saved);
+    await onSaved?.(saved);
     toast(preset ? 'Timer updated.' : 'Timer saved.');
     onClose();
   };
@@ -499,7 +509,8 @@ export default function TimerScreen() {
   const [options, setOptions] = useState(false);
   const [kind, setKind] = useState<TimerMode>();
 
-  const run = (spec: TimerSpec, name: string) => t.start(buildPhases(spec, prefs.prep), name, spec);
+  // The exercise screen's timer button starts a timer through the same `startPreset`.
+  const run = (spec: TimerSpec, name: string) => startPreset(t, { name, spec }, prefs.prep);
   // Stopwatches have nothing to set, so their tile simply starts one.
   const openKind = (mode: TimerMode) => (mode === 'stopwatch' ? run({ mode: 'stopwatch' }, 'Stopwatch') : setKind(mode));
 

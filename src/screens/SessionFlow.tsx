@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid, type Exercise, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
@@ -14,7 +14,9 @@ import {
   compactSet,
   addSet,
   fmtDuration,
+  dropSlot,
   moveItem,
+  reorderItems,
   removeItem,
   removeSet,
   runsOf,
@@ -32,13 +34,14 @@ import {
   type SetValues,
 } from '../lib/logging';
 import { deleteWorkout, getSetting, setSetting, useAskClaude } from '../actions';
-import { activityLabel, spaceIconOf, type ActivityKey } from '../lib/activities';
+import { activityLabel, pictureOf, spaceIconOf, type ActivityKey } from '../lib/activities';
 import { routineFromWorkout } from '../lib/planning';
-import { ActivityIcon, SpaceIcon } from '../icons';
+import { ActivityIcon, ExercisePicture, SpaceIcon } from '../icons';
 import { useTimer } from '../timerContext';
 import { Block, Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
 import { ExercisePicker, itemSummary } from './RoutineEdit';
 import { VideoButton } from './Exercises';
+import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, usePresets, type TimerSheet } from './ExerciseTimer';
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { newRecords } from '../lib/stats';
 
@@ -115,6 +118,7 @@ export function FocusExercise({
   nextNote,
   rest,
   onRest,
+  timerRow,
 }: {
   workout: Workout;
   item: RoutineItem;
@@ -135,6 +139,8 @@ export function FocusExercise({
   rest?: number;
   /** Lengthen or shorten the rest, by seconds. */
   onRest: (by: number) => void;
+  /** The exercise's timer, shown in its details. Given a function that closes the details. */
+  timerRow?: (close: () => void) => ReactNode;
 }) {
   const timer = useTimer();
   const { toast, confirm } = useFeedback();
@@ -344,6 +350,14 @@ export function FocusExercise({
           </button>
         </div>
 
+        {/* What was done last time, kept in view while choosing this time's numbers. */}
+        {last && (
+          <p className="ex-last">
+            <small>Last time, {niceDate(last.date)}</small>
+            <b>{setsLine(last.sets, exercise.measure)}</b>
+          </p>
+        )}
+
         <div className={`sets${rows > 4 ? ' many' : ''}`} style={{ ['--n' as string]: rows }}>
           {range.map((n) => {
             const entry = logged(n);
@@ -412,9 +426,7 @@ export function FocusExercise({
         {last && !anyLogged && (
           <button type="button" className="same-last" onClick={repeatLast}>
             {Icon.check}
-            <span>
-              Same as last time <b>{setsLine(last.sets, exercise.measure)}</b>
-            </span>
+            <span>Same as last time, every set</span>
           </button>
         )}
 
@@ -514,13 +526,7 @@ export function FocusExercise({
         // Everything about the exercise that is not needed to log the next set.
         <Sheet title={exercise.name} onClose={() => setInfo(false)}>
           {(summary || groupNote) && <p className="sub">{[summary, groupNote].filter(Boolean).join(' · ')}</p>}
-          {last && (
-            <div className="lasttime">
-              <small>Last time</small>
-              <b>{niceDate(last.date)}</b>
-              <span>{setsLine(last.sets, exercise.measure)}</span>
-            </div>
-          )}
+          {timerRow?.(() => setInfo(false))}
           {exercise.parts?.length ? <p>Each round: {describeParts(exercise.parts)}</p> : null}
           {exercise.cues && <p className="prescription">{exercise.cues}</p>}
           {exercise.adjustments && <p className="prescription muted">{exercise.adjustments}</p>}
@@ -594,6 +600,99 @@ function RestBar() {
   );
 }
 
+/* ── Reordering the list: drag by the handle, or Move up / down ── */
+
+/**
+ * The exercises in reorder mode. A row moves only by its handle, which alone stops the page
+ * scrolling (`touch-action: none`), so a tap elsewhere never turns into a drag. Pointer events
+ * cover a finger and a mouse alike; the browser's own drag and drop does not start from a touch
+ * on most phones. Where a row lands is `dropSlot`, the Plan workspace's rule, and the move
+ * itself is `moveItemTo`, as there.
+ */
+function ReorderList({
+  items,
+  nameOf,
+  pictureFor,
+  onMove,
+}: {
+  items: RoutineItem[];
+  nameOf: (i: RoutineItem) => string;
+  pictureFor: (i: RoutineItem) => ReactNode;
+  /** Move an exercise to a gap in this list (0 = before the first). */
+  onMove: (itemId: string, at: number) => void;
+}) {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ id: string; startY: number; dy: number; rows: { top: number; height: number }[]; at: number }>();
+  const from = drag ? items.findIndex((i) => i.id === drag.id) : -1;
+  // A drop just above or below where the row already is changes nothing, so it shows no line.
+  const target = drag && drag.at !== from && drag.at !== from + 1 ? drag.at : undefined;
+
+  const grab = (e: PointerEvent<HTMLElement>, id: string, index: number) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    // Keep the moves coming to the handle even when the finger slides off it.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Only a pointer that is really down can be captured; nothing is lost without it.
+    }
+    const rows = [...(listRef.current?.querySelectorAll<HTMLElement>('[data-row]') ?? [])].map((el) => {
+      const box = el.getBoundingClientRect();
+      return { top: box.top, height: box.height };
+    });
+    setDrag({ id, startY: e.clientY, dy: 0, rows, at: index });
+  };
+  const follow = (e: PointerEvent<HTMLElement>) => {
+    if (!drag) return;
+    setDrag({ ...drag, dy: e.clientY - drag.startY, at: dropSlot(e.clientY, drag.rows) });
+  };
+  const drop = () => {
+    if (drag && target != null) onMove(drag.id, target);
+    setDrag(undefined);
+  };
+
+  return (
+    <div ref={listRef} className={`reorder-list${drag ? ' dragging' : ''}`}>
+      {items.map((i, n) => {
+        const moving = drag?.id === i.id;
+        const cls = ['reorder-row', moving ? 'moving' : '', target === n ? 'drop-before' : '', target === items.length && n === items.length - 1 ? 'drop-after' : '']
+          .filter(Boolean)
+          .join(' ');
+        return (
+          <div key={i.id} data-row className={cls} style={moving ? { transform: `translateY(${drag.dy}px)` } : undefined}>
+            <span
+              className="reorder-handle"
+              aria-hidden
+              title="Drag to move"
+              onPointerDown={(e) => grab(e, i.id, n)}
+              onPointerMove={follow}
+              onPointerUp={drop}
+              onPointerCancel={() => setDrag(undefined)}
+            >
+              {Icon.grip}
+            </span>
+            <span className="block-pic">{pictureFor(i)}</span>
+            <b className="grow">{nameOf(i)}</b>
+            <button type="button" className="icon-btn sm" aria-label={`Move ${nameOf(i)} up`} disabled={n === 0} onClick={() => onMove(i.id, n - 1)}>
+              {Icon.chevUp}
+            </button>
+            <button
+              type="button"
+              className="icon-btn sm"
+              aria-label={`Move ${nameOf(i)} down`}
+              disabled={n === items.length - 1}
+              onClick={() => onMove(i.id, n + 2)}
+            >
+              {Icon.chevDown}
+            </button>
+          </div>
+        );
+      })}
+      <p className="sub">Drag a row by its handle, or use the arrows. The routine keeps the new order for next time.</p>
+    </div>
+  );
+}
+
 /* ── The routine screen: the day's exercises, nothing to type ── */
 
 export function RoutineList({
@@ -634,12 +733,17 @@ export function RoutineList({
   const nameOf = (i: RoutineItem) => exerciseById.get(i.exerciseId)?.name ?? 'Exercise';
   const live = !w || w.status === 'in_progress';
 
-  // One line of "last time" for each exercise: what was done, and when.
-  const lastFor = useLiveQuery(async () => {
-    const ids = [...new Set(items.map((i) => i.exerciseId))];
-    const found = await Promise.all(ids.map((id) => lastTime(db, id, w ? { workoutId: w.id } : undefined)));
-    return new Map(ids.map((id, k) => [id, found[k]]));
-  }, [items.map((i) => i.exerciseId).join(), w?.id]);
+  const [ordering, setOrdering] = useState(false);
+  const canOrder = items.length > 1 && !!(w || routine);
+  /**
+   * Move an exercise to a gap in the list shown. Exercises whose details have gone are not
+   * shown, so the gap is turned into one in the full list first.
+   */
+  const reorder = (itemId: string, at: number) => {
+    const full = w?.items ?? routine?.items ?? [];
+    const gap = at < items.length ? full.findIndex((i) => i.id === items[at].id) : full.length;
+    void reorderItems({ workoutId: w?.id, routineId: w ? w.routineId : routine?.id }, itemId, gap);
+  };
 
   // On the wrap-up, say what this session beat.
   const beaten = useLiveQuery(async () => {
@@ -699,21 +803,17 @@ export function RoutineList({
     }
   };
 
+  // Only the name and its picture: sets, weights and last time are on the exercise's own screen.
   const blockFor = (i: RoutineItem) => {
     const ex = exerciseById.get(i.exerciseId)!;
-    const last = lastFor?.get(i.exerciseId);
-    const entries = entriesFor(i);
-    const done = !!w && itemFinished(w, i, entries);
-    const logged = w?.logStyle === 'sets' ? setsDone(i, entries) : 0;
-    const sub = last ? `${setsLine(last.sets, ex.measure)} · ${niceDate(last.date).replace(/^\w+ /, '')}` : itemSummary(i) || 'Not done before';
+    const done = !!w && itemFinished(w, i, entriesFor(i));
     return (
       <Block
         key={i.id}
         title={ex.name}
-        sub={sub}
+        icon={ExercisePicture[pictureOf(ex)]}
         done={done}
-        progress={!done && logged ? { done: logged, of: setCount(i, entries) } : undefined}
-        ariaLabel={`${ex.name}${done ? ', finished' : ''}. Last time: ${sub}`}
+        ariaLabel={`${ex.name}${done ? ', finished' : ''}`}
         onClick={locked ? undefined : () => void open(i)}
       />
     );
@@ -755,13 +855,26 @@ export function RoutineList({
             </span>
           )}
           {locked && <span className="day-act plain">Coming up</span>}
+          {canOrder && (
+            <button type="button" className={`reorder-toggle${ordering ? ' on' : ''}`} aria-pressed={ordering} onClick={() => setOrdering((v) => !v)}>
+              {ordering ? 'Done' : 'Reorder'}
+            </button>
+          )}
         </div>
 
         <RestBar />
+        <TimerBar />
 
         {!items.length && (w?.prescription ?? routine?.description) && <p className="prescription">{w?.prescription ?? routine?.description}</p>}
 
-        {items.length > 0 && (
+        {ordering && canOrder ? (
+          <ReorderList
+            items={items}
+            nameOf={nameOf}
+            pictureFor={(i) => ExercisePicture[pictureOf(exerciseById.get(i.exerciseId)!)]}
+            onMove={reorder}
+          />
+        ) : items.length > 0 && (
           <div className="blocks">
             {runsOf(items).map((run) =>
               run.length > 1 ? (
@@ -1019,6 +1132,8 @@ export function ExerciseFlow({
   const entriesFor = (item: RoutineItem) => sets.filter((s) => s.itemId === item.id);
   const complete = (item: RoutineItem) => setsDone(item, entriesFor(item)) >= setCount(item, entriesFor(item));
   const [currentId, setCurrentId] = useState(startId);
+  const [timerSheet, setTimerSheet] = useState<TimerSheet>();
+  const presets = usePresets();
   const live = w.status === 'in_progress';
 
   // A finished rest ends itself, so the next set is simply waiting.
@@ -1092,7 +1207,10 @@ export function ExerciseFlow({
           <b>{w.title}</b>
           {group.length > 1 && <small>{`${group.length > 2 ? 'Circuit' : 'Superset'}, ${group.indexOf(item) + 1} of ${group.length}`}</small>}
         </div>
+        <ExerciseTimerButton exercise={exercise} presets={presets} onSheet={setTimerSheet} />
       </header>
+
+      <TimerBar />
 
       {w.logStyle === 'sets' ? (
         <FocusExercise
@@ -1112,6 +1230,16 @@ export function ExerciseFlow({
           nextNote={turnNext ? `then ${nameOf(turnNext)}` : restFor(item) ? `then rest ${formatSeconds(restFor(item)!)}` : ''}
           rest={restFor(item)}
           onRest={(by) => void changeRest(item, by)}
+          timerRow={(close) => (
+            <ExerciseTimerRow
+              exercise={exercise}
+              presets={presets ?? []}
+              onChange={() => {
+                close();
+                setTimerSheet('choose');
+              }}
+            />
+          )}
         />
       ) : (
         // A tick-off session: nothing to type, only what to do.
@@ -1124,6 +1252,7 @@ export function ExerciseFlow({
             {item.note && <p className="prescription">{item.note}</p>}
             {exercise.cues && <p className="prescription muted">{exercise.cues}</p>}
             <VideoButton exercise={exercise} />
+            <ExerciseTimerRow exercise={exercise} presets={presets ?? []} onChange={() => setTimerSheet('choose')} />
           </div>
           <div className="s-foot">
             <button className="btn primary big block" onClick={() => void finishExercise()}>
@@ -1133,6 +1262,8 @@ export function ExerciseFlow({
           </div>
         </>
       )}
+
+      <ExerciseTimerSheets exercise={exercise} presets={presets ?? []} sheet={timerSheet} onSheet={setTimerSheet} />
     </div>
   );
 }

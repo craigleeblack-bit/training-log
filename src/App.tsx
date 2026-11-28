@@ -5,7 +5,8 @@ import { FeedbackProvider, Icon } from './ui';
 import { TimerProvider, useTimer } from './timerContext';
 import { TrackProvider, useDistanceUnit, useTrack } from './trackContext';
 import { formatDistance } from './lib/track';
-import Home from './screens/Home';
+import Today from './screens/Today';
+import Week from './screens/Week';
 import SpaceScreen from './screens/SpaceScreen';
 import RoutineEdit from './screens/RoutineEdit';
 import ProgrammeScreen from './screens/ProgrammeScreen';
@@ -46,7 +47,7 @@ function TrackPill() {
 
 /** Five places to be. Every other screen belongs to one of them, which stays lit while you are there. */
 const TABS = [
-  { to: '/', label: 'Week', icon: Icon.today, owns: /^\/($|day\/|workout\/|settings|pass|track\/)/ },
+  { to: '/', label: 'Today', icon: Icon.today, owns: /^\/($|week|day\/|workout\/|settings|pass|track\/)/ },
   { to: '/plan', label: 'Plan', icon: Icon.plan, owns: /^\/(plan|programme\/|space\/|routine\/)/ },
   { to: '/review', label: 'Review', icon: Icon.chart, owns: /^\/(review|progress|history|calendar|exercise\/)/ },
   { to: '/timer', label: 'Timer', icon: Icon.timer, owns: /^\/timer/ },
@@ -102,7 +103,8 @@ function AppRoutes() {
   useCloseStale();
   return (
     <Routes>
-      <Route path="/" element={<Home />} />
+      <Route path="/" element={<Today />} />
+      <Route path="/week" element={<Week />} />
       <Route path="/space/:id" element={<SpaceScreen />} />
       <Route path="/routine/:id" element={wide ? <PlanWorkspace /> : <RoutineEdit />} />
       <Route path="/plan" element={wide ? <PlanWorkspace /> : <PlanScreen />} />
@@ -122,7 +124,7 @@ function AppRoutes() {
       <Route path="/settings" element={<Settings />} />
       <Route path="/pass" element={<Passes />} />
       <Route path="/track/:id" element={<TrackScreen />} />
-      <Route path="*" element={<Home />} />
+      <Route path="*" element={<Today />} />
     </Routes>
   );
 }
