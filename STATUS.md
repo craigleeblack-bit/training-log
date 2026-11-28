@@ -3,7 +3,7 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built on `further-development`, not yet published
+## Published 28 November 2026 (commit `4495d32`)
 
 One-off sessions (`docs/plans/one-off-sessions.md`):
 
@@ -84,9 +84,8 @@ Nothing half-built. 162 tests pass and the build is clean.
 
 ## Next
 
-- Owner decides whether to publish the one-off sessions (merge
-  `further-development` into `main`).
-- Then on the phone: "+" on Today, a quick session, a space's Start on
-  today's routine, the Rest notes on Week.
+- On the phone (reopen the app once to pick up the update): "+" on Today,
+  a quick session, a space's Start on today's routine, the Rest notes on
+  Week.
 - If a programme comes back again: note its name and whether any other
   device or browser is signed in to sync, before choosing a fix.
