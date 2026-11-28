@@ -3,7 +3,7 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## What works now (published, commit `50964bf`)
+## What works now (published, commit `18122cc`)
 
 - **Week (front page):** a post-it note for each routine scheduled that day,
   Monday to Sunday (seven columns on a wide screen), ticked when done. Ticks
@@ -26,9 +26,6 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
   workload once Body weight is set in Settings), and Running: pace, weekly
   distance, fastest 1/5/10 km, optional heart rate.
 - **Timer:** a tile per kind of timer, each opening its saved timers.
-
-## On the branch, not yet published
-
 - **New icons** (`docs/plans/icons-and-pictograms.md`): a bold kettlebell
   app icon on the terracotta tile, an iPhone home-screen icon, and redrawn
   activity and space icons, many from Tabler Icons (MIT, credited in
