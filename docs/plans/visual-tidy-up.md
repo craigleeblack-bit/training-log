@@ -1,0 +1,146 @@
+# Visual tidy-up: calmer colours, fewer words
+
+Set by the owner on 28 November 2026. The mock-ups are on the design canvas
+"Training Log tidy-up" (claude.ai, private to the owner): Today, Today on a
+rest day, Week, Plan, Edit routine, Timer, and a colours and type sheet.
+
+**Why.** The app works, but it looks home-made: the cream and terracotta
+palette is muddy, the post-it notes are fussy, the Timer tiles are uneven,
+and almost every screen explains itself in a sentence nobody needs. The aim
+is a screen that explains itself: if a button, icon or heading already says
+it, the sentence goes.
+
+**Rules for this work**
+
+- Looks only. No change to what is stored, so no new database version.
+- Keep the phone's own font (`system-ui`). The mock-ups use Inter, which
+  looks almost the same as the iPhone font; loading a web font would break
+  "nothing leaves the device".
+- Every colour comes from a token in `:root` (light and dark), never a hex
+  in a rule. Text keeps a contrast of at least 4.5 : 1.
+- Each step is published on its own, so the phone gets better a step at a
+  time. Work on `further-development`; merge to `main` to publish.
+
+## Steps
+
+### 1. New colours
+
+- [ ] New tokens in `src/styles.css` `:root`, light and dark, from the
+  colours sheet: ground `#F4F5F7`, surface `#FFFFFF`, surface-2 `#ECEEF2`,
+  ink `#14171C`, muted `#5E6573`, line `#E2E5EA`, done `#1F7A55`; dark ground
+  `#0F1114`, surface `#1A1D22`, ink `#F2F3F5`, muted `#9AA1AD`. The accent
+  becomes ink (selected chips, today's date) with cobalt for links.
+- [ ] Replace the 54 hard-coded hex colours in `styles.css` with tokens.
+- [ ] New space colours in `SPACE_COLORS` (`src/db/schema.ts`): cobalt
+  `#3456D1`, teal `#0E8576`, violet `#7A4CC2`, amber `#B4740A`, rose, slate.
+  Each has a pale tint for block backgrounds (`color-mix`, no stored value).
+- [ ] Spaces already on people's phones keep their stored colour. A pure
+  `displayColour(stored)` in `src/lib/colours.ts` maps each old palette
+  colour to its new partner (terracotta → cobalt, blue → teal, and so on)
+  and passes any other colour through. Screens use it wherever they read
+  `space.color`. Picking a colour in Spaces saves a new one. Test beside it.
+- [ ] `theme-color` in `index.html` and `vite.config.ts` follow the new
+  ground colours.
+
+Done: no cream or terracotta left anywhere; dark mode still reads well;
+`npm test` and `npm run build` pass.
+
+### 2. Today
+
+- [ ] A week strip under the date: seven days, today in a filled circle, a
+  dot per routine (solid when done, a ring when not). The whole strip opens
+  Week. A pure `weekStrip(routines, workouts, monday)` in `src/lib/today.ts`
+  gives each day its dots, built on `scheduleWeek`, with tests.
+- [ ] The "Week" button and the "See the week" link go.
+- [ ] Cards: icon in a tinted square, the name, and on the right a play
+  button (not started), a tick (done) or the in-progress dot. No other text.
+- [ ] Nothing planned: one grey "Rest day" panel with the rest icon.
+- [ ] The "+" becomes a dashed full-width slot under the cards.
+- [ ] Settings moves here, as a quiet icon top right.
+- [ ] Find out why "See the week" showed nothing on the phone. Likely the
+  Week page saying "Nothing repeats yet" when no routine has days set;
+  otherwise a real bug, to fix here.
+
+Done: Today matches the canvas board; tapping the strip opens Week.
+
+### 3. Week
+
+- [ ] The post-it notes become straight blocks, one row per day: day name and
+  date on the left, the space's tint behind each routine, a tick when done,
+  a dashed outline when skipped, the in-progress dot. No tilt, no folded
+  corner, no shadow.
+- [ ] Rest days are a quiet line: the rest icon and "Rest".
+- [ ] The Week "+" sheet (gym pass, track a route, a space) moves into
+  Today's "+" sheet, so there is one "+" for everything. Week keeps only
+  back and the two week arrows; Settings has moved to Today.
+
+Done: Week matches the canvas board; nothing on Week is lost, only moved.
+
+### 4. Plan
+
+- [ ] The sentence under the heading goes ("What the Week screen shows…").
+- [ ] The week as jigsaw pieces: each day a grey label piece, each routine a
+  tinted piece with a small round tab that plugs into the piece before it.
+  An empty day is one dashed "+" piece; a day with routines ends in a small
+  dashed "+". Tapping a routine opens the move sheet as now.
+- [ ] Routines are folded into their spaces: one row per space (icon, name,
+  how many routines). Tap to open it; one open at a time. Inside: each
+  routine with its days ("Mon", "Thu"), then a dashed "+" that makes a new
+  routine already in that space, so "Where does it happen?" is not asked.
+- [ ] Programmes become one folded row the same way.
+- [ ] The move sheet loses "On Monday, every week."
+
+Done: Plan matches the canvas board on a phone. The wide workspace (960px and
+over) only gets the new colours.
+
+### 5. Edit routine
+
+- [ ] "Repeats on" is the seven day buttons only; both sentences under them
+  go. Selected days are filled ink.
+- [ ] The "Shown on the Week screen" / "Guessed from the name" hint goes.
+- [ ] Space becomes a row of chips instead of a drop-down; Logging style a
+  two-part switch (Sets | Whole session).
+- [ ] The routine's icon sits beside its name at the top.
+
+Done: Edit routine matches the canvas board; no sentence explains a control.
+
+### 6. Timer
+
+- [ ] Top: a ready stopwatch, a dark panel with `0:00.0` and a round start
+  button. One tap starts it, as now.
+- [ ] Then "Saved": every saved timer as a row (kind icon, name, a short
+  summary such as "20s on · 10s off · ×8") with its own play button, so a
+  saved timer is one tap, not two. Tapping the row edits it.
+- [ ] Then "New": four equal tiles (Intervals, EMOM, AMRAP, Countdown) that
+  open the new-timer form for that kind. The kind sheet goes.
+- [ ] Sentences go: "Tap a kind of timer…", "Tap one to start it…", and the
+  stopwatch and AMRAP explanations on the running screen.
+
+Done: Timer matches the canvas board.
+
+### 7. Sweep the rest for words
+
+- [ ] List every helper sentence left in `src/screens` (about 100 `sub`
+  paragraphs and hints today) with a suggestion for each: cut, shorten or
+  keep. A lower-model subagent can make the list; the main model checks it.
+- [ ] The owner picks; then make the cuts.
+- [ ] Keep: warnings (kit a space does not have), empty states that say what
+  to do next, and anything about where data goes.
+
+Done: the owner has been through the list and the agreed cuts are in.
+
+## Decisions for the owner
+
+- **App icon.** The terracotta tile no longer fits. Suggested: an ink tile
+  with a white kettlebell, or cobalt. Then `npm run icons`.
+- **Accent.** The mock-ups use ink for selected things and space colours for
+  everything else. A single brand colour (cobalt) is the alternative.
+
+## Left out on purpose
+
+- No change to stored data or the database.
+- No new font.
+- The wide Plan workspace keeps its layout (colours only).
+- Review's charts keep their layout; they pick up the new tokens.
+- The exercise and routine-running screens keep their layout; they get the
+  new colours in step 1 and their sentences in step 7.
