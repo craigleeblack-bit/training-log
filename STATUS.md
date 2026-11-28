@@ -3,7 +3,7 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## On `further-development`, not published: tidier exercise screen
+## Published 28 November 2026 (commit `2ac5189`): tidier exercise screen
 
 First pass of `docs/plans/exercise-screen.md`, for tick-off sessions only.
 The name with labels ("EMOM · 10 rounds", the load), a week-by-week target
@@ -12,7 +12,7 @@ the timer as a card with a start button, "Form" lines that fold, and a slim
 video row. Text that fits no pattern shows as written. Checked in the
 preview (light and dark); not on the phone.
 
-**Fixed, also not published: routine edits now reach a session already
+**Fixed, also published: routine edits now reach a session already
 open** (the pull-ups report). Saving a routine (`updateRoutine` in
 `src/lib/logging.ts`) carries just what changed into any open session of
 it: the name, exercises added, removed or edited, a new order. Anything
@@ -20,7 +20,7 @@ logged or ticked stays; swaps or removals made just for today are kept.
 Finished sessions never change. A session that went stale before this fix
 stays stale until it is finished or closes at the end of its day.
 
-**Next:** publish (merge to `main`) and try both on the phone. Later passes
+**Next:** try both on the phone. Later passes
 in `docs/plans/exercise-screen.md`: saving rounds done, the current week,
 the running EMOM dial.
 
