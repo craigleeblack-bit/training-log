@@ -3,19 +3,28 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## What works now (published, commit `18122cc`)
+## What works now (published, commit `2b277d6`)
 
-- **Week (front page):** a post-it note for each routine scheduled that day,
+- **Today (front page, `/`):** the date, a Week link, and one large card per
+  routine scheduled today (tick when done, "In progress" mark), or "Nothing
+  planned today". It moves on at midnight and on return to the app. The
+  first tab is called Today (`docs/plans/today-screen.md`).
+- **Week (`/week`):** a post-it note for each routine scheduled that day,
   Monday to Sunday (seven columns on a wide screen), ticked when done. Ticks
   come from finished sessions in that calendar week, so each week starts clean.
-  (On the branch it moves to `/week`; see below.)
-- **Routine screen** (`/day/:date/:routineId`, `/workout/:id`): the exercises
-  as a list, Finish session at the bottom, details (date, reopen, effort,
-  notes, delete) behind the ⋯ menu. Works for finished sessions too. A
-  session only starts when an exercise is tapped.
+- **Routine screen** (`/day/:date/:routineId`, `/workout/:id`): each
+  exercise's picture and name only. Reorder mode (drag handle, or Move up /
+  down) saves the order to the routine and to the open session. Finish
+  session at the bottom, details (date, reopen, effort, notes, delete) behind
+  the ⋯ menu. Works for finished sessions too. A session only starts when an
+  exercise is tapped.
 - **Exercise screen** (`/workout/:id/exercise/:itemId`): the only place with
-  inputs. Sets, reps, load, rest and the note are written back to the routine.
-  Back always goes exercise → routine → front page.
+  inputs, with "Last time" under the name. Sets, reps, load, rest and the
+  note are written back to the routine. A timer button in the header: with a
+  timer attached it starts it at once; without, it opens the new-timer form
+  named after the exercise, and saving attaches it (`Exercise.timerId`,
+  optional). Change or Detach under ⓘ. A running timer shows as a bar inside
+  the session screens. Back always goes exercise → routine → front page.
 - **Auto-close:** sessions left open from an earlier day close themselves
   (done if anything was logged, removed if empty), on start, on return to the
   app and at midnight (`src/lib/close.ts`).
@@ -27,28 +36,13 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
   workload once Body weight is set in Settings), and Running: pace, weekly
   distance, fastest 1/5/10 km, optional heart rate.
 - **Timer:** a tile per kind of timer, each opening its saved timers.
-- **New icons** (`docs/plans/icons-and-pictograms.md`): a bold kettlebell
-  app icon on the terracotta tile, an iPhone home-screen icon, and redrawn
+- **Icons** (`docs/plans/icons-and-pictograms.md`): a bold kettlebell app
+  icon on the terracotta tile, an iPhone home-screen icon, and redrawn
   activity and space icons, many from Tabler Icons (MIT, credited in
   `THIRD_PARTY.md`).
 - **Exercise pictures:** a bank of movement pictures, a guess from the name
   (`guessExercisePicture`), and a Picture choice on the exercise's edit
-  screen. On the branch they also show on the routine screen.
-
-## On the branch, not yet published (`docs/plans/today-screen.md`)
-
-- **Today is the front page** (`/`): the date, a Week link, and one large
-  card per routine scheduled today (tick when done, "In progress" mark), or
-  "Nothing planned today". It moves on at midnight and on return to the app.
-  The post-it week is at `/week`; the first tab is now called Today.
-- **Routine screen, quiet:** each exercise's picture and name only. Reorder
-  mode (drag handle, or Move up / down) saves the order to the routine and
-  to the open session.
-- **Exercise screen:** "Last time" under the name. A timer button in the
-  header: with a timer attached it starts it at once; without, it opens the
-  new-timer form named after the exercise, and saving attaches it
-  (`Exercise.timerId`, optional). Change or Detach under ⓘ. A running timer
-  shows as a bar inside the session screens.
+  screen.
 
 ## In progress
 
@@ -70,8 +64,6 @@ Nothing half-built. 152 tests pass and the build is clean.
 
 ## Next
 
-- Try the Today checklist on the phone (from a preview build or after
-  publishing): open on Today, a card, reorder, an exercise, the timer button
-  twice, the Week link.
-- Publish `further-development` to `main` when the owner is happy.
+- Try the Today checklist on the phone: open on Today, a card, reorder, an
+  exercise, the timer button twice, the Week link.
 - Then whatever comes next from the owner.
