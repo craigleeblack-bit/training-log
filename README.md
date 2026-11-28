@@ -59,7 +59,9 @@ npm test
 npm run build    # output in dist/
 ```
 
-`npm run icons` regenerates the PNG icons from `public/icon.svg`.
+`npm run icons` regenerates the PNG icons (including the iPhone home-screen icon) from `public/icon.svg`.
+
+Many of the small drawings in `src/icons.tsx` come from [Tabler Icons](https://tabler.io/icons) (MIT licence); the credit and licence text are in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Deploy
 

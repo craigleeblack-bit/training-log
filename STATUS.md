@@ -27,9 +27,19 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
   distance, fastest 1/5/10 km, optional heart rate.
 - **Timer:** a tile per kind of timer, each opening its saved timers.
 
+## On the branch, not yet published
+
+- **New icons** (`docs/plans/icons-and-pictograms.md`): a bold kettlebell
+  app icon on the terracotta tile, an iPhone home-screen icon, and redrawn
+  activity and space icons, many from Tabler Icons (MIT, credited in
+  `THIRD_PARTY.md`).
+- **Exercise pictures:** a bank of movement pictures, a guess from the name
+  (`guessExercisePicture`), and a Picture choice on the exercise's edit
+  screen. Not shown anywhere else yet.
+
 ## In progress
 
-Nothing half-built. 128 tests pass and the build is clean.
+Nothing half-built. 132 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -37,11 +47,14 @@ Nothing half-built. 128 tests pass and the build is clean.
   auto-close (only the start-up run was tried).
 - Real mouse dragging in the PC workspace (only tested with scripted events).
 - Two devices syncing while sessions are auto-closed.
+- The new home-screen icon on a real iPhone and Android phone (checked
+  only as rendered images and under a simulated round mask).
 - Pace for distance exercises: it needs a time per set, which the distance
   logger does not ask for yet.
 
 ## Next
 
+- Show the exercise pictures on the routine and exercise screens.
 - Try the checklist on the phone: post-its, an exercise and back, Finish
   session, an old session edited, the Review charts.
 - Then whatever comes next from the owner.

@@ -1,3 +1,5 @@
+import { categoryOf, type ExerciseCategory } from './categories';
+
 /** What a session is: the kind of exercise, shown as an icon on the week. */
 export const ACTIVITIES = [
   { key: 'strength', label: 'Strength' },
@@ -136,3 +138,72 @@ export function activityOf(
 /** A space's icon: its own choice, else a guess from its name. */
 export const spaceIconOf = (space: { name: string; icon?: string }): SpaceIconKey =>
   knownSpaceIcon(space.icon) ?? guessSpaceIcon(space.name);
+
+/* ── Exercise pictures ──────────────────────────────────────── */
+
+/** The kind of movement an exercise is, shown as a small picture beside it. */
+export const EXERCISE_PICTURES = [
+  { key: 'squat', label: 'Squat' },
+  { key: 'hinge', label: 'Hinge and deadlift' },
+  { key: 'press', label: 'Press' },
+  { key: 'row', label: 'Row' },
+  { key: 'pullup', label: 'Pull-up' },
+  { key: 'pushup', label: 'Push-up and dip' },
+  { key: 'lunge', label: 'Lunge and step-up' },
+  { key: 'carry', label: 'Carry' },
+  { key: 'swing', label: 'Swing, clean and snatch' },
+  { key: 'curl', label: 'Curl and arm work' },
+  { key: 'plank', label: 'Plank and core' },
+  { key: 'stretch', label: 'Stretch and mobility' },
+  { key: 'run', label: 'Run and cardio' },
+  { key: 'jump', label: 'Jump' },
+  { key: 'general', label: 'General' },
+] as const;
+
+export type ExercisePictureKey = (typeof EXERCISE_PICTURES)[number]['key'];
+
+const PICTURE_KEYS = new Set<string>(EXERCISE_PICTURES.map((a) => a.key));
+
+/**
+ * First match wins, so the specific movements come before the general words: "split squat"
+ * is a lunge, "leg press" a squat, "farmer's walk" a carry and "jump squat" a jump.
+ */
+const PICTURE_RULES: [ExercisePictureKey, RegExp][] = [
+  ['swing', /\bswings?\b|snatch|\bcleans?\b|high pull|\bmace\b|\bclubs?\b/],
+  ['jump', /jump|\bhops?\b|bound|burpee|skipping|plyo|jacks?\b/],
+  ['carry', /carry|carries|farmer|suitcase|\byoke\b|rack walk|waiter walk/],
+  ['lunge', /lunge|split squat|step-?ups?|bulgarian|cossack|lateral squat/],
+  ['squat', /squat|leg press|pistol|wall sit|thruster/],
+  ['pullup', /pull-?ups?|chin-?ups?|pulldown|pull-?down|muscle-?up|\bhang\b|dead hang/],
+  ['pushup', /push-?ups?|press-?ups?|\bdips?\b/],
+  ['plank', /plank|dead ?bugs?|bird ?dogs?|hollow|crunch|sit-?ups?|ab wheel|rollout|l-sit|\bcore\b|pallof|\babs?\b|leg raise|knee raise|russian twist|side bend/],
+  ['hinge', /deadlift|\brdl\b|good morning|hip thrust|bridge|hinge|hyperextension|back extension|rack pull/],
+  ['row', /\brows?\b|rowing|face pull|pull-?apart|reverse fly|renegade/],
+  ['curl', /curl|biceps?|triceps?|skull ?crusher|pushdown|kickback|wrist|forearm|shrug/],
+  ['press', /press|jerk|overhead|\bohp\b|get-?up|lateral raise|front raise|\bfly\b|flyes|halo/],
+  ['stretch', /stretch|mobility|yoga|\bpose\b|rotation|open book|90\/90|rocking|circles?\b|dorsiflexion|breath|foam roll|child'?s pose|cat[- ]cow|pigeon|wall slide|toe sit|hamstring shift/],
+  ['run', /\brun\b|running|\bjog|sprint|treadmill|\bwalk|\bruck|\bhike|\bbike\b|cycl|\bswim|\berg\b|zone ?2|cardio|stairs?/],
+];
+
+/** When the name gives nothing away, the exercise's section is the next best clue. */
+const PICTURE_BY_CATEGORY: Partial<Record<ExerciseCategory, ExercisePictureKey>> = {
+  kettlebell: 'swing',
+  club: 'swing',
+  mobility: 'stretch',
+  cardio: 'run',
+};
+
+/** Best guess at an exercise's picture from its name, then its section. Always editable afterwards. */
+export function guessExercisePicture(name: string, category?: ExerciseCategory): ExercisePictureKey {
+  const text = name.toLowerCase();
+  for (const [key, pattern] of PICTURE_RULES) if (pattern.test(text)) return key;
+  return (category && PICTURE_BY_CATEGORY[category]) ?? 'general';
+}
+
+/** A stored picture, or undefined when it is missing or one this version does not know. */
+export const knownExercisePicture = (key?: string): ExercisePictureKey | undefined =>
+  key && PICTURE_KEYS.has(key) ? (key as ExercisePictureKey) : undefined;
+
+/** An exercise's picture: its own choice, else a guess from its name and section. */
+export const pictureOf = (exercise: { name: string; picture?: string; category?: ExerciseCategory; equipment?: string }): ExercisePictureKey =>
+  knownExercisePicture(exercise.picture) ?? guessExercisePicture(exercise.name, categoryOf(exercise));

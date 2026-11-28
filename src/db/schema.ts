@@ -2,7 +2,7 @@ import Dexie, { type Table } from 'dexie';
 import dexieCloud from 'dexie-cloud-addon';
 import { SYNC_URL } from '../sync';
 import { guessCategory, type ExerciseCategory } from '../lib/categories';
-import { guessActivity, guessSpaceIcon, type ActivityKey, type SpaceIconKey } from '../lib/activities';
+import { guessActivity, guessSpaceIcon, type ActivityKey, type ExercisePictureKey, type SpaceIconKey } from '../lib/activities';
 import type { EquipmentKey } from '../lib/equipment';
 import { DEFAULT_TIMERS, type TimerSpec } from '../lib/timer';
 
@@ -51,6 +51,11 @@ export interface Exercise {
   measure: Measure;
   /** Section of the exercise list: bodyweight, kettlebell, machine… */
   category?: ExerciseCategory;
+  /**
+   * The small picture of the movement, when chosen; otherwise it is guessed from the name.
+   * Optional and not indexed, so it needed no new database version.
+   */
+  picture?: ExercisePictureKey;
   equipment?: string;
   cues?: string;
   adjustments?: string;

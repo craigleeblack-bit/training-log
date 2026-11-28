@@ -18,7 +18,9 @@ import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCat
 import { cleanUrl, videoFor, videoSearchUrl } from '../lib/videos';
 import { BODY_WEIGHT_KEY, METRIC_LABEL, METRIC_UNIT, metricsFor, metricValue, records, sideGap, type Metric } from '../lib/stats';
 import { LineChart } from '../charts';
-import { Chips, Field, Icon, MultiChips, Page, SectionTitle, Sheet, useFeedback } from '../ui';
+import { Chips, Field, Icon, IconPicker, MultiChips, Page, SectionTitle, Sheet, useFeedback } from '../ui';
+import { guessExercisePicture, pictureOf } from '../lib/activities';
+import { EXERCISE_PICTURE_OPTIONS } from '../icons';
 import { EQUIPMENT, equipmentLabel, kitList, needsOf } from '../lib/equipment';
 
 const nonEmpty = <T,>(list: T[]): T[] | undefined => (list.length ? list : undefined);
@@ -255,6 +257,14 @@ function EditForm({ exercise, onClose }: { exercise: Exercise; onClose: () => vo
           label={(c) => CATEGORY_LABEL[c]}
         />
       </div>
+      <IconPicker
+        label="Picture"
+        options={EXERCISE_PICTURE_OPTIONS}
+        value={pictureOf(e)}
+        // Choosing the guess again clears the override, so the guess keeps following the name.
+        onChange={(k) => set({ picture: k === guessExercisePicture(e.name, categoryOf(e)) ? undefined : k })}
+        hint={e.picture ? undefined : 'Guessed from the name'}
+      />
       <label className="inline">
         <input type="checkbox" checked={!!e.unilateral} onChange={(ev) => set({ unilateral: ev.target.checked || undefined })} />
         Done one side at a time (log left and right)

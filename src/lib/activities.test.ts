@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { ACTIVITIES, activityOf, guessActivity, guessSpaceIcon, knownActivity, SPACE_ICONS, spaceIconOf } from './activities';
-import { ActivityIcon, SpaceIcon } from '../icons';
+import {
+  ACTIVITIES,
+  activityOf,
+  EXERCISE_PICTURES,
+  guessActivity,
+  guessExercisePicture,
+  guessSpaceIcon,
+  knownActivity,
+  knownExercisePicture,
+  pictureOf,
+  SPACE_ICONS,
+  spaceIconOf,
+} from './activities';
+import { ActivityIcon, ExercisePicture, SpaceIcon } from '../icons';
 
 describe('activity guesses', () => {
   it('reads the starter routines', () => {
@@ -57,5 +69,62 @@ describe('icon bank', () => {
   it('has a drawing for every activity and space icon', () => {
     for (const a of ACTIVITIES) expect(ActivityIcon[a.key]).toBeTruthy();
     for (const s of SPACE_ICONS) expect(SpaceIcon[s.key]).toBeTruthy();
+  });
+});
+
+describe('exercise picture guesses', () => {
+  const cases: [string, string][] = [
+    ['Back squat', 'squat'],
+    ['Goblet squat', 'squat'],
+    ['Leg press', 'squat'],
+    ['Bulgarian split squat', 'lunge'],
+    ['Walking lunge', 'lunge'],
+    ['Romanian deadlift', 'hinge'],
+    ['Hip thrust', 'hinge'],
+    ['Overhead press', 'press'],
+    ['Bench press', 'press'],
+    ['Turkish get-up', 'press'],
+    ['Single-arm dumbbell row', 'row'],
+    ['Face pull', 'row'],
+    ['Pull-ups', 'pullup'],
+    ['Lat pulldown', 'pullup'],
+    ['Push-ups', 'pushup'],
+    ['Dips', 'pushup'],
+    ["Farmer's walk", 'carry'],
+    ['Suitcase carry', 'carry'],
+    ['Two-hand swing', 'swing'],
+    ['Double clean', 'swing'],
+    ['Hammer curl', 'curl'],
+    ['Triceps pushdown', 'curl'],
+    ['Side plank', 'plank'],
+    ['Dead bug', 'plank'],
+    ['Hamstring stretch', 'stretch'],
+    ['Thoracic rotation', 'stretch'],
+    ['Easy run', 'run'],
+    ['Box jump', 'jump'],
+    ['Jump squat', 'jump'],
+    ['Burpees', 'jump'],
+  ];
+
+  it('reads the movement from the name', () => {
+    for (const [name, picture] of cases) expect([name, guessExercisePicture(name)]).toEqual([name, picture]);
+  });
+
+  it('falls back on the section, then on the general picture', () => {
+    expect(guessExercisePicture('Armour building complex', 'kettlebell')).toBe('swing');
+    expect(guessExercisePicture('Cat-cow', 'mobility')).toBe('stretch');
+    expect(guessExercisePicture('Assault bike', 'cardio')).toBe('run');
+    expect(guessExercisePicture('Something new', 'machine')).toBe('general');
+    expect(guessExercisePicture('Something new')).toBe('general');
+  });
+
+  it('prefers the picture chosen for an exercise, and ignores one it does not know', () => {
+    expect(pictureOf({ name: 'Back squat', picture: 'jump' })).toBe('jump');
+    expect(pictureOf({ name: 'Back squat', picture: 'nonsense' as never })).toBe('squat');
+    expect(knownExercisePicture('nonsense')).toBeUndefined();
+  });
+
+  it('has a drawing for every exercise picture', () => {
+    for (const e of EXERCISE_PICTURES) expect(ExercisePicture[e.key]).toBeTruthy();
   });
 });
