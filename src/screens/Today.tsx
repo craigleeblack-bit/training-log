@@ -11,6 +11,7 @@ import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
 import { ActivityIcon } from '../icons';
 import { Field, Icon, Page, Sheet } from '../ui';
+import { displayColour } from '../lib/colours';
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
@@ -60,7 +61,7 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
                 <button
                   key={r.id}
                   className="row"
-                  style={{ ['--space' as string]: space?.color }}
+                  style={{ ['--space' as string]: displayColour(space?.color) }}
                   onClick={() => void go(startWorkout({ spaceId: r.spaceId, routine: r, activity: a }))}
                 >
                   <span className="space-ico">{ActivityIcon[a]}</span>
@@ -112,7 +113,7 @@ export default function Today() {
         key={w.id}
         to={recording?.workoutId === w.id ? `/track/${w.id}` : `/workout/${w.id}`}
         className={`today-card oneoff ${state}`}
-        style={{ ['--space' as string]: space?.color }}
+        style={{ ['--space' as string]: displayColour(space?.color) }}
         aria-label={`One-off: ${w.title}, ${activityLabel(a)}${STATE_WORD[state]}`}
       >
         <span className="tc-ico">{ActivityIcon[a]}</span>
@@ -151,7 +152,7 @@ export default function Today() {
                 key={c.routine.id}
                 to={`/day/${today}/${c.routine.id}`}
                 className={`today-card ${c.state}`}
-                style={{ ['--space' as string]: space?.color }}
+                style={{ ['--space' as string]: displayColour(space?.color) }}
                 aria-label={`${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`}
               >
                 <span className="tc-ico">{ActivityIcon[a]}</span>

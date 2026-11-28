@@ -25,27 +25,45 @@ it, the sentence goes.
 
 ### 1. New colours
 
-- [ ] New tokens in `src/styles.css` `:root`, light and dark, from the
+- [x] New tokens in `src/styles.css` `:root`, light and dark, from the
   colours sheet: ground `#F4F5F7`, surface `#FFFFFF`, surface-2 `#ECEEF2`,
   ink `#14171C`, muted `#5E6573`, line `#E2E5EA`, done `#1F7A55`; dark ground
   `#0F1114`, surface `#1A1D22`, ink `#F2F3F5`, muted `#9AA1AD`. The accent
   becomes ink (see "Decided by the owner").
-- [ ] The app icon becomes an ink tile with a white kettlebell; run
+- [x] The app icon becomes an ink tile with a white kettlebell; run
   `npm run icons`.
-- [ ] Replace the 54 hard-coded hex colours in `styles.css` with tokens.
-- [ ] New space colours in `SPACE_COLORS` (`src/db/schema.ts`): cobalt
+- [x] Replace the 54 hard-coded hex colours in `styles.css` with tokens.
+- [x] New space colours in `SPACE_COLORS` (`src/db/schema.ts`): cobalt
   `#3456D1`, teal `#0E8576`, violet `#7A4CC2`, amber `#B4740A`, rose, slate.
   Each has a pale tint for block backgrounds (`color-mix`, no stored value).
-- [ ] Spaces already on people's phones keep their stored colour. A pure
+- [x] Spaces already on people's phones keep their stored colour. A pure
   `displayColour(stored)` in `src/lib/colours.ts` maps each old palette
   colour to its new partner (terracotta → cobalt, blue → teal, and so on)
   and passes any other colour through. Screens use it wherever they read
   `space.color`. Picking a colour in Spaces saves a new one. Test beside it.
-- [ ] `theme-color` in `index.html` and `vite.config.ts` follow the new
+- [x] `theme-color` in `index.html` and `vite.config.ts` follow the new
   ground colours.
 
 Done: no cream or terracotta left anywhere; dark mode still reads well;
 `npm test` and `npm run build` pass.
+
+**Built 28 November 2026.** Notes for later steps:
+
+- Old colours map: terracotta → cobalt, blue → teal, purple → violet,
+  ochre → amber, grey → slate, green → rose (green now means done). Rose is
+  `#C2366B`, slate `#5B6676`.
+- Rules read the space colour through `--tone` (fills, borders, icons) and
+  `--tone-text` (words). Light mode darkens words a little so teal and amber
+  reach 4.5 : 1; dark mode lifts both towards white, as on the colours sheet.
+- `--faint` is for chevrons, handles and placeholders only; small labels
+  that are read use `--muted`. Done and warning words use `--ok-ink` and
+  `--warn-ink`.
+- Routes on the map use fixed `--route` colours (cobalt line, green start),
+  as the map pictures are light in both modes.
+- Every text element on Today, Week, Plan, Review, Timer, Library, Settings,
+  Calendar and History was measured in the preview, light and dark: all at
+  least 4.5 : 1. The Week post-it notes still exist (step 3 replaces them).
+
 
 ### 2. Today
 

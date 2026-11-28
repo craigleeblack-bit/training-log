@@ -23,6 +23,6 @@ await render(svg, 192).png().toFile(join(pub, 'icon-192.png'));
 await render(svg, 512).png().toFile(join(pub, 'icon-512.png'));
 await render(square, 512).png().toFile(join(pub, 'icon-maskable-512.png'));
 // flatten() drops the alpha channel; iOS shows transparency as black.
-await render(square, 180).flatten({ background: '#c2553b' }).png().toFile(join(pub, 'apple-touch-icon.png'));
+await render(square, 180).flatten({ background: '#14171c' }).png().toFile(join(pub, 'apple-touch-icon.png'));
 
 console.log('Icons written to public/');

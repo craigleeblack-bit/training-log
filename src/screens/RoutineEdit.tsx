@@ -11,6 +11,7 @@ import { guessActivity, knownActivity } from '../lib/activities';
 import { ACTIVITY_OPTIONS } from '../icons';
 import { repeatLabel } from '../lib/dates';
 import RoutineTable from './RoutineTable';
+import { displayColour } from '../lib/colours';
 
 const WEEKDAY_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const WEEKDAY_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -352,7 +353,7 @@ export default function RoutineEdit({
     </p>
   );
   const activityField = (
-    <div style={{ ['--space' as string]: spaces.find((s) => s.id === routine.spaceId)?.color, display: 'contents' }}>
+    <div style={{ ['--space' as string]: displayColour(spaces.find((s) => s.id === routine.spaceId)?.color), display: 'contents' }}>
       <IconPicker
         label="Activity"
         options={ACTIVITY_OPTIONS}
@@ -420,7 +421,7 @@ export default function RoutineEdit({
 
   if (embedded) {
     return (
-      <section className="ws-col ws-editor" style={{ ['--space' as string]: space?.color }}>
+      <section className="ws-col ws-editor" style={{ ['--space' as string]: displayColour(space?.color) }}>
         <div className="ws-head">
           <input
             className="ws-title"

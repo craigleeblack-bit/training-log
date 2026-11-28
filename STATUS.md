@@ -3,6 +3,16 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## Built, not yet published: new colours
+
+Step 1 of the visual tidy-up (`docs/plans/visual-tidy-up.md`) is on
+`further-development`, not on `main`: a cool grey ground, ink text and ink
+accent (primary buttons, selected chips, today's date), underlined ink links,
+six new space colours (cobalt, teal, violet, amber, rose, slate) and an ink
+app icon with a white kettlebell. Spaces saved with the old colours are shown
+in their new partners (`src/lib/colours.ts`); nothing stored changes. No
+cream or terracotta left. Merge to `main` to publish.
+
 ## Published 28 November 2026 (commit `4495d32`)
 
 One-off sessions (`docs/plans/one-off-sessions.md`):
@@ -55,7 +65,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
   distance, fastest 1/5/10 km, optional heart rate.
 - **Timer:** a tile per kind of timer, each opening its saved timers.
 - **Icons** (`docs/plans/icons-and-pictograms.md`): a bold kettlebell app
-  icon on the terracotta tile, an iPhone home-screen icon, and redrawn
+  icon (an ink tile since the colours step), an iPhone home-screen icon, and redrawn
   activity and space icons, many from Tabler Icons (MIT, credited in
   `THIRD_PARTY.md`).
 - **Exercise pictures:** a bank of movement pictures, a guess from the name
@@ -64,7 +74,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 162 tests pass and the build is clean.
+Nothing half-built. 167 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -86,8 +96,8 @@ Nothing half-built. 162 tests pass and the build is clean.
 
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
-  clearer Timer, far fewer sentences. Planned, not started; start a Build
-  session at step 1. Decided: ink app icon and ink accent.
+  clearer Timer, far fewer sentences. Step 1 (colours) is built; start a
+  Build session at step 2 (Today). Decided: ink app icon and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on
   Week.

@@ -9,6 +9,7 @@ import { Icon, Page, SectionTitle, useFeedback } from '../ui';
 import { SpaceForm } from './Spaces';
 import { activityOf } from '../lib/activities';
 import { ActivityIcon } from '../icons';
+import { displayColour } from '../lib/colours';
 
 export default function SpaceScreen() {
   const { id = '' } = useParams();
@@ -77,7 +78,7 @@ export default function SpaceScreen() {
   };
 
   return (
-    <div style={{ ['--space' as string]: space.color }}>
+    <div style={{ ['--space' as string]: displayColour(space.color) }}>
       <Page
         title={space.name}
         back="/plan"

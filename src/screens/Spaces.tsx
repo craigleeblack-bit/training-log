@@ -7,13 +7,14 @@ import { isoDate, relativeDay } from '../lib/dates';
 import { SPACE_ICON_OPTIONS, SpaceIcon } from '../icons';
 import { Field, Icon, IconPicker, MultiChips, SectionTitle, Sheet } from '../ui';
 import { EQUIPMENT, equipmentLabel, knownEquipment, type EquipmentKey } from '../lib/equipment';
+import { displayColour } from '../lib/colours';
 
 const KIT = EQUIPMENT.map((e) => e.key);
 
 export function SpaceForm({ space, onClose }: { space?: Space; onClose: () => void }) {
   const count = useLiveQuery(() => db.spaces.count(), []) ?? 0;
   const [name, setName] = useState(space?.name ?? '');
-  const [color, setColor] = useState(space?.color ?? SPACE_COLORS[count % SPACE_COLORS.length]);
+  const [color, setColor] = useState(displayColour(space?.color) ?? SPACE_COLORS[count % SPACE_COLORS.length]);
   // Until one is picked, the icon follows the name as it is typed.
   const [icon, setIcon] = useState<SpaceIconKey | undefined>(knownSpaceIcon(space?.icon));
   const shown = icon ?? guessSpaceIcon(name);
@@ -115,7 +116,7 @@ export function SpacesSection() {
             const n = routines.filter((r) => r.spaceId === s.id).length;
             const last = workouts.filter((w) => w.spaceId === s.id).sort((a, b) => b.date.localeCompare(a.date))[0];
             return (
-              <Link key={s.id} to={`/space/${s.id}`} className="space-card" style={{ ['--space' as string]: s.color }}>
+              <Link key={s.id} to={`/space/${s.id}`} className="space-card" style={{ ['--space' as string]: displayColour(s.color) }}>
                 <span className="space-ico">{SpaceIcon[spaceIconOf(s)]}</span>
                 <div>
                   <div className="name">{s.name}</div>

@@ -363,4 +363,8 @@ export const uid = (): string =>
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
 
-export const SPACE_COLORS = ['#c2553b', '#2f6f8f', '#4d7c4a', '#8a5a9e', '#b7862b', '#58606b'];
+// The colours a space can be: cobalt, teal, violet, amber, rose, slate.
+// Pale tints for backgrounds are mixed in the stylesheet (color-mix), not stored.
+// Spaces saved with the first palette are shown with these through
+// displayColour() in src/lib/colours.ts; their stored value is left alone.
+export const SPACE_COLORS = ['#3456d1', '#0e8576', '#7a4cc2', '#b4740a', '#c2366b', '#5b6676'];

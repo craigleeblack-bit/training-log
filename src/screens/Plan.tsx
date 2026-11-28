@@ -10,6 +10,7 @@ import { newProgramme, newRoutine } from '../actions';
 import { ActivityIcon, SpaceIcon } from '../icons';
 import { Icon, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { SpacesSection } from './Spaces';
+import { displayColour } from '../lib/colours';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -21,7 +22,7 @@ function SpacePick({ title, spaces, onPick, onClose }: { title: string; spaces: 
       <p className="sub">Where does it happen?</p>
       <div className="card flush">
         {spaces.map((s) => (
-          <button key={s.id} className="row" style={{ ['--space' as string]: s.color }} onClick={() => onPick(s.id)}>
+          <button key={s.id} className="row" style={{ ['--space' as string]: displayColour(s.color) }} onClick={() => onPick(s.id)}>
             <span className="space-ico">{SpaceIcon[spaceIconOf(s)]}</span>
             <div className="grow">
               <div className="title">{s.name}</div>
@@ -103,7 +104,7 @@ function AddToDaySheet({
         {choices.map((r) => {
           const space = spaceById.get(r.spaceId);
           return (
-            <button key={r.id} className="row" style={{ ['--space' as string]: space?.color }} onClick={() => add(r)}>
+            <button key={r.id} className="row" style={{ ['--space' as string]: displayColour(space?.color) }} onClick={() => add(r)}>
               <span className="space-ico">{ActivityIcon[activityOf(undefined, r, { space: space?.name })]}</span>
               <div className="grow">
                 <div className="title">{r.name}</div>
@@ -189,7 +190,7 @@ export default function PlanScreen({
                 <button
                   key={r.id}
                   className="plan-chip"
-                  style={{ ['--space' as string]: spaceById.get(r.spaceId)?.color }}
+                  style={{ ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
                   onClick={() => setOnDay({ routineId: r.id, day })}
                 >
                   {icon(r)}
@@ -223,7 +224,7 @@ export default function PlanScreen({
               to={`/routine/${r.id}`}
               className={`row${embedded && r.id === openId ? ' selected' : ''}`}
               aria-current={embedded && r.id === openId ? 'page' : undefined}
-              style={{ ['--space' as string]: space?.color }}
+              style={{ ['--space' as string]: displayColour(space?.color) }}
             >
               <span className="space-ico">{icon(r)}</span>
               <div className="grow">
@@ -252,7 +253,7 @@ export default function PlanScreen({
         {sortedProgrammes.map((p) => {
           const prog = programmeProgress(p, workouts);
           return (
-            <Link key={p.id} to={`/programme/${p.id}`} className="row" style={{ ['--space' as string]: spaceById.get(p.spaceId)?.color }}>
+            <Link key={p.id} to={`/programme/${p.id}`} className="row" style={{ ['--space' as string]: displayColour(spaceById.get(p.spaceId)?.color) }}>
               <span className="dot" />
               <div className="grow">
                 <div className="title">{p.name}</div>

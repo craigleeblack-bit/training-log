@@ -1,43 +1,79 @@
+/* ── Colours ──────────────────────────────────────────────
+   Every colour in this file comes from one of these tokens; rules never use
+   a hex value of their own. The accent is ink: selected chips, today's date
+   and primary buttons are ink (white on dark in dark mode), and the space
+   colours do the rest. Text keeps a contrast of at least 4.5 : 1. */
 :root {
-  --bg: #f6f5f1;
-  --surface: #ffffff;
-  --surface-2: #efede7;
-  --ink: #1c1b19;
-  --muted: #6d6a63;
-  --faint: #9b978e;
-  --line: #e2dfd7;
-  --edge: #b9b5ab;
-  --accent: #c2553b;
-  --accent-text: #a8452e;
-  --accent-ink: #ffffff;
-  --ok: #3f7d4e;
-  --ok-ink: #2f6a3d;
-  --warn: #b7862b;
-  --danger: #b3402f;
+  --bg: #f4f5f7; /* the ground behind everything */
+  --surface: #ffffff; /* cards and sheets */
+  --surface-2: #eceef2; /* quiet fills: inputs, chips, rest panels */
+  --ink: #14171c;
+  --muted: #5e6573;
+  --faint: #8a919c; /* chevrons, handles, placeholders: not for reading */
+  --line: #e2e5ea;
+  --edge: #b4bac4;
+  --accent: var(--ink);
+  --accent-text: var(--ink);
+  --accent-ink: #ffffff; /* text on an accent fill */
+  --ok: #1f7a55; /* done */
+  --ok-ink: #1a6b4a; /* "done" as text */
+  --on-ok: #ffffff; /* a tick on a done fill */
+  --warn: #a15f05;
+  --warn-ink: #7c4a03; /* warnings as text */
+  --danger: #b42318;
+  /* Dark mode lifts the space colours towards this, so they read on dark grounds. */
+  --space-lift: #ffffff;
+  /* A pass (gym card, barcode) is always shown black on white, or white on black. */
+  --pass-bg: #ffffff;
+  --pass-ink: #111111;
+  --pass-dark-bg: #000000;
+  --pass-dark-ink: #ffffff;
+  /* A route drawn on a map picture. The pictures are light in both modes, so these stay fixed. */
+  --route: #3456d1;
+  --route-start: #1f7a55;
+  --route-edge: #ffffff;
   --radius: 14px;
-  --shadow: 0 1px 2px rgba(28, 27, 25, 0.05);
+  --shadow: 0 1px 2px rgba(20, 23, 28, 0.05);
   --nav-h: 60px;
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #141413;
-    --surface: #1f1e1c;
-    --surface-2: #2a2926;
-    --ink: #f0eee8;
-    --muted: #a8a49b;
-    --faint: #77736b;
-    --line: #33312d;
-    --edge: #5c5952;
-    --accent: #e0755b;
-    --accent-text: #e88a72;
-    --accent-ink: #1a1210;
-    --ok: #6fb37f;
-    --ok-ink: #8fd09f;
-    --warn: #d9a94a;
-    --danger: #e0705e;
+    --bg: #0f1114;
+    --surface: #1a1d22;
+    --surface-2: #24282f;
+    --ink: #f2f3f5;
+    --muted: #9aa1ad;
+    --faint: #6b7280;
+    --line: #2a2e35;
+    --edge: #4a505a;
+    --accent-ink: #0f1114;
+    --ok: #4cb782;
+    --ok-ink: #6fd1a0;
+    --on-ok: #0f1114;
+    --warn: #e3a23b;
+    --warn-ink: #e3a23b;
+    --danger: #f0806e;
     --shadow: none;
+  }
+}
+
+/* A screen sets --space to its space's colour (see displayColour in
+   src/lib/colours.ts). Rules read it through these two:
+   --tone for fills, borders and icons, --tone-text for words.
+   In light mode words are darkened a little so pale spaces (teal, amber)
+   still reach 4.5 : 1; in dark mode both are lifted towards white.
+   When no space is set, both are missing and each rule's fallback is used. */
+* {
+  --tone: var(--space);
+  --tone-text: color-mix(in srgb, var(--space) 75%, var(--ink));
+}
+
+@media (prefers-color-scheme: dark) {
+  * {
+    --tone: color-mix(in srgb, var(--space) 60%, var(--space-lift));
+    --tone-text: var(--tone);
   }
 }
 
@@ -193,6 +229,8 @@ button {
   background: none;
   border: 0;
   padding: 4px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ── Cards and rows ──────────────────────────────────────── */
@@ -325,7 +363,7 @@ button {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background: var(--space, var(--accent));
+  background: var(--tone, var(--accent));
   flex: none;
 }
 
@@ -503,12 +541,12 @@ button {
 
 .badge.ok {
   background: color-mix(in srgb, var(--ok) 16%, transparent);
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 
 .badge.warn {
   background: color-mix(in srgb, var(--warn) 18%, transparent);
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 /* ── Today ───────────────────────────────────────────────── */
@@ -576,7 +614,7 @@ button {
   height: 56px;
   border-radius: 50%;
   background: var(--ok);
-  color: #fff;
+  color: var(--on-ok);
 }
 
 .bigcheck .ico {
@@ -674,7 +712,7 @@ button {
 }
 
 .daymark.today {
-  border: 2.5px solid var(--space, var(--accent));
+  border: 2.5px solid var(--tone, var(--accent));
   background: var(--surface);
   color: var(--ink);
   font-weight: 700;
@@ -682,7 +720,7 @@ button {
 
 .daymark.done {
   background: var(--ok);
-  color: #fff;
+  color: var(--on-ok);
 }
 
 .daymark.skipped {
@@ -706,7 +744,7 @@ button {
 .progress > i {
   display: block;
   height: 100%;
-  background: var(--space, var(--accent));
+  background: var(--tone, var(--accent));
 }
 
 /* ── Programme grid ──────────────────────────────────────── */
@@ -734,7 +772,7 @@ button {
 }
 
 .slot.today-slot {
-  border-color: var(--space, var(--accent));
+  border-color: var(--tone, var(--accent));
 }
 
 .slot .day {
@@ -760,7 +798,7 @@ button {
 .tick.done {
   border-color: transparent;
   background: var(--ok);
-  color: #fff;
+  color: var(--on-ok);
 }
 
 .tick.skipped {
@@ -839,7 +877,7 @@ button {
   top: 50%;
   transform: translateY(-50%);
   font-size: 0.74rem;
-  color: var(--faint);
+  color: var(--muted);
   pointer-events: none;
 }
 
@@ -856,7 +894,7 @@ button {
 .check.on {
   border-color: transparent;
   background: var(--ok);
-  color: #fff;
+  color: var(--on-ok);
 }
 
 .checklist-item {
@@ -943,11 +981,11 @@ button {
 .timer-face.rest .clock,
 .timer-face.cooldown .clock,
 .timer-face.warmup .clock {
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 
 .timer-face.prep .clock {
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .timer-face .where {
@@ -1125,7 +1163,7 @@ button {
   aspect-ratio: 1;
   padding: 8px;
   border-radius: 10px;
-  background: #fff;
+  background: var(--pass-bg);
   overflow: hidden;
 }
 
@@ -1167,13 +1205,13 @@ button {
   z-index: 30;
   display: flex;
   flex-direction: column;
-  background: #fff;
-  color: #111;
+  background: var(--pass-bg);
+  color: var(--pass-ink);
 }
 
 .pass-view.dark {
-  background: #000;
-  color: #fff;
+  background: var(--pass-dark-bg);
+  color: var(--pass-dark-ink);
 }
 
 .pass-view .icon-btn {
@@ -1365,7 +1403,7 @@ button {
 }
 
 .month-day.out .n {
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .month-day.today .n {
@@ -1389,11 +1427,11 @@ button {
   height: 7px;
   box-sizing: border-box;
   border-radius: 50%;
-  background: var(--space, var(--accent));
+  background: var(--tone, var(--accent));
 }
 
 .marks i.planned {
-  border: 1.5px solid var(--space, var(--accent));
+  border: 1.5px solid var(--tone, var(--accent));
   background: none;
 }
 
@@ -1631,9 +1669,12 @@ button {
   margin: 6px 0;
 }
 
+/* Links are ink with an underline; there is no separate link colour. */
 .link {
   color: var(--accent);
   font-weight: 560;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* Small accent text sits on the page ground, so it uses the darker accent. */
@@ -2337,7 +2378,7 @@ button {
 }
 
 .legend .today {
-  border: 2.5px solid var(--space, var(--accent));
+  border: 2.5px solid var(--tone, var(--accent));
   background: var(--surface);
 }
 
@@ -2383,8 +2424,8 @@ button {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--space, var(--accent));
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--space, var(--accent)) 22%, transparent);
+  background: var(--tone, var(--accent));
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone, var(--accent)) 22%, transparent);
   flex: none;
 }
 
@@ -2414,7 +2455,7 @@ button {
 .day-act .ico {
   width: 20px;
   height: 20px;
-  color: var(--space, var(--accent));
+  color: var(--tone-text, var(--accent-text));
 }
 
 .lasttime {
@@ -2450,7 +2491,7 @@ button {
 .space-ico {
   display: grid;
   place-items: center;
-  color: var(--space, var(--accent));
+  color: var(--tone-text, var(--accent-text));
 }
 
 /* ── Icon picker ─────────────────────────────────────────── */
@@ -2511,9 +2552,9 @@ button {
 }
 
 .icon-tile.on {
-  border-color: var(--space, var(--accent));
-  background: color-mix(in srgb, var(--space, var(--accent)) 14%, var(--surface));
-  color: var(--space, var(--accent));
+  border-color: var(--tone, var(--accent));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 14%, var(--surface));
+  color: var(--tone-text, var(--accent-text));
 }
 
 .icon-choice .icon-tile {
@@ -2532,13 +2573,13 @@ button {
 .daymark.today .ico {
   width: 20px;
   height: 20px;
-  color: var(--space, var(--accent));
+  color: var(--tone-text, var(--accent-text));
 }
 
 .cal-day .cal-date {
   font-size: 0.66rem;
   line-height: 1;
-  color: var(--faint);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2663,7 +2704,7 @@ button {
 .plan-chip .ico {
   width: 20px;
   height: 20px;
-  color: var(--space, var(--accent));
+  color: var(--tone-text, var(--accent-text));
 }
 
 .plan-chip span {
@@ -2674,7 +2715,7 @@ button {
 
 .plan-rest {
   font-size: 0.86rem;
-  color: var(--faint);
+  color: var(--muted);
 }
 
 .plan-day .icon-btn {
@@ -2697,7 +2738,7 @@ button {
   border: 0;
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: inset 4px 0 0 var(--space, var(--edge)), var(--shadow);
+  box-shadow: inset 4px 0 0 var(--tone, var(--edge)), var(--shadow);
   color: var(--ink);
   text-align: left;
 }
@@ -2734,7 +2775,7 @@ button.block:active {
 }
 
 .block.now {
-  box-shadow: inset 4px 0 0 var(--space, var(--accent)), inset 0 0 0 2px var(--space, var(--accent));
+  box-shadow: inset 4px 0 0 var(--tone, var(--accent)), inset 0 0 0 2px var(--tone, var(--accent));
 }
 
 .block-mark {
@@ -2745,7 +2786,7 @@ button.block:active {
   flex: none;
   border-radius: 50%;
   background: var(--ok);
-  color: #fff;
+  color: var(--on-ok);
 }
 
 .block-mark .ico {
@@ -2767,7 +2808,7 @@ button.block:active {
 }
 
 .pips i.on {
-  background: var(--space, var(--accent));
+  background: var(--tone, var(--accent));
 }
 
 /* Exercises done in turn sit together in one outline. */
@@ -2775,7 +2816,7 @@ button.block:active {
   display: grid;
   gap: 2px;
   border-radius: var(--radius);
-  outline: 1.5px solid color-mix(in srgb, var(--space, var(--accent)) 50%, transparent);
+  outline: 1.5px solid color-mix(in srgb, var(--tone, var(--accent)) 50%, transparent);
   outline-offset: 3px;
   margin-block: 4px;
 }
@@ -2797,7 +2838,7 @@ button.block:active {
   gap: 12px;
   padding: 10px 10px 10px 16px;
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--space, var(--accent)) 16%, var(--surface));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface));
 }
 
 .rest-bar span {
@@ -2821,7 +2862,7 @@ button.block:active {
 }
 
 .row.unavailable .sub {
-  color: var(--warn);
+  color: var(--warn-ink);
   font-weight: 600;
 }
 
@@ -2829,7 +2870,7 @@ button.block:active {
   margin-top: -4px;
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .kit-filter {
@@ -2841,6 +2882,8 @@ button.block:active {
   font-weight: 600;
   color: var(--accent-text);
   text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ── Timer kinds ─────────────────────────────────────────── */
@@ -2926,7 +2969,7 @@ button.block:active {
 .wk-day-head small {
   font-size: 0.86rem;
   font-weight: 600;
-  color: var(--faint);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2954,7 +2997,7 @@ button.block:active {
 
 /* A note: pale, tinted from its space, a little askew, with a folded corner. */
 .postit {
-  --paper: color-mix(in srgb, var(--space, var(--accent)) 22%, #fffdf4);
+  --paper: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface));
   position: relative;
   display: grid;
   align-content: space-between;
@@ -2968,7 +3011,7 @@ button.block:active {
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.08),
     0 6px 14px -6px rgba(0, 0, 0, 0.28);
-  color: #2a2620;
+  color: var(--ink);
   transform: rotate(var(--tilt, 0deg));
   transition: transform 0.15s ease;
 }
@@ -2981,7 +3024,7 @@ button.block:active {
   right: 0;
   width: 20px;
   height: 20px;
-  background: linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--paper) 70%, #000) 50%);
+  background: linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--paper) 70%, var(--ink)) 50%);
   border-bottom-left-radius: 3px;
   opacity: 0.35;
 }
@@ -2991,7 +3034,7 @@ button.block:active {
 }
 
 .postit .pi-ico {
-  color: color-mix(in srgb, var(--space, var(--accent)) 80%, #000);
+  color: color-mix(in srgb, var(--tone, var(--accent)) 80%, var(--ink));
 }
 
 .postit .pi-ico .ico {
@@ -3015,9 +3058,9 @@ button.block:active {
   place-items: center;
   width: 34px;
   height: 34px;
-  border: 2.5px solid #2f7a45;
+  border: 2.5px solid var(--ok);
   border-radius: 50%;
-  color: #2f7a45;
+  color: var(--ok-ink);
   transform: rotate(-12deg);
 }
 
@@ -3028,8 +3071,8 @@ button.block:active {
 }
 
 .pi-stamp.skipped {
-  border-color: #8a8478;
-  color: #8a8478;
+  border-color: var(--muted);
+  color: var(--muted);
 }
 
 .postit.done b,
@@ -3045,24 +3088,13 @@ button.block:active {
 
 @media (prefers-color-scheme: dark) {
   .postit {
-    --paper: color-mix(in srgb, var(--space, var(--accent)) 20%, #2e2c27);
-    color: #f1ede4;
     box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.7);
-  }
-
-  .postit .pi-ico {
-    color: color-mix(in srgb, var(--space, var(--accent)) 70%, #fff);
-  }
-
-  .pi-stamp {
-    border-color: var(--ok);
-    color: var(--ok);
   }
 }
 
 /* A day with nothing scheduled: a paler, plain note. It is not a link. */
 .postit.rest {
-  --paper: #f6f3ea;
+  --paper: var(--surface-2);
   color: var(--muted);
   box-shadow:
     0 1px 1px rgba(0, 0, 0, 0.05),
@@ -3083,8 +3115,6 @@ button.block:active {
 
 @media (prefers-color-scheme: dark) {
   .postit.rest {
-    --paper: #26251f;
-    color: var(--muted);
     box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.6);
   }
 }
@@ -3133,7 +3163,7 @@ button.block:active {
 .same-last .ico {
   width: 18px;
   height: 18px;
-  color: var(--ok);
+  color: var(--ok-ink);
 }
 
 .same-last b {
@@ -3368,8 +3398,8 @@ button.block:active {
 }
 
 .row.selected {
-  background: color-mix(in srgb, var(--space, var(--accent)) 12%, var(--surface));
-  box-shadow: inset 3px 0 0 var(--space, var(--accent));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 12%, var(--surface));
+  box-shadow: inset 3px 0 0 var(--tone, var(--accent));
 }
 
 .ws-editor {
@@ -3492,7 +3522,7 @@ button.block:active {
 }
 
 .rt-item.grouped {
-  border-left: 3px solid var(--space, var(--accent));
+  border-left: 3px solid var(--tone, var(--accent));
   border-radius: 4px;
 }
 
@@ -3517,7 +3547,7 @@ button.block:active {
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--space, var(--accent-text));
+  color: var(--tone-text, var(--accent-text));
 }
 
 .rt-item.unavailable {
@@ -3526,7 +3556,7 @@ button.block:active {
 }
 
 .rt-item.unavailable .rt-name small {
-  color: var(--warn);
+  color: var(--warn-ink);
 }
 
 .rt-item.picked {
@@ -3723,8 +3753,8 @@ button.block:active {
   min-height: 132px;
   padding: 22px 20px;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--space, var(--accent)) 14%, var(--surface));
-  box-shadow: inset 5px 0 0 var(--space, var(--accent)), var(--shadow);
+  background: color-mix(in srgb, var(--tone, var(--accent)) 14%, var(--surface));
+  box-shadow: inset 5px 0 0 var(--tone, var(--accent)), var(--shadow);
   color: var(--ink);
 }
 
@@ -3740,7 +3770,7 @@ button.block:active {
   flex: none;
   border-radius: 18px;
   background: var(--surface);
-  color: color-mix(in srgb, var(--space, var(--accent)) 80%, var(--ink));
+  color: color-mix(in srgb, var(--tone, var(--accent)) 80%, var(--ink));
 }
 
 .today-card .tc-ico .ico {
@@ -3770,7 +3800,7 @@ button.block:active {
   flex: none;
   border-radius: 50%;
   background: var(--ok);
-  color: #fff;
+  color: var(--on-ok);
 }
 
 .tc-mark .ico {
@@ -3869,8 +3899,8 @@ button.block:active {
   height: 40px;
   flex: none;
   border-radius: 11px;
-  background: color-mix(in srgb, var(--space, var(--accent)) 12%, var(--surface-2));
-  color: color-mix(in srgb, var(--space, var(--accent)) 75%, var(--ink));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 12%, var(--surface-2));
+  color: color-mix(in srgb, var(--tone, var(--accent)) 75%, var(--ink));
 }
 
 .block-pic .ico {
@@ -3915,7 +3945,7 @@ button.block:active {
   padding: 8px 6px 8px 4px;
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: inset 4px 0 0 var(--space, var(--edge)), var(--shadow);
+  box-shadow: inset 4px 0 0 var(--tone, var(--edge)), var(--shadow);
 }
 
 .reorder-row b {
@@ -3948,7 +3978,7 @@ button.block:active {
 
 .reorder-row.moving {
   z-index: 2;
-  box-shadow: inset 4px 0 0 var(--space, var(--accent)), 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  box-shadow: inset 4px 0 0 var(--tone, var(--accent)), 0 10px 24px -8px rgba(0, 0, 0, 0.35);
 }
 
 .reorder-row.drop-before::before,
@@ -3959,7 +3989,7 @@ button.block:active {
   right: 8px;
   height: 3px;
   border-radius: 2px;
-  background: var(--space, var(--accent));
+  background: var(--tone, var(--accent));
 }
 
 .reorder-row.drop-before::before {
@@ -3989,7 +4019,7 @@ button.block:active {
 
 /* An attached timer: the header's timer button is tinted, ready to start it. */
 .s-head .icon-btn.timer-on {
-  color: var(--space, var(--accent));
+  color: var(--tone-text, var(--accent-text));
 }
 
 .ex-timer-row {
@@ -4017,7 +4047,7 @@ button.block:active {
   gap: 4px;
   padding: 4px 4px 4px 0;
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--space, var(--accent)) 16%, var(--surface));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface));
 }
 
 .timer-bar > button.grow {

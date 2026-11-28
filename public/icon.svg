@@ -2,10 +2,10 @@
   <!-- The app icon: one bold kettlebell, drawn to read at phone size.
        Everything sits inside the central circle of radius 205 (40%), so the
        maskable copy made by scripts/icons.mjs survives Android's masks. -->
-  <rect width="512" height="512" rx="112" fill="#c2553b"/>
-  <g transform="translate(0 12)" fill="#f6f5f1">
+  <rect width="512" height="512" rx="112" fill="#14171c"/>
+  <g transform="translate(0 12)" fill="#ffffff">
     <!-- Handle: a thick arch whose feet sink into the body. -->
-    <path d="M184 238 170 150q-6-56 46-56h80q52 0 46 56l-14 88" fill="none" stroke="#f6f5f1" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M184 238 170 150q-6-56 46-56h80q52 0 46 56l-14 88" fill="none" stroke="#ffffff" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
     <!-- Body: a solid ball with a flat base. -->
     <path d="M179 420a128 128 0 1 1 154 0z"/>
   </g>

@@ -8,6 +8,7 @@ import { activityLabel, activityOf, spaceIconOf } from '../lib/activities';
 import { useToday } from '../useToday';
 import { ActivityIcon, SpaceIcon } from '../icons';
 import { Icon, Page, Sheet } from '../ui';
+import { displayColour } from '../lib/colours';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -48,7 +49,7 @@ function AddSheet({ spaces, onClose }: { spaces: Space[]; onClose: () => void })
           {Icon.chevRight}
         </Link>
         {spaces.map((s) => (
-          <Link key={s.id} to={`/space/${s.id}`} className="row" style={{ ['--space' as string]: s.color }}>
+          <Link key={s.id} to={`/space/${s.id}`} className="row" style={{ ['--space' as string]: displayColour(s.color) }}>
             <span className="space-ico">{SpaceIcon[spaceIconOf(s)]}</span>
             <div className="grow">
               <div className="title">{s.name}</div>
@@ -132,7 +133,7 @@ export default function Week() {
                           key={c.routine.id}
                           to={`/day/${date}/${c.routine.id}`}
                           className={`postit ${c.state}`}
-                          style={{ ['--space' as string]: space?.color, ['--tilt' as string]: `${tiltOf(c.routine.id + date)}deg` }}
+                          style={{ ['--space' as string]: displayColour(space?.color), ['--tilt' as string]: `${tiltOf(c.routine.id + date)}deg` }}
                           aria-label={`${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`}
                         >
                           <span className="pi-ico">{ActivityIcon[a]}</span>

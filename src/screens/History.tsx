@@ -5,6 +5,7 @@ import { isoDate, niceDate } from '../lib/dates';
 import { Icon, Page } from '../ui';
 import { knownActivity } from '../lib/activities';
 import { ActivityIcon } from '../icons';
+import { displayColour } from '../lib/colours';
 
 export default function History() {
   const [params] = useSearchParams();
@@ -41,11 +42,11 @@ export default function History() {
             {list.map((w) => (
               <Link key={w.id} to={`/workout/${w.id}`} className="row">
                 {knownActivity(w.activity) ? (
-                  <span className="space-ico" style={{ ['--space' as string]: spaceById.get(w.spaceId)?.color }}>
+                  <span className="space-ico" style={{ ['--space' as string]: displayColour(spaceById.get(w.spaceId)?.color) }}>
                     {ActivityIcon[knownActivity(w.activity)!]}
                   </span>
                 ) : (
-                  <span className="dot" style={{ ['--space' as string]: spaceById.get(w.spaceId)?.color }} />
+                  <span className="dot" style={{ ['--space' as string]: displayColour(spaceById.get(w.spaceId)?.color) }} />
                 )}
                 <div className="grow">
                   <div className="title">{w.title}</div>

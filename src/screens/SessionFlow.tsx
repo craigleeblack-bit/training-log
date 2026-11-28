@@ -44,6 +44,7 @@ import { VideoButton } from './Exercises';
 import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, usePresets, type TimerSheet } from './ExerciseTimer';
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { newRecords } from '../lib/stats';
+import { displayColour } from '../lib/colours';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -820,7 +821,7 @@ export function RoutineList({
   };
 
   return (
-    <div className="session list" style={{ ['--space' as string]: space?.color }}>
+    <div className="session list" style={{ ['--space' as string]: displayColour(space?.color) }}>
       <header className="s-head">
         <button className="icon-btn" aria-label="Back" onClick={back}>
           {Icon.back}
@@ -1198,7 +1199,7 @@ export function ExerciseFlow({
   };
 
   return (
-    <div className="session" style={{ ['--space' as string]: space?.color }}>
+    <div className="session" style={{ ['--space' as string]: displayColour(space?.color) }}>
       <header className="s-head">
         <button className="icon-btn" aria-label={`Back to ${w.title}`} onClick={back}>
           {Icon.back}

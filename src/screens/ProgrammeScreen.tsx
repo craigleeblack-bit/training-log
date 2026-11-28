@@ -10,6 +10,7 @@ import { repeatLabel } from '../lib/dates';
 import { Field, Icon, IconPicker, Page, Sheet, parseNumber, useFeedback } from '../ui';
 import { activityOf, knownActivity } from '../lib/activities';
 import { ACTIVITY_OPTIONS, ActivityIcon } from '../icons';
+import { displayColour } from '../lib/colours';
 
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -318,7 +319,7 @@ function ProgrammeView({ id }: { id: string }) {
       : '';
 
   return (
-    <div style={{ ['--space' as string]: space?.color }}>
+    <div style={{ ['--space' as string]: displayColour(space?.color) }}>
       <Page
         title={p.name}
         kicker={space?.name}

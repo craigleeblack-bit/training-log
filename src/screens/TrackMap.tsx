@@ -34,7 +34,12 @@ export default function TrackMap({ segments, follow }: { segments: TrackPoint[][
     const m = map.current;
     const layer = drawn.current;
     if (!m || !layer || !el.current) return;
-    const color = getComputedStyle(el.current).getPropertyValue('--accent').trim() || '#c2553b';
+    // Colours come from the stylesheet's --route tokens (fixed, as map pictures are always light).
+    const css = getComputedStyle(el.current);
+    const token = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+    const color = token('--route', '#3456d1');
+    const edge = token('--route-edge', '#ffffff');
+    const start = token('--route-start', '#1f7a55');
     layer.clearLayers();
     for (const seg of segments) {
       if (seg.length > 1) L.polyline(seg.map((p): [number, number] => [p[1], p[2]]), { color, weight: 5, opacity: 0.9 }).addTo(layer);
@@ -43,14 +48,14 @@ export default function TrackMap({ segments, follow }: { segments: TrackPoint[][
     const last = all[all.length - 1];
     if (!last) return;
     if (follow) {
-      L.circleMarker([last[1], last[2]], { radius: 8, color: '#fff', weight: 3, fillColor: color, fillOpacity: 1 }).addTo(layer);
+      L.circleMarker([last[1], last[2]], { radius: 8, color: edge, weight: 3, fillColor: color, fillOpacity: 1 }).addTo(layer);
       // Zoom in once, then leave the zoom to the user and only keep the point centred.
       m.setView([last[1], last[2]], placed.current ? m.getZoom() : 16, { animate: placed.current });
       placed.current = true;
     } else {
       const first = all[0];
-      L.circleMarker([first[1], first[2]], { radius: 6, color: '#fff', weight: 2, fillColor: '#3f7d4e', fillOpacity: 1 }).addTo(layer);
-      L.circleMarker([last[1], last[2]], { radius: 6, color: '#fff', weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
+      L.circleMarker([first[1], first[2]], { radius: 6, color: edge, weight: 2, fillColor: start, fillOpacity: 1 }).addTo(layer);
+      L.circleMarker([last[1], last[2]], { radius: 6, color: edge, weight: 2, fillColor: color, fillOpacity: 1 }).addTo(layer);
       const box = bounds(segments);
       if (box) m.fitBounds(box, { padding: [24, 24], maxZoom: 17 });
     }

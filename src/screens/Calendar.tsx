@@ -5,6 +5,7 @@ import { db, type Workout } from '../db/schema';
 import { isoDate, niceDate, parseIso } from '../lib/dates';
 import { monthGrid, plannedSessions, shiftMonth, type Planned } from '../lib/planning';
 import { Icon, Page } from '../ui';
+import { displayColour } from '../lib/colours';
 
 const DAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -22,7 +23,7 @@ export default function Calendar() {
   }, []);
   if (!data) return null;
 
-  const color = new Map(data.spaces.map((s) => [s.id, s.color]));
+  const color = new Map(data.spaces.map((s) => [s.id, displayColour(s.color)]));
   const logged = new Map<string, Workout[]>();
   for (const w of data.workouts) {
     if (w.status === 'in_progress') continue;
