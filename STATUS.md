@@ -87,8 +87,7 @@ Nothing half-built. 162 tests pass and the build is clean.
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
   clearer Timer, far fewer sentences. Planned, not started; start a Build
-  session at step 1. Two choices for the owner first: the app icon colour,
-  and ink or cobalt as the accent.
+  session at step 1. Decided: ink app icon and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on
   Week.

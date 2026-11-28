@@ -29,7 +29,9 @@ it, the sentence goes.
   colours sheet: ground `#F4F5F7`, surface `#FFFFFF`, surface-2 `#ECEEF2`,
   ink `#14171C`, muted `#5E6573`, line `#E2E5EA`, done `#1F7A55`; dark ground
   `#0F1114`, surface `#1A1D22`, ink `#F2F3F5`, muted `#9AA1AD`. The accent
-  becomes ink (selected chips, today's date) with cobalt for links.
+  becomes ink (see "Decided by the owner").
+- [ ] The app icon becomes an ink tile with a white kettlebell; run
+  `npm run icons`.
 - [ ] Replace the 54 hard-coded hex colours in `styles.css` with tokens.
 - [ ] New space colours in `SPACE_COLORS` (`src/db/schema.ts`): cobalt
   `#3456D1`, teal `#0E8576`, violet `#7A4CC2`, amber `#B4740A`, rose, slate.
@@ -129,12 +131,13 @@ Done: Timer matches the canvas board.
 
 Done: the owner has been through the list and the agreed cuts are in.
 
-## Decisions for the owner
+## Decided by the owner (28 November 2026)
 
-- **App icon.** The terracotta tile no longer fits. Suggested: an ink tile
-  with a white kettlebell, or cobalt. Then `npm run icons`.
-- **Accent.** The mock-ups use ink for selected things and space colours for
-  everything else. A single brand colour (cobalt) is the alternative.
+- **App icon: ink.** An ink tile (`#14171C`) with the kettlebell in white,
+  in `public/icon.svg`, then `npm run icons`. Part of step 1.
+- **Accent: ink.** Selected chips, today's date and primary buttons are ink
+  (white on dark in dark mode); space colours do the rest. No separate brand
+  colour; links use ink with an underline.
 
 ## Left out on purpose
 
