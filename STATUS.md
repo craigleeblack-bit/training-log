@@ -3,10 +3,10 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built, not yet published: new colours and a new Today
+## Published 28 November 2026 (commit `e93d7ce`): new colours and a new Today
 
-Steps 1 and 2 of the visual tidy-up (`docs/plans/visual-tidy-up.md`) are on
-`further-development`, not on `main`. Merge to `main` to publish.
+Steps 1 and 2 of the visual tidy-up (`docs/plans/visual-tidy-up.md`). Not yet
+checked on the phone.
 
 - **Colours (step 1):** a cool grey ground, ink text and ink accent (primary
   buttons, selected chips, today's date), underlined ink links, six new space
@@ -21,7 +21,7 @@ Steps 1 and 2 of the visual tidy-up (`docs/plans/visual-tidy-up.md`) are on
   and "See the week" are gone. The "See the week showed nothing" report was
   Week's "Nothing repeats yet" line, not a bug (notes in the plan).
 
-## Published 28 November 2026 (commit `4495d32`)
+## Published earlier on 28 November 2026 (commit `4495d32`)
 
 One-off sessions (`docs/plans/one-off-sessions.md`):
 
