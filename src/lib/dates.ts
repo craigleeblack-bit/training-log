@@ -66,6 +66,15 @@ export function longDate(iso: string): string {
   return `${DAY_LONG[d.getDay()]} ${d.getDate()} ${MONTH_LONG[d.getMonth()]}`;
 }
 
+/** "Saturday". */
+export const weekdayLong = (iso: string): string => DAY_LONG[parseIso(iso).getDay()];
+
+/** "28 November". */
+export function dayMonth(iso: string): string {
+  const d = parseIso(iso);
+  return `${d.getDate()} ${MONTH_LONG[d.getMonth()]}`;
+}
+
 /** How to name a day that is still to come: "tomorrow", "Thursday", or "Tue 8 Dec" beyond a week. */
 export function upcomingDay(iso: string, today: string = isoDate()): string {
   const diff = daysBetween(today, iso);

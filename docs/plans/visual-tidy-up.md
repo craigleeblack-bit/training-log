@@ -67,21 +67,43 @@ Done: no cream or terracotta left anywhere; dark mode still reads well;
 
 ### 2. Today
 
-- [ ] A week strip under the date: seven days, today in a filled circle, a
+- [x] A week strip under the date: seven days, today in a filled circle, a
   dot per routine (solid when done, a ring when not). The whole strip opens
   Week. A pure `weekStrip(routines, workouts, monday)` in `src/lib/today.ts`
   gives each day its dots, built on `scheduleWeek`, with tests.
-- [ ] The "Week" button and the "See the week" link go.
-- [ ] Cards: icon in a tinted square, the name, and on the right a play
+- [x] The "Week" button and the "See the week" link go.
+- [x] Cards: icon in a tinted square, the name, and on the right a play
   button (not started), a tick (done) or the in-progress dot. No other text.
-- [ ] Nothing planned: one grey "Rest day" panel with the rest icon.
-- [ ] The "+" becomes a dashed full-width slot under the cards.
-- [ ] Settings moves here, as a quiet icon top right.
-- [ ] Find out why "See the week" showed nothing on the phone. Likely the
+- [x] Nothing planned: one grey "Rest day" panel with the rest icon.
+- [x] The "+" becomes a dashed full-width slot under the cards.
+- [x] Settings moves here, as a quiet icon top right.
+- [x] Find out why "See the week" showed nothing on the phone. Likely the
   Week page saying "Nothing repeats yet" when no routine has days set;
   otherwise a real bug, to fix here.
 
 Done: Today matches the canvas board; tapping the strip opens Week.
+
+**Built 28 November 2026.** Notes for later steps:
+
+- `weekStrip` returns each day's date and a dot per routine (`spaceId`,
+  `state`, `done`); the screen colours the dots. Only finished sessions fill
+  a dot; in progress and skipped stay rings. One-offs get no dot.
+- Today draws its own header (weekday large, "28 November" under it, the
+  Settings icon) instead of `Page`, so the date can be two lines. New date
+  helpers `weekdayLong` and `dayMonth` in `src/lib/dates.ts`, tested.
+- One-off cards now look exactly like the scheduled ones (no "One-off"
+  label; the screen reader still hears it). The Rest day panel shows only
+  when there are no cards and no one-offs.
+- Avoid the class name `empty` inside new components: a global `.empty`
+  rule (padding, centred text) already exists in `styles.css`.
+- "See the week showed nothing": not a code bug. With no routine set to
+  repeat, Week shows only "Nothing repeats yet…" under a large heading,
+  which reads as an empty page. Programmes never appear on Week either. For
+  step 3: when nothing repeats, still show the seven days as Rest rows with
+  one short line pointing to Plan.
+- Week still has its own Settings button and "+" sheet; step 3 removes them.
+- Measured in the preview: every text on Today at least 5.4 : 1 in light,
+  6.5 : 1 in dark.
 
 ### 3. Week
 

@@ -3,15 +3,23 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built, not yet published: new colours
+## Built, not yet published: new colours and a new Today
 
-Step 1 of the visual tidy-up (`docs/plans/visual-tidy-up.md`) is on
-`further-development`, not on `main`: a cool grey ground, ink text and ink
-accent (primary buttons, selected chips, today's date), underlined ink links,
-six new space colours (cobalt, teal, violet, amber, rose, slate) and an ink
-app icon with a white kettlebell. Spaces saved with the old colours are shown
-in their new partners (`src/lib/colours.ts`); nothing stored changes. No
-cream or terracotta left. Merge to `main` to publish.
+Steps 1 and 2 of the visual tidy-up (`docs/plans/visual-tidy-up.md`) are on
+`further-development`, not on `main`. Merge to `main` to publish.
+
+- **Colours (step 1):** a cool grey ground, ink text and ink accent (primary
+  buttons, selected chips, today's date), underlined ink links, six new space
+  colours (cobalt, teal, violet, amber, rose, slate) and an ink app icon with
+  a white kettlebell. Spaces saved with the old colours are shown in their new
+  partners (`src/lib/colours.ts`); nothing stored changes.
+- **Today (step 2):** the weekday large with the date under it, a quiet
+  Settings icon top right, and a week strip (today filled, a dot per routine,
+  solid when done) that opens Week. Cards are the icon, the name and a play
+  button, tick or in-progress dot; one-offs look the same. Nothing on: a grey
+  "Rest day" panel. A dashed full-width "+" under the cards. The Week button
+  and "See the week" are gone. The "See the week showed nothing" report was
+  Week's "Nothing repeats yet" line, not a bug (notes in the plan).
 
 ## Published 28 November 2026 (commit `4495d32`)
 
@@ -74,7 +82,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 167 tests pass and the build is clean.
+Nothing half-built. 173 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -96,8 +104,8 @@ Nothing half-built. 167 tests pass and the build is clean.
 
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
-  clearer Timer, far fewer sentences. Step 1 (colours) is built; start a
-  Build session at step 2 (Today). Decided: ink app icon and ink accent.
+  clearer Timer, far fewer sentences. Steps 1 and 2 are built; start a
+  Build session at step 3 (Week). Decided: ink app icon and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on
   Week.

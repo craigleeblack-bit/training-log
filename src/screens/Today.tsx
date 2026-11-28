@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Routine, type Space, type Workout } from '../db/schema';
+import { db, type Routine, type Space } from '../db/schema';
 import type { WeekCell } from '../db/queries';
-import { longDate } from '../lib/dates';
-import { activityLabel, activityOf, knownActivity } from '../lib/activities';
-import { oneOffs, todaysCells } from '../lib/today';
+import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayLong } from '../lib/dates';
+import { activityLabel, activityOf, knownActivity, type ActivityKey as Activity } from '../lib/activities';
+import { oneOffs, todaysCells, weekStrip, type StripDay } from '../lib/today';
 import { startWorkout } from '../actions';
 import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
 import { ActivityIcon } from '../icons';
-import { Field, Icon, Page, Sheet } from '../ui';
+import { Field, Icon, Sheet } from '../ui';
 import { displayColour } from '../lib/colours';
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
@@ -81,10 +81,52 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   );
 }
 
+
+const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
 /**
- * The front page (`/`): today and nothing else. One large card per routine scheduled today, then
- * today's one-off sessions, then a "+" for another. The rest of the week is one tap away. It moves
- * on by itself at midnight and when the app comes back on screen (`useToday`).
+ * The week strip under the date: Monday to Sunday, today in a filled circle, and a dot for each
+ * routine on that day (solid when done, a ring when not). The whole strip is one link to Week.
+ */
+function WeekStrip({ days, today, spaceById }: { days: StripDay[]; today: string; spaceById: Map<string, Space> }) {
+  return (
+    <Link to="/week" className="week-strip" aria-label={`This week, ${weekRangeLabel(days[0].date)}`}>
+      {days.map((d) => (
+        <span key={d.date} className={`ws-day${d.date === today ? ' today' : ''}${d.dots.length ? '' : ' ws-rest'}`} aria-hidden="true">
+          <span className="ws-letter">{DAY_LETTERS[d.day]}</span>
+          <span className="ws-num">{parseIso(d.date).getDate()}</span>
+          <span className="ws-dots">
+            {d.dots.map((dot) => (
+              <span
+                key={dot.routineId}
+                className={`ws-dot${dot.done ? ' done' : ''}`}
+                style={{ ['--space' as string]: displayColour(spaceById.get(dot.spaceId)?.color) }}
+              />
+            ))}
+          </span>
+        </span>
+      ))}
+    </Link>
+  );
+}
+
+/** What sits on the right of a card: a play button, a tick, a dash (skipped) or the in-progress dot. */
+function CardMark({ state }: { state: WeekCell['state'] }) {
+  if (state === 'done') return <span className="tc-mark done">{Icon.check}</span>;
+  if (state === 'skipped') return <span className="tc-mark skipped">{Icon.dash}</span>;
+  if (state === 'resume')
+    return (
+      <span className="tc-mark resume">
+        <span className="live" />
+      </span>
+    );
+  return <span className="tc-mark play">{Icon.play}</span>;
+}
+
+/**
+ * The front page (`/`): today and nothing else. The date and the week strip, one card per routine
+ * scheduled today, then today's one-off sessions, then a dashed "+" for another. It moves on by
+ * itself at midnight and when the app comes back on screen (`useToday`).
  */
 export default function Today() {
   const today = useToday();
@@ -102,89 +144,61 @@ export default function Today() {
   const routineById = new Map(routines.map((r) => [r.id, r]));
   const cells = todaysCells(routines, workouts, today);
   const extras = oneOffs(routines, workouts, today);
+  const strip = weekStrip(routines, workouts, weekStart(today));
 
-  /** A one-off card. A run still being recorded opens its recording; anything else its session. */
-  const oneOffCard = (w: Workout) => {
-    const space = spaceById.get(w.spaceId);
-    const a = knownActivity(w.activity) ?? activityOf({ title: w.title }, routineById.get(w.routineId ?? ''), { space: space?.name });
-    const state = w.status === 'done' ? 'done' : 'resume';
-    return (
-      <Link
-        key={w.id}
-        to={recording?.workoutId === w.id ? `/track/${w.id}` : `/workout/${w.id}`}
-        className={`today-card oneoff ${state}`}
-        style={{ ['--space' as string]: displayColour(space?.color) }}
-        aria-label={`One-off: ${w.title}, ${activityLabel(a)}${STATE_WORD[state]}`}
-      >
-        <span className="tc-ico">{ActivityIcon[a]}</span>
-        <span className="tc-text">
-          <small>One-off</small>
-          <b>{w.title}</b>
-        </span>
-        {state === 'done' && <span className="tc-mark">{Icon.check}</span>}
-        {state === 'resume' && (
-          <span className="tc-live">
-            <span className="live" />
-            In progress
-          </span>
-        )}
-      </Link>
-    );
-  };
+  /** One card: the icon in a tinted square, the name, and its mark on the right. */
+  const card = (key: string, to: string, name: string, a: Activity, state: WeekCell['state'], color: string | undefined, label: string) => (
+    <Link key={key} to={to} className={`today-card ${state}`} style={{ ['--space' as string]: displayColour(color) }} aria-label={label}>
+      <span className="tc-ico">{ActivityIcon[a]}</span>
+      <b>{name}</b>
+      <CardMark state={state} />
+    </Link>
+  );
 
   return (
-    <Page
-      title={longDate(today)}
-      actions={
-        <Link to="/week" className="btn week-link">
-          {Icon.week}
-          Week
+    <>
+      <header className="header today-head">
+        <div className="titles">
+          <h1>{weekdayLong(today)}</h1>
+          <p className="today-date">{dayMonth(today)}</p>
+        </div>
+        <Link to="/settings" className="icon-btn quiet" aria-label="Settings">
+          {Icon.settings}
         </Link>
-      }
-    >
-      {cells.length ? (
+      </header>
+      <main className="content">
+        <WeekStrip days={strip} today={today} spaceById={spaceById} />
+
         <div className="today-cards">
           {cells.map((c) => {
             const space = spaceById.get(c.routine.spaceId);
             const a = activityOf(undefined, c.routine, { space: space?.name });
-            return (
-              <Link
-                key={c.routine.id}
-                to={`/day/${today}/${c.routine.id}`}
-                className={`today-card ${c.state}`}
-                style={{ ['--space' as string]: displayColour(space?.color) }}
-                aria-label={`${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`}
-              >
-                <span className="tc-ico">{ActivityIcon[a]}</span>
-                <b>{c.routine.name}</b>
-                {c.state === 'done' && <span className="tc-mark">{Icon.check}</span>}
-                {c.state === 'skipped' && <span className="tc-mark skipped">{Icon.dash}</span>}
-                {c.state === 'resume' && (
-                  <span className="tc-live">
-                    <span className="live" />
-                    In progress
-                  </span>
-                )}
-              </Link>
-            );
+            return card(c.routine.id, `/day/${today}/${c.routine.id}`, c.routine.name, a, c.state, space?.color, `${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`);
           })}
-        </div>
-      ) : (
-        <div className="today-none">
-          <p>Nothing planned today.</p>
-          <Link className="link" to="/week">
-            See the week
-          </Link>
-        </div>
-      )}
 
-      {extras.length > 0 && <div className="today-cards oneoffs">{extras.map(oneOffCard)}</div>}
+          {/* Today's one-offs look the same; a run still being recorded opens its recording. */}
+          {extras.map((w) => {
+            const space = spaceById.get(w.spaceId);
+            const a = knownActivity(w.activity) ?? activityOf({ title: w.title }, routineById.get(w.routineId ?? ''), { space: space?.name });
+            const state = w.status === 'done' ? 'done' : 'resume';
+            const to = recording?.workoutId === w.id ? `/track/${w.id}` : `/workout/${w.id}`;
+            return card(w.id, to, w.title, a, state, space?.color, `One-off: ${w.title}, ${activityLabel(a)}${STATE_WORD[state]}`);
+          })}
 
-      <button className="today-add" aria-label="Start a one-off session" onClick={() => setAdding(true)}>
-        {Icon.plus}
-      </button>
+          {!cells.length && !extras.length && (
+            <div className="today-rest">
+              {ActivityIcon.rest}
+              <p>Rest day</p>
+            </div>
+          )}
+
+          <button className="today-add" aria-label="Start a one-off session" onClick={() => setAdding(true)}>
+            {Icon.plus}
+          </button>
+        </div>
+      </main>
 
       {adding && <OneOffSheet spaces={spaces} routines={routines} onClose={() => setAdding(false)} />}
-    </Page>
+    </>
   );
 }

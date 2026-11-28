@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Routine, Workout } from '../db/schema';
-import { msToMidnight, oneOffs, todaysCells, watchDay, type DayWatchEnv } from './today';
+import { msToMidnight, oneOffs, todaysCells, watchDay, weekStrip, type DayWatchEnv } from './today';
 
 // 28 November 2026 is a Saturday (weekday 5).
 const SAT = '2026-11-28';
@@ -186,5 +186,53 @@ describe('the midnight rollover', () => {
     expect(clock.wakers).toBe(0);
     clock.advance(2 * 3600_000);
     expect(days).toEqual([]);
+  });
+});
+
+describe('the week strip', () => {
+  // The week of Monday 23 November 2026.
+  const MON = '2026-11-23';
+
+  it('gives seven days, Monday to Sunday, with their dates', () => {
+    const strip = weekStrip([], [], MON);
+    expect(strip.map((d) => d.date)).toEqual(['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', '2026-11-29']);
+    expect(strip.map((d) => d.day)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(strip.every((d) => d.dots.length === 0)).toBe(true);
+  });
+
+  it('puts a dot on each day a routine repeats on, in the routines’ order', () => {
+    const routines = [routine('Run', [1, 5], 1), routine('Strength', [0, 3]), routine('Core', [5]), routine('Unplanned', [])];
+    const strip = weekStrip(routines, [], MON);
+    expect(strip.map((d) => d.dots.map((x) => x.routineId))).toEqual([['Strength'], ['Run'], [], ['Strength'], [], ['Core', 'Run'], []]);
+    expect(strip[0].dots[0].spaceId).toBe('s1');
+  });
+
+  it('a dot is solid (done) only for a finished session; in progress and skipped stay rings', () => {
+    const routines = [routine('A', [5]), routine('B', [5], 1), routine('C', [5], 2), routine('D', [5], 3)];
+    const workouts = [
+      workout({ id: 'wa', routineId: 'A', scheduleDay: 5, status: 'done' }),
+      workout({ id: 'wb', routineId: 'B', scheduleDay: 5, status: 'in_progress' }),
+      workout({ id: 'wc', routineId: 'C', scheduleDay: 5, status: 'skipped' }),
+    ];
+    const dots = weekStrip(routines, workouts, MON)[5].dots;
+    expect(dots.map((x) => [x.state, x.done])).toEqual([
+      ['done', true],
+      ['resume', false],
+      ['skipped', false],
+      ['open', false],
+    ]);
+  });
+
+  it('matches the Week page: a session counts for the day it was started from, and only in its own week', () => {
+    const routines = [routine('A', [0, 3])];
+    const workouts = [
+      // Monday's session, done on Tuesday: Monday's dot fills, Thursday's does not.
+      workout({ id: 'w1', routineId: 'A', scheduleDay: 0, status: 'done', date: '2026-11-24' }),
+      // Last week's Thursday does not count this week.
+      workout({ id: 'w2', routineId: 'A', scheduleDay: 3, status: 'done', date: '2026-11-19' }),
+    ];
+    const strip = weekStrip(routines, workouts, MON);
+    expect(strip[0].dots[0].done).toBe(true);
+    expect(strip[3].dots[0].done).toBe(false);
   });
 });

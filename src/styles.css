@@ -3732,29 +3732,117 @@ button.block:active {
   color: var(--bg);
 }
 
-/* ── Today: the front page, one large card per routine ───── */
-.header .week-link {
-  min-height: 40px;
-  padding: 0 14px;
-  gap: 6px;
-  font-size: 0.94rem;
+/* ── Today: the front page ──────────────────────────────── */
+/* The weekday large, the date under it, and a quiet Settings icon on the right. */
+.today-head {
+  align-items: flex-start;
+  padding-top: calc(env(safe-area-inset-top) + 20px);
 }
 
+.today-head h1 {
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.today-date {
+  font-size: 1rem;
+  color: var(--muted);
+}
+
+.icon-btn.quiet {
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+/* The week strip: seven days, today filled, a dot per routine. One link to Week. */
+.week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: 10px; /* with the page's own 14px gap, 24px above the cards */
+  padding: 12px 8px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.week-strip:active {
+  background: var(--surface-2);
+}
+
+.ws-day {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.ws-letter {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ws-num {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 0.94rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A day with nothing on it is quieter. */
+.ws-day.ws-rest .ws-num {
+  color: var(--muted);
+}
+
+.ws-day.today .ws-letter {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ws-day.today .ws-num {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ws-dots {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+/* A ring when not done yet; filled in once it is. */
+.ws-dot {
+  width: 6px;
+  height: 6px;
+  border: 1.5px solid var(--tone, var(--muted));
+  border-radius: 50%;
+}
+
+.ws-dot.done {
+  background: var(--tone, var(--muted));
+}
+
+/* The cards: icon in a tinted square, the name, and its mark on the right. */
 .today-cards {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
 .today-card {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 18px;
-  min-height: 132px;
-  padding: 22px 20px;
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--tone, var(--accent)) 14%, var(--surface));
-  box-shadow: inset 5px 0 0 var(--tone, var(--accent)), var(--shadow);
+  gap: 16px;
+  min-height: 104px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
   color: var(--ink);
 }
 
@@ -3765,24 +3853,25 @@ button.block:active {
 .today-card .tc-ico {
   display: grid;
   place-items: center;
-  width: 72px;
-  height: 72px;
+  width: 60px;
+  height: 60px;
   flex: none;
   border-radius: 18px;
-  background: var(--surface);
-  color: color-mix(in srgb, var(--tone, var(--accent)) 80%, var(--ink));
+  background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
+  color: var(--tone, var(--accent));
 }
 
 .today-card .tc-ico .ico {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
 }
 
 .today-card b {
   flex: 1;
   min-width: 0;
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -3795,80 +3884,70 @@ button.block:active {
 .tc-mark {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   flex: none;
   border-radius: 50%;
-  background: var(--ok);
-  color: var(--on-ok);
 }
 
 .tc-mark .ico {
-  width: 24px;
-  height: 24px;
-  stroke-width: 2.6;
+  width: 22px;
+  height: 22px;
+}
+
+/* Not started: a round play button in the space's colour. */
+.tc-mark.play {
+  background: var(--tone, var(--accent));
+  color: var(--accent-ink);
+}
+
+.tc-mark.play .ico {
+  width: 18px;
+  height: 18px;
+  margin-left: 2px; /* a play triangle looks centred a touch to the right */
+}
+
+.tc-mark.done {
+  background: color-mix(in srgb, var(--ok) 14%, var(--surface));
+  color: var(--ok-ink);
 }
 
 .tc-mark.skipped {
-  background: var(--faint);
-}
-
-.tc-live {
-  position: absolute;
-  top: 12px;
-  right: 16px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: var(--surface-2);
   color: var(--muted);
 }
 
-/* Today's one-off sessions: the same card, a little smaller, under the scheduled ones. */
-.today-cards.oneoffs {
-  margin-top: 14px;
-}
-
-.today-card.oneoff {
-  min-height: 104px;
-  padding: 18px 20px;
-}
-
-.today-card.oneoff .tc-ico {
-  width: 60px;
-  height: 60px;
-}
-
-.today-card.oneoff .tc-ico .ico {
-  width: 36px;
-  height: 36px;
-}
-
-.tc-text {
+/* Nothing planned: one quiet grey panel. */
+.today-rest {
   display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 2px;
-}
-
-.tc-text small {
-  font-size: 0.76rem;
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 220px;
+  border-radius: 24px;
+  background: var(--surface-2);
   color: var(--muted);
 }
 
-/* The quiet round "+" under the cards. */
+.today-rest .ico {
+  width: 40px;
+  height: 40px;
+}
+
+.today-rest p {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--muted) 45%, var(--ink));
+}
+
+/* The dashed "+" slot under the cards: start something else today. */
 .today-add {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  margin: 18px auto 0;
-  border: 1.5px dashed var(--line);
-  border-radius: 50%;
+  width: 100%;
+  height: 64px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 24px;
   background: none;
   color: var(--muted);
 }
@@ -3880,15 +3959,6 @@ button.block:active {
 .today-add .ico {
   width: 24px;
   height: 24px;
-}
-
-.today-none {
-  display: grid;
-  justify-items: start;
-  gap: 6px;
-  padding: 28px 4px;
-  color: var(--muted);
-  font-size: 1.05rem;
 }
 
 /* ── The routine screen: names and pictures, and reordering ─ */
