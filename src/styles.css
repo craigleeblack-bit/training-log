@@ -4110,6 +4110,241 @@ button.block:active {
   padding: 0 10px;
 }
 
+/* ---- The exercise screen in a tick-off session (TickOffExercise.tsx) ---- */
+
+.s-body.ex-plan {
+  gap: 20px;
+  padding-top: 12px;
+}
+
+.ex-head {
+  display: grid;
+  gap: 12px;
+}
+
+.ex-head h1 {
+  font-size: 1.85rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+
+.ex-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ex-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.ex-tag.strong {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* Small capitals over a block: "Each round", "Rounds by week". */
+.ex-label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ex-card {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.ex-section {
+  display: grid;
+  gap: 10px;
+}
+
+.ex-target {
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ex-weeks,
+.ex-round {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.ex-weeks {
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+
+.ex-weeks li {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.ex-weeks span {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+.ex-weeks b {
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ex-round {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+}
+
+.ex-round li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.ex-round b {
+  font-size: 1.9rem;
+  line-height: 1;
+  font-weight: 750;
+}
+
+.ex-round span {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.ex-timer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px 10px 16px;
+}
+
+.ex-timer .grow {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ex-timer b {
+  font-size: 1rem;
+}
+
+.ex-timer span {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.ex-timer .quiet-link {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ex-start {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  cursor: pointer;
+}
+
+.ex-form {
+  gap: 0;
+  padding: 0;
+}
+
+.ex-form summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 16px;
+  font-weight: 650;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ex-form summary::-webkit-details-marker {
+  display: none;
+}
+
+.ex-form .chev {
+  display: flex;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.ex-form[open] .chev {
+  transform: rotate(180deg);
+}
+
+.ex-form ul {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px 16px 34px;
+  border-top: 1px solid var(--line);
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+
+.ex-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 4px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ex-row .grow {
+  flex: 1;
+}
+
+.ex-row .chev {
+  display: flex;
+  color: var(--faint);
+}
+
 /* Any other timer under way, inside the session screens (they cover the floating pill). */
 .timer-bar {
   display: flex;

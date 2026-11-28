@@ -3,6 +3,20 @@
 Last updated 28 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## On `further-development`, not published: tidier exercise screen
+
+First pass of `docs/plans/exercise-screen.md`, for tick-off sessions only.
+The name with labels ("EMOM · 10 rounds", the load), a week-by-week target
+as tiles, "Each round" as tiles when the note reads `2 cleans → 1 press`,
+the timer as a card with a start button, "Form" lines that fold, and a slim
+video row. Text that fits no pattern shows as written. Checked in the
+preview (light and dark); not on the phone.
+
+**Next:** fix routine edits not reaching a session already open (an open
+session keeps its own copy of the name and exercise list: the pull-ups
+report). Later passes in the plan: saving rounds done, the current week,
+the running EMOM dial.
+
 ## Published 28 November 2026 (commit `e93d7ce`): new colours and a new Today
 
 Steps 1 and 2 of the visual tidy-up (`docs/plans/visual-tidy-up.md`). Not yet

@@ -43,6 +43,7 @@ import { ExercisePicker, itemSummary } from './RoutineEdit';
 import { VideoButton } from './Exercises';
 import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, usePresets, type TimerSheet } from './ExerciseTimer';
 import TrackSummary, { GpxImport } from './TrackSummary';
+import { TickOffExercise } from './TickOffExercise';
 import { newRecords } from '../lib/stats';
 import { displayColour } from '../lib/colours';
 
@@ -1245,16 +1246,7 @@ export function ExerciseFlow({
       ) : (
         // A tick-off session: nothing to type, only what to do.
         <>
-          <div className="s-body">
-            <div className="s-title">
-              <h1>{exercise.name}</h1>
-            </div>
-            {itemSummary(item) && <p className="s-target">{itemSummary(item)}</p>}
-            {item.note && <p className="prescription">{item.note}</p>}
-            {exercise.cues && <p className="prescription muted">{exercise.cues}</p>}
-            <VideoButton exercise={exercise} />
-            <ExerciseTimerRow exercise={exercise} presets={presets ?? []} onChange={() => setTimerSheet('choose')} />
-          </div>
+          <TickOffExercise exercise={exercise} item={item} presets={presets ?? []} onChangeTimer={() => setTimerSheet('choose')} />
           <div className="s-foot">
             <button className="btn primary big block" onClick={() => void finishExercise()}>
               Finish exercise
