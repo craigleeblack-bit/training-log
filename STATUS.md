@@ -145,7 +145,10 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 196 tests pass and the build is clean.
+Step 7 of the visual tidy-up (the word sweep): the list is in
+`docs/plans/word-sweep.md`, 79 numbered changes waiting for the owner to
+pick ("all", or "all except …"). No code changed yet. 196 tests pass and
+the build is clean.
 
 ## Not yet verified
 

@@ -268,9 +268,11 @@ Done: Timer matches the canvas board.
 
 ### 7. Sweep the rest for words
 
-- [ ] List every helper sentence left in `src/screens` (about 100 `sub`
+- [x] List every helper sentence left in `src/screens` (about 100 `sub`
   paragraphs and hints today) with a suggestion for each: cut, shorten or
   keep. A lower-model subagent can make the list; the main model checks it.
+  Done 29 November 2026: `docs/plans/word-sweep.md`, 79 numbered changes
+  and about 75 kept.
 - [ ] The owner picks; then make the cuts.
 - [ ] Keep: warnings (kit a space does not have), empty states that say what
   to do next, and anything about where data goes.
