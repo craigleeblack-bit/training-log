@@ -172,6 +172,12 @@ Nothing half-built. 196 tests pass and the build is clean.
 
 ## Next
 
+- **Reliability release** (`docs/plans/reliability.md`), planned 29 November 2026,
+  not started. Seven steps, so that nothing recorded is lost or turned into made-up
+  numbers: the overnight cleanup, routes deleted with their session, safer restore with
+  undo, untimed GPX, double-tapped Start, "Last time" for back-dated sessions, the first log
+  on a fresh install, and focus in sheets. Decided: routes cut off from their session are
+  removed quietly.
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
   clearer Timer, far fewer sentences. All seven steps are built
