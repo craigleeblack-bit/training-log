@@ -150,7 +150,11 @@ export function FocusExercise({
   const [draft, setDraft] = useState<Record<string, SetValues>>({});
   const [info, setInfo] = useState(false);
   const [noting, setNoting] = useState(false);
-  const last = useLiveQuery(() => lastTime(db, exercise.id, { workoutId: workout.id }), [exercise.id, workout.id]);
+  // Only sessions before this one: filling in a past day never shows a later session as "Last time".
+  const last = useLiveQuery(
+    () => lastTime(db, exercise.id, { workoutId: workout.id, date: workout.date, startedAt: workout.startedAt }),
+    [exercise.id, workout.id, workout.date, workout.startedAt],
+  );
 
   const cols = COLUMNS[exercise.measure];
   const rows = setCount(item, entries);

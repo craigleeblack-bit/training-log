@@ -128,6 +128,8 @@ its own commit, with `npm test` passing.
   one session.
 
 ### 5. "Last time" up to the session's own date
+- [x] Done 29 November 2026. `lastRoutineSession` has no caller outside the tests, so it seeds
+  nothing and was left as it is.
 - `lastTime(db, exerciseId, before?: { workoutId; date; startedAt })` only counts done
   sessions dated earlier, or on the same date and started earlier. The one caller
   (`SessionFlow.tsx:153`) passes the workout. Check whether `lastRoutineSession` seeds

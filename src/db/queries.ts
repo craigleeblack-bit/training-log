@@ -113,12 +113,13 @@ export interface LastTime {
 
 /**
  * The most recent earlier workout in which an exercise was logged.
- * `before` excludes the workout currently being logged.
+ * `before` is the workout being logged: it is left out, and when its date and start are given,
+ * so is anything after it. A past day's session being filled in is never shown a later one.
  */
 export async function lastTime(
   db: AppDB,
   exerciseId: string,
-  before?: { workoutId: string },
+  before?: { workoutId: string; date?: string; startedAt?: number },
 ): Promise<LastTime | undefined> {
   const all = await db.sets.where('exerciseId').equals(exerciseId).toArray();
   const logged = all.filter((s) => s.workoutId !== before?.workoutId && hasValue(s));
@@ -127,7 +128,10 @@ export async function lastTime(
   const started = new Map<string, number>();
   for (const id of new Set(logged.map((r) => r.workoutId))) {
     const w = await db.workouts.get(id);
-    if (w?.status === 'done') started.set(id, w.startedAt);
+    if (w?.status !== 'done') continue;
+    // Earlier than the session being logged: an earlier day, or the same day and started first.
+    if (before?.date && (w.date > before.date || (w.date === before.date && w.startedAt >= (before.startedAt ?? Infinity)))) continue;
+    started.set(id, w.startedAt);
   }
   const rows = logged.filter((r) => started.has(r.workoutId));
   if (!rows.length) return undefined;

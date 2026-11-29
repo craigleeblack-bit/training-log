@@ -276,6 +276,26 @@ describe('last time', () => {
     expect(summariseSets(last!.sets, 'weight_reps')).toBe('60 kg × 8, 7');
   });
 
+  it('when filling in a past day, never suggests a later session', async () => {
+    const db = freshDb();
+    await db.workouts.bulkAdd([
+      workout({ id: 'early', date: '2026-11-10' }),
+      workout({ id: 'later', date: '2026-11-24' }),
+      // Same day as the back-filled one, but started after it.
+      workout({ id: 'sameDayAfter', date: '2026-11-17', startedAt: 2_000 }),
+      workout({ id: 'backfill', date: '2026-11-17', startedAt: 1_000, status: 'in_progress' }),
+    ]);
+    await db.sets.bulkAdd([
+      { id: '1', workoutId: 'early', exerciseId: 'press', date: '2026-11-10', setNo: 1, reps: 8, weight: 50 },
+      { id: '2', workoutId: 'later', exerciseId: 'press', date: '2026-11-24', setNo: 1, reps: 8, weight: 70 },
+      { id: '3', workoutId: 'sameDayAfter', exerciseId: 'press', date: '2026-11-17', setNo: 1, reps: 8, weight: 65 },
+    ]);
+    const last = await lastTime(db, 'press', { workoutId: 'backfill', date: '2026-11-17', startedAt: 1_000 });
+    expect(last?.workoutId).toBe('early');
+    // Without the cutoff (as before), the latest is the later session.
+    expect((await lastTime(db, 'press', { workoutId: 'backfill' }))?.workoutId).toBe('later');
+  });
+
   it('ignores empty rows and returns undefined when nothing is logged', async () => {
     const db = freshDb();
     await db.sets.add({ id: '1', workoutId: 'a', exerciseId: 'press', date: '2026-11-10', setNo: 1 });
