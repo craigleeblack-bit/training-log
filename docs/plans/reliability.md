@@ -1,6 +1,6 @@
 # Reliability release
 
-Planned 29 November 2026 from an outside review. In progress. Do the steps in order; tick
+Planned 29 November 2026 from an outside review. Built 29 November 2026 on `further-development`. Do the steps in order; tick
 each one here (`- [x]` under its heading) when it is committed.
 
 ## Context
@@ -153,6 +153,8 @@ its own commit, with `npm test` passing.
   and a quick session saves and survives a reload.
 
 ### 7. Focus stays in the sheet
+- [x] Done 29 November 2026. Only the sheet on top answers the keyboard, so Escape on a confirm
+  opened from a sheet now closes just the confirm (before, it closed both).
 - `Sheet` (`src/ui.tsx`): on open, remember `document.activeElement`, then move focus to the
   sheet (`tabIndex={-1}` on the panel, `aria-modal="true"`). Tab and Shift+Tab loop
   through the sheet's controls. On close, focus goes back to the control that opened it,

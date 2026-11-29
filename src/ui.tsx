@@ -295,6 +295,17 @@ export function useBusy() {
 
 /* ── Bottom sheet ─────────────────────────────────────────── */
 
+/** Sheets open now, oldest first. Only the last one (on top) answers the keyboard. */
+const openSheets: HTMLElement[] = [];
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * A panel over the page: editors, choices and the confirm dialog. While it is open, keyboard
+ * focus stays inside it: Tab and Shift+Tab go round its controls and never reach the page behind.
+ * Escape closes it. On closing, focus goes back to the control that opened it.
+ */
 export function Sheet({
   title,
   onClose,
@@ -304,14 +315,65 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  // Read before anything inside the sheet can take focus (an input with autoFocus, say).
+  const [opener] = useState(() => document.activeElement as HTMLElement | null);
+  // The latest onClose, so the effect below runs once per opening rather than on every render.
+  const close = useRef(onClose);
+  close.current = onClose;
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    const el = panel.current;
+    if (!el) return;
+    openSheets.push(el);
+    const onTop = () => openSheets[openSheets.length - 1] === el;
+    if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
+
+    const onKey = (e: KeyboardEvent) => {
+      if (!onTop()) return;
+      if (e.key === 'Escape') {
+        close.current();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = [...el.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((x) => x.getClientRects().length > 0);
+      const active = document.activeElement;
+      if (!items.length) {
+        e.preventDefault();
+        el.focus();
+      } else if (e.shiftKey && (active === items[0] || !items.includes(active as HTMLElement))) {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (!e.shiftKey && (active === items[items.length - 1] || !items.includes(active as HTMLElement))) {
+        e.preventDefault();
+        items[0].focus();
+      }
+    };
+    // Focus that lands behind the sheet some other way is brought back.
+    const onFocus = (e: FocusEvent) => {
+      if (onTop() && !el.contains(e.target as Node)) el.focus({ preventScroll: true });
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+    document.addEventListener('focusin', onFocus);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.removeEventListener('focusin', onFocus);
+      openSheets.splice(openSheets.indexOf(el), 1);
+      if (opener?.isConnected && opener !== document.body) opener.focus({ preventScroll: true });
+    };
+  }, [opener]);
+
   return (
     <div className="scrim" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={panel}
+        className="sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="spread">
           <h2>{title}</h2>
           <button className="icon-btn" aria-label="Close" onClick={onClose}>
