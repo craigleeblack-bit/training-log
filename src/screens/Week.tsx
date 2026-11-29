@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Space } from '../db/schema';
+import { db } from '../db/schema';
 import { scheduleWeek, type WeekCell } from '../db/queries';
 import { addDays, parseIso, weekRangeLabel, weekStart, weekdayIndex } from '../lib/dates';
-import { activityLabel, activityOf, spaceIconOf } from '../lib/activities';
+import { activityLabel, activityOf } from '../lib/activities';
 import { useToday } from '../useToday';
-import { ActivityIcon, SpaceIcon } from '../icons';
-import { Icon, Page, Sheet } from '../ui';
+import { ActivityIcon } from '../icons';
+import { Icon } from '../ui';
 import { displayColour } from '../lib/colours';
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -20,56 +20,25 @@ function weekWord(offset: number): string {
   return offset > 0 ? `in ${offset} weeks` : `${-offset} weeks ago`;
 }
 
-/** A slight tilt for a note, between about −1.2° and 1.2°: different for each, the same every time. */
-function tiltOf(key: string): number {
-  let h = 0;
-  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
-  return ((Math.abs(h) % 25) - 12) / 10;
-}
-
-/** Things off the schedule: the gym pass, a tracked route, or a session in one of your spaces. */
-function AddSheet({ spaces, onClose }: { spaces: Space[]; onClose: () => void }) {
-  return (
-    <Sheet title="Something else" onClose={onClose}>
-      <div className="card flush">
-        <Link to="/pass" className="row">
-          {Icon.pass}
-          <div className="grow">
-            <div className="title">Gym pass</div>
-            <div className="sub">Show a card or scan a code</div>
-          </div>
-          {Icon.chevRight}
-        </Link>
-        <Link to="/track/new" className="row">
-          {Icon.route}
-          <div className="grow">
-            <div className="title">Track a run, walk or ride</div>
-            <div className="sub">Records the route with GPS</div>
-          </div>
-          {Icon.chevRight}
-        </Link>
-        {spaces.map((s) => (
-          <Link key={s.id} to={`/space/${s.id}`} className="row" style={{ ['--space' as string]: displayColour(s.color) }}>
-            <span className="space-ico">{SpaceIcon[spaceIconOf(s)]}</span>
-            <div className="grow">
-              <div className="title">{s.name}</div>
-              <div className="sub">A routine, or a quick session</div>
-            </div>
-            {Icon.chevRight}
-          </Link>
-        ))}
-      </div>
-    </Sheet>
-  );
-}
-
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
-/** The week page (`/week`): Monday to Sunday of the real week, one post-it note per routine on each day. */
+/** What sits on the right of a block: a tick when done, a dash when skipped, the dot while in progress. */
+function BlockMark({ state }: { state: WeekCell['state'] }) {
+  if (state === 'done') return <span className="wb-mark done">{Icon.check}</span>;
+  if (state === 'skipped') return <span className="wb-mark">{Icon.dash}</span>;
+  if (state === 'resume') return <span className="live" />;
+  return null;
+}
+
+/**
+ * The week page (`/week`): Monday to Sunday of the real week, one row per day. Each routine on a
+ * day is a straight block: tinted in its space's colour once done, outlined while still to do,
+ * dashed when skipped. A day with nothing on is a quiet "Rest" line. The arrows step a week at a
+ * time. Things off the schedule (gym pass, a route, a space) are in Today's "+".
+ */
 export default function Week() {
   const today = useToday();
   const [offset, setOffset] = useState(0);
-  const [adding, setAdding] = useState(false);
 
   const data = useLiveQuery(async () => {
     const [spaces, routines, workouts] = await Promise.all([
@@ -90,83 +59,80 @@ export default function Week() {
 
   const range = weekRangeLabel(monday);
   return (
-    <Page
-      title="Week"
-      back="/"
-      kicker={offset === 0 ? range : `${range} · ${weekWord(offset)}`}
-      large
-      actions={
-        <>
-          <button className="icon-btn narrow" aria-label="Previous week" onClick={() => setOffset((o) => o - 1)}>
+    <>
+      <header className="header week-head">
+        <Link to="/" className="icon-btn" aria-label="Back">
+          {Icon.back}
+        </Link>
+        <div className="titles">
+          <h1>Week</h1>
+          <p className="week-range">{offset === 0 ? range : `${range} · ${weekWord(offset)}`}</p>
+        </div>
+        <div className="week-arrows">
+          <button className="icon-btn" aria-label="Previous week" onClick={() => setOffset((o) => o - 1)}>
             {Icon.back}
           </button>
-          <button className="icon-btn narrow" aria-label="Next week" onClick={() => setOffset((o) => o + 1)}>
+          <button className="icon-btn" aria-label="Next week" onClick={() => setOffset((o) => o + 1)}>
             {Icon.chevRight}
           </button>
-          <button className="icon-btn boxed" aria-label="Something else: gym pass, route, quick session" onClick={() => setAdding(true)}>
-            {Icon.plus}
-          </button>
-          <Link to="/settings" className="icon-btn boxed" aria-label="Settings">
-            {Icon.settings}
-          </Link>
-        </>
-      }
-    >
-      {anything ? (
-        <div className="week-notes">
+        </div>
+      </header>
+      <main className="content">
+        {/* With nothing set to repeat, the seven days are all Rest; this says where to change that. */}
+        {!anything && (
+          <p className="week-hint">
+            Choose the days a routine repeats on in{' '}
+            <Link className="link" to="/plan">
+              Plan
+            </Link>
+            .
+          </p>
+        )}
+
+        <div className="week-rows">
           {week.map((cells, day) => {
             const date = addDays(monday, day);
+            const isToday = day === todayIndex;
+            const rest = !cells.length;
+            const label = `${DAY_NAMES[day]} ${parseIso(date).getDate()}${isToday ? ', today' : ''}${rest ? ', rest' : ''}`;
             return (
-              <section key={day} className={`wk-day${day === todayIndex ? ' today' : ''}`} aria-label={`${DAY_NAMES[day]} ${parseIso(date).getDate()}`}>
-                <h2 className="wk-day-head">
+              <section key={day} className={`wk-row${isToday ? ' today' : ''}${rest ? ' wk-rest' : ''}`} aria-label={label}>
+                <h2 className="wk-date" aria-hidden="true">
                   <span>{DAY_NAMES[day].slice(0, 3)}</span>
-                  <small>{parseIso(date).getDate()}</small>
-                  {day === todayIndex && <em>Today</em>}
+                  <b>{parseIso(date).getDate()}</b>
                 </h2>
-                <div className="wk-notes">
-                  {cells.length ? (
-                    cells.map((c) => {
+                {rest ? (
+                  // Nothing scheduled: a quiet line. Not a link; the schedule changes in Plan.
+                  <div className="wk-rest-line">
+                    {ActivityIcon.rest}
+                    Rest
+                  </div>
+                ) : (
+                  <div className={`wk-blocks${cells.length > 1 ? ' two' : ''}`}>
+                    {cells.map((c) => {
                       const space = spaceById.get(c.routine.spaceId);
                       const a = activityOf(undefined, c.routine, { space: space?.name });
                       return (
                         <Link
                           key={c.routine.id}
                           to={`/day/${date}/${c.routine.id}`}
-                          className={`postit ${c.state}`}
-                          style={{ ['--space' as string]: displayColour(space?.color), ['--tilt' as string]: `${tiltOf(c.routine.id + date)}deg` }}
+                          className={`wk-block ${c.state}`}
+                          style={{ ['--space' as string]: displayColour(space?.color) }}
                           aria-label={`${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`}
                         >
-                          <span className="pi-ico">{ActivityIcon[a]}</span>
+                          <span className="wb-ico">{ActivityIcon[a]}</span>
                           <b>{c.routine.name}</b>
-                          {c.state === 'done' && <span className="pi-stamp">{Icon.check}</span>}
-                          {c.state === 'skipped' && <span className="pi-stamp skipped">{Icon.dash}</span>}
-                          {c.state === 'resume' && <span className="live" />}
+                          <BlockMark state={c.state} />
                         </Link>
                       );
-                    })
-                  ) : (
-                    // Nothing scheduled: a paler note saying so. Not a link; the schedule changes in Plan.
-                    <div className="postit rest" style={{ ['--tilt' as string]: `${tiltOf('rest' + date)}deg` }}>
-                      <span className="pi-ico">{ActivityIcon.rest}</span>
-                      <b>Rest</b>
-                    </div>
-                  )}
-                </div>
+                    })}
+                  </div>
+                )}
               </section>
             );
           })}
         </div>
-      ) : (
-        <p className="empty-line">
-          Nothing repeats yet. Open a routine in{' '}
-          <Link className="link" to="/plan">
-            Plan
-          </Link>{' '}
-          and choose the days it repeats on.
-        </p>
-      )}
-
-      {adding && <AddSheet spaces={spaces} onClose={() => setAdding(false)} />}
-    </Page>
+      </main>
+    </>
   );
 }

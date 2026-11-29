@@ -107,16 +107,36 @@ Done: Today matches the canvas board; tapping the strip opens Week.
 
 ### 3. Week
 
-- [ ] The post-it notes become straight blocks, one row per day: day name and
+- [x] The post-it notes become straight blocks, one row per day: day name and
   date on the left, the space's tint behind each routine, a tick when done,
   a dashed outline when skipped, the in-progress dot. No tilt, no folded
   corner, no shadow.
-- [ ] Rest days are a quiet line: the rest icon and "Rest".
-- [ ] The Week "+" sheet (gym pass, track a route, a space) moves into
+- [x] Rest days are a quiet line: the rest icon and "Rest".
+- [x] The Week "+" sheet (gym pass, track a route, a space) moves into
   Today's "+" sheet, so there is one "+" for everything. Week keeps only
   back and the two week arrows; Settings has moved to Today.
 
 Done: Week matches the canvas board; nothing on Week is lost, only moved.
+
+**Built 29 November 2026.** Notes for later steps:
+
+- As on the canvas board, a block is tinted only once it is done; still to
+  do (and in progress) it is the surface with a 1.5px outline in its space's
+  colour; skipped is a grey dashed outline. Two or more routines on a day sit
+  two to a row, names stopping at two lines (the full name is in the label).
+- Week draws its own header (back, "Week" with the range under it, the two
+  arrows in one pill) instead of `Page`, like Today. Classes: `week-head`,
+  `week-arrows`, `wk-row`, `wk-date`, `wk-block`, `wk-rest-line`.
+- The wide-screen seven-column week is gone: Week is the same rows on every
+  width.
+- Nothing set to repeat: the seven days show as Rest, under one line "Choose
+  the days a routine repeats on in Plan."
+- Today's "+" sheet is now titled "Something else" (button label "Start
+  something else"). Under the quick session and routines, a "More" group
+  holds Gym pass, Track a run, walk or ride, and each space, moved from Week
+  with their sub-lines unchanged (step 7 can judge those).
+- Measured in the preview: every text on Week at least 5.37 : 1 in light,
+  7.27 : 1 in dark.
 
 ### 4. Plan
 

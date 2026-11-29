@@ -1,7 +1,19 @@
 # Status
 
-Last updated 28 November 2026. Work happens on `further-development`;
+Last updated 29 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
+
+## Built 29 November 2026, not yet published: Week as rows
+
+Step 3 of the visual tidy-up (`docs/plans/visual-tidy-up.md`), on
+`further-development` only. Week is one row per day: the day and date on the
+left, a straight block per routine (outlined while to do, tinted and ticked
+when done, dashed when skipped, the dot while in progress), and a quiet
+"Rest" line on empty days. With nothing set to repeat it still shows the
+seven Rest rows, with one line pointing to Plan. Week's "+" sheet (gym pass,
+track a route, each space) is now in Today's "+", and Week's Settings button
+is gone. Checked in the preview, light and dark; not on the phone. To
+publish, merge to `main`.
 
 ## Published 28 November 2026 (commit `2ac5189`): tidier exercise screen
 
@@ -69,6 +81,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 - **Week (`/week`):** a post-it note for each routine scheduled that day,
   Monday to Sunday (seven columns on a wide screen), ticked when done. Ticks
   come from finished sessions in that calendar week, so each week starts clean.
+  (Rows instead of notes on `further-development`, above.)
 - **Routine screen** (`/day/:date/:routineId`, `/workout/:id`): each
   exercise's picture and name only. Reorder mode (drag handle, or Move up /
   down) saves the order to the routine and to the open session. Finish
@@ -103,7 +116,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 173 tests pass and the build is clean.
+Nothing half-built. 191 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -125,8 +138,9 @@ Nothing half-built. 173 tests pass and the build is clean.
 
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
-  clearer Timer, far fewer sentences. Steps 1 and 2 are built; start a
-  Build session at step 3 (Week). Decided: ink app icon and ink accent.
+  clearer Timer, far fewer sentences. Steps 1 to 3 are built (3 not yet
+  published); start a Build session at step 4 (Plan). Decided: ink app icon
+  and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on
   Week.

@@ -4,21 +4,22 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Routine, type Space } from '../db/schema';
 import type { WeekCell } from '../db/queries';
 import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayLong } from '../lib/dates';
-import { activityLabel, activityOf, knownActivity, type ActivityKey as Activity } from '../lib/activities';
+import { activityLabel, activityOf, knownActivity, spaceIconOf, type ActivityKey as Activity } from '../lib/activities';
 import { oneOffs, todaysCells, weekStrip, type StripDay } from '../lib/today';
 import { startWorkout } from '../actions';
 import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
-import { ActivityIcon } from '../icons';
+import { ActivityIcon, SpaceIcon } from '../icons';
 import { Field, Icon, Sheet } from '../ui';
 import { displayColour } from '../lib/colours';
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
 /**
- * The "+" sheet: something on the spur of the moment. Any routine, run once, or an empty quick
- * session by name. Neither touches the routine or the weekly schedule (that is Plan's job). A
- * routine that happens to be on today's schedule counts for today's card (`startWorkout`).
+ * The "+" sheet: everything off the schedule. Any routine, run once, or an empty quick session by
+ * name; neither touches the routine or the weekly schedule (that is Plan's job), and a routine on
+ * today's schedule counts for today's card (`startWorkout`). Then the gym pass, tracking a route,
+ * and each space, which used to be on the Week page.
  */
 function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines: Routine[]; onClose: () => void }) {
   const nav = useNavigate();
@@ -28,7 +29,7 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   const sorted = [...routines].sort(
     (a, b) => (spaceOrder.get(a.spaceId) ?? 99) - (spaceOrder.get(b.spaceId) ?? 99) || a.order - b.order || a.name.localeCompare(b.name),
   );
-  // A quick session needs a space to belong to; the first one will do, as on the Week page's sheet.
+  // A quick session needs a space to belong to; the first one will do.
   const home = spaces[0];
 
   const go = async (id: Promise<string>) => {
@@ -38,7 +39,7 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   };
 
   return (
-    <Sheet title="One-off session" onClose={onClose}>
+    <Sheet title="Something else" onClose={onClose}>
       <p className="sub">Just for today. Your plan and next week stay as they are.</p>
       {home && (
         <div className="card stack">
@@ -77,6 +78,37 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
         </>
       )}
       {!home && <p className="sub">Add a space in Plan first.</p>}
+
+      {/* Off the schedule altogether (moved here from the Week page, so there is one "+"). */}
+      <div className="group-label">More</div>
+      <div className="card flush">
+        <Link to="/pass" className="row">
+          {Icon.pass}
+          <div className="grow">
+            <div className="title">Gym pass</div>
+            <div className="sub">Show a card or scan a code</div>
+          </div>
+          {Icon.chevRight}
+        </Link>
+        <Link to="/track/new" className="row">
+          {Icon.route}
+          <div className="grow">
+            <div className="title">Track a run, walk or ride</div>
+            <div className="sub">Records the route with GPS</div>
+          </div>
+          {Icon.chevRight}
+        </Link>
+        {spaces.map((s) => (
+          <Link key={s.id} to={`/space/${s.id}`} className="row" style={{ ['--space' as string]: displayColour(s.color) }}>
+            <span className="space-ico">{SpaceIcon[spaceIconOf(s)]}</span>
+            <div className="grow">
+              <div className="title">{s.name}</div>
+              <div className="sub">A routine, or a quick session</div>
+            </div>
+            {Icon.chevRight}
+          </Link>
+        ))}
+      </div>
     </Sheet>
   );
 }
@@ -192,7 +224,7 @@ export default function Today() {
             </div>
           )}
 
-          <button className="today-add" aria-label="Start a one-off session" onClick={() => setAdding(true)}>
+          <button className="today-add" aria-label="Start something else" onClick={() => setAdding(true)}>
             {Icon.plus}
           </button>
         </div>

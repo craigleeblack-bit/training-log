@@ -2949,184 +2949,217 @@ button.block:active {
   color: var(--muted);
 }
 
-/* ── The week: a post-it note for each routine, under its day ── */
-.week-notes {
-  display: grid;
-  gap: 18px;
+/* ── The week: one row per day, a straight block per routine ── */
+.week-head .titles {
+  gap: 0;
 }
 
-.wk-day-head {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  margin: 0 0 8px 2px;
-  font-size: 0.86rem;
+.week-head h1 {
+  font-size: 1.75rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.week-range {
+  font-size: 0.88rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The two week arrows share one rounded pill. */
+.week-arrows {
+  display: flex;
+  flex: none;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.week-arrows .icon-btn {
+  border-radius: 22px;
+}
+
+.week-arrows .icon-btn .ico {
+  width: 20px;
+  height: 20px;
+}
+
+.week-hint {
+  font-size: 0.94rem;
   color: var(--muted);
 }
 
-.wk-day-head small {
-  font-size: 0.86rem;
+.week-rows {
+  display: grid;
+  gap: 8px;
+}
+
+/* A day: its short name and date on the left, its blocks (or "Rest") on the right. */
+.wk-row {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+
+.wk-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
+}
+
+.wk-date b {
+  font-size: 1.06rem;
+  font-weight: 600;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
-.wk-day-head em {
-  margin-left: 4px;
-  padding: 1px 8px;
-  border-radius: 99px;
+.wk-rest .wk-date b {
+  color: var(--muted);
+}
+
+/* Today: the name in ink and the date in a filled circle. */
+.wk-row.today .wk-date {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.wk-row.today .wk-date b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.7rem;
-  font-style: normal;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.94rem;
 }
 
-.wk-day.today .wk-day-head span {
-  color: var(--accent-text);
-}
-
-.wk-notes {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-/* A note: pale, tinted from its space, a little askew, with a folded corner. */
-.postit {
-  --paper: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface));
-  position: relative;
-  display: grid;
-  align-content: space-between;
+.wk-rest-line {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  aspect-ratio: 5 / 4;
-  min-height: 112px;
-  padding: 14px 14px 16px;
-  border-radius: 3px;
-  /* The top-right corner is cut away; ::after draws it folded over. */
-  background: linear-gradient(225deg, transparent 0 14px, var(--paper) 14px);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.08),
-    0 6px 14px -6px rgba(0, 0, 0, 0.28);
+  min-height: 44px;
+  align-self: center;
+  padding: 0 14px;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.wk-rest-line .ico {
+  width: 18px;
+  height: 18px;
+}
+
+.wk-blocks {
+  display: grid;
+  gap: 8px;
+}
+
+.wk-blocks.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* A routine: still to do, it is outlined in its space's colour; done, it is tinted and ticked;
+   skipped, a grey dashed outline. No tilt, no shadow. */
+.wk-block {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 1.5px solid var(--tone, var(--accent));
+  border-radius: 16px;
+  background: var(--surface);
   color: var(--ink);
-  transform: rotate(var(--tilt, 0deg));
-  transition: transform 0.15s ease;
 }
 
-/* The folded-over corner. */
-.postit::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 20px;
-  height: 20px;
-  background: linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--paper) 70%, var(--ink)) 50%);
-  border-bottom-left-radius: 3px;
-  opacity: 0.35;
+.wk-blocks.two .wk-block {
+  gap: 10px;
+  padding: 8px 12px;
 }
 
-.postit:active {
-  transform: rotate(0deg) scale(0.98);
+.wk-block:active {
+  transform: scale(0.99);
 }
 
-.postit .pi-ico {
-  color: color-mix(in srgb, var(--tone, var(--accent)) 80%, var(--ink));
+.wk-block .wb-ico {
+  display: grid;
+  color: var(--tone, var(--accent));
 }
 
-.postit .pi-ico .ico {
-  width: 28px;
-  height: 28px;
+.wk-block .wb-ico .ico {
+  width: 24px;
+  height: 24px;
 }
 
-.postit b {
+.wk-blocks.two .wb-ico .ico {
+  width: 22px;
+  height: 22px;
+}
+
+.wk-block b {
+  flex: 1;
+  min-width: 0;
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
 
-/* Done: stamped. */
-.pi-stamp {
-  position: absolute;
-  top: 24px;
-  right: 10px;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 2.5px solid var(--ok);
-  border-radius: 50%;
-  color: var(--ok-ink);
-  transform: rotate(-12deg);
+/* Half width: whole words wrap, and a long name stops at two lines (the full name is in its label). */
+.wk-blocks.two .wk-block b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  font-size: 0.94rem;
 }
 
-.pi-stamp .ico {
+.wk-block.done {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
+}
+
+.wk-block.skipped {
+  border: 1.5px dashed var(--edge);
+  background: none;
+  color: var(--muted);
+}
+
+.wk-block.skipped b {
+  font-weight: 500;
+}
+
+.wk-block.skipped .wb-ico {
+  color: var(--muted);
+}
+
+.wb-mark {
+  display: grid;
+  flex: none;
+  color: var(--muted);
+}
+
+.wb-mark .ico {
   width: 20px;
   height: 20px;
-  stroke-width: 3;
+  stroke-width: 2.6;
 }
 
-.pi-stamp.skipped {
-  border-color: var(--muted);
-  color: var(--muted);
-}
-
-.postit.done b,
-.postit.skipped b {
-  opacity: 0.6;
-}
-
-.postit .live {
-  position: absolute;
-  top: 12px;
-  right: 26px;
-}
-
-@media (prefers-color-scheme: dark) {
-  .postit {
-    box-shadow: 0 6px 16px -6px rgba(0, 0, 0, 0.7);
-  }
-}
-
-/* A day with nothing scheduled: a paler, plain note. It is not a link. */
-.postit.rest {
-  --paper: var(--surface-2);
-  color: var(--muted);
-  box-shadow:
-    0 1px 1px rgba(0, 0, 0, 0.05),
-    0 4px 10px -6px rgba(0, 0, 0, 0.18);
-}
-
-.postit.rest .pi-ico {
-  color: var(--faint);
-}
-
-.postit.rest b {
-  font-weight: 600;
-}
-
-.postit.rest:active {
-  transform: rotate(var(--tilt, 0deg));
-}
-
-@media (prefers-color-scheme: dark) {
-  .postit.rest {
-    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.6);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .postit {
-    transition: none;
-  }
-
-  .postit:active {
-    transform: rotate(var(--tilt, 0deg));
-  }
+.wb-mark.done {
+  color: var(--ok-ink);
 }
 
 /* ── The routine and exercise screens ─────────────────────── */
@@ -3301,29 +3334,6 @@ button.block:active {
   .pill {
     bottom: 20px;
     left: calc(50% + var(--rail) / 2);
-  }
-
-  .app:has(.week-notes) {
-    max-width: calc(1240px + var(--rail));
-  }
-
-  .week-notes {
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .wk-day {
-    min-height: 240px;
-    padding: 10px;
-    border-radius: 16px;
-  }
-
-  .wk-day.today {
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
-
-  .wk-notes {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .pill.second {
