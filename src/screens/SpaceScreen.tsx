@@ -5,7 +5,7 @@ import { db, uid, type Programme, type Routine } from '../db/schema';
 import { programmeProgress } from '../db/queries';
 import { isoDate, relativeDay, repeatLabel } from '../lib/dates';
 import { deleteSpace, startWorkout } from '../actions';
-import { Icon, Page, SectionTitle, useFeedback } from '../ui';
+import { Icon, Page, SectionTitle, useBusy, useFeedback } from '../ui';
 import { SpaceForm } from './Spaces';
 import { activityOf } from '../lib/activities';
 import { ActivityIcon } from '../icons';
@@ -15,6 +15,8 @@ export default function SpaceScreen() {
   const { id = '' } = useParams();
   const nav = useNavigate();
   const { confirm } = useFeedback();
+  // One session per tap on Start, however fast the taps.
+  const { busy, run } = useBusy();
   const [editing, setEditing] = useState(false);
   const today = isoDate();
 
@@ -130,7 +132,8 @@ export default function SpaceScreen() {
               </Link>
               <button
                 className="btn small primary"
-                onClick={async () => nav(`/workout/${await startWorkout({ spaceId: id, routine: r })}`)}
+                disabled={busy}
+                onClick={run(async () => nav(`/workout/${await startWorkout({ spaceId: id, routine: r })}`))}
               >
                 Start
               </button>
@@ -142,7 +145,8 @@ export default function SpaceScreen() {
         <div className="grid-2">
           <button
             className="btn"
-            onClick={async () => nav(`/workout/${await startWorkout({ spaceId: id })}`)}
+            disabled={busy}
+            onClick={run(async () => nav(`/workout/${await startWorkout({ spaceId: id })}`))}
           >
             Quick session
           </button>

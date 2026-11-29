@@ -79,6 +79,18 @@ describe('starting from a day card', () => {
   });
 });
 
+describe('a double tap on Start', () => {
+  it('two starts together for the same routine and day give one session', async () => {
+    await db.routines.put(routine);
+    const [a, b] = await Promise.all([
+      startWorkout({ spaceId: 's1', routine, scheduleDay: 0, date: '2026-11-23' }),
+      startWorkout({ spaceId: 's1', routine, scheduleDay: 0, date: '2026-11-23' }),
+    ]);
+    expect(a).toBe(b);
+    expect(await db.workouts.count()).toBe(1);
+  });
+});
+
 describe('deleting takes the routes too', () => {
   const route = (id: string, workoutId: string): Track => ({
     id,

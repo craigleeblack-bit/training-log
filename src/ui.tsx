@@ -262,6 +262,37 @@ export function IconPicker<K extends string>({
   );
 }
 
+/* ── One tap at a time ────────────────────────────────────── */
+
+/**
+ * Wraps an async tap handler so a second tap is ignored while the first is still saving, which
+ * stops a double tap on Start making two sessions. `busy` is for the button's `disabled`.
+ *
+ *   const { busy, run } = useBusy();
+ *   <button disabled={busy} onClick={run(async () => …)}>Start</button>
+ */
+export function useBusy() {
+  const [busy, setBusy] = useState(false);
+  // A ref as well as state: two taps can land before React shows the button as disabled.
+  const running = useRef(false);
+  const run = useCallback(
+    <A extends unknown[], R>(fn: (...args: A) => Promise<R>) =>
+      async (...args: A): Promise<R | undefined> => {
+        if (running.current) return undefined;
+        running.current = true;
+        setBusy(true);
+        try {
+          return await fn(...args);
+        } finally {
+          running.current = false;
+          setBusy(false);
+        }
+      },
+    [],
+  );
+  return { busy, run };
+}
+
 /* ── Bottom sheet ─────────────────────────────────────────── */
 
 export function Sheet({

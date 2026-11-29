@@ -31,7 +31,13 @@ interface StartArgs {
   date?: string;
 }
 
-/** Start a workout, or resume the unfinished one for the same routine (and day) or programme slot. */
+/**
+ * Start a workout, or resume the unfinished one for the same routine (and day) or programme slot.
+ *
+ * The look for an open session and the adding of a new one happen in one transaction. IndexedDB
+ * runs writing transactions on the same table one after another, so a second tap that arrives
+ * while the first is still saving sees the first one's session and resumes it.
+ */
 export async function startWorkout({ spaceId, routine, programme, slot, title, activity, scheduleDay, date }: StartArgs): Promise<string> {
   const key = slot ? slotKey(slot) : undefined;
   const day = date ?? isoDate();
@@ -41,43 +47,45 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
   if (scheduleDay === undefined && routine && !programme && routine.days?.includes(weekdayIndex(day))) {
     scheduleDay = weekdayIndex(day);
   }
-  const open = await db.workouts.where('status').equals('in_progress').toArray();
-  const existing = open.find((w) =>
-    programme && key
-      ? w.programmeId === programme.id && w.slotKey === key
-      : !w.programmeId &&
-        !!routine &&
-        w.routineId === routine.id &&
-        // From a day card, only that day's own unfinished session in the same week is resumed.
-        (scheduleDay === undefined || (w.scheduleDay === scheduleDay && weekStart(w.date) === weekStart(day))),
-  );
-  if (existing) return existing.id;
+  return db.transaction('rw', db.workouts, async () => {
+    const open = await db.workouts.where('status').equals('in_progress').toArray();
+    const existing = open.find((w) =>
+      programme && key
+        ? w.programmeId === programme.id && w.slotKey === key
+        : !w.programmeId &&
+          !!routine &&
+          w.routineId === routine.id &&
+          // From a day card, only that day's own unfinished session in the same week is resumed.
+          (scheduleDay === undefined || (w.scheduleDay === scheduleDay && weekStart(w.date) === weekStart(day))),
+    );
+    if (existing) return existing.id;
 
-  const target = [slot?.targetMinutes && `${slot.targetMinutes} min`, slot?.targetRpe && `RPE ${slot.targetRpe}`]
-    .filter(Boolean)
-    .join(' · ');
+    const target = [slot?.targetMinutes && `${slot.targetMinutes} min`, slot?.targetRpe && `RPE ${slot.targetRpe}`]
+      .filter(Boolean)
+      .join(' · ');
 
-  const workout: Workout = {
-    id: uid(),
-    date: day,
-    startedAt: Date.now(),
-    spaceId,
-    routineId: routine?.id,
-    programmeId: programme?.id,
-    slotKey: key,
-    scheduleDay,
-    title: slot?.title ?? routine?.name ?? title ?? 'Quick session',
-    activity: activity ?? (slot || routine ? activityOf(slot ?? { title: '' }, routine, { programme: programme?.name }) : undefined),
-    prescription:
-      [slot?.prescription ?? routine?.description, target && `Target: ${target}`].filter(Boolean).join('\n\n') ||
-      undefined,
-    status: 'in_progress',
-    logStyle: routine?.logStyle ?? 'session',
-    items: routine ? routine.items.map((i) => ({ ...i })) : [],
-    checked: [],
-  };
-  await db.workouts.add(workout);
-  return workout.id;
+    const workout: Workout = {
+      id: uid(),
+      date: day,
+      startedAt: Date.now(),
+      spaceId,
+      routineId: routine?.id,
+      programmeId: programme?.id,
+      slotKey: key,
+      scheduleDay,
+      title: slot?.title ?? routine?.name ?? title ?? 'Quick session',
+      activity: activity ?? (slot || routine ? activityOf(slot ?? { title: '' }, routine, { programme: programme?.name }) : undefined),
+      prescription:
+        [slot?.prescription ?? routine?.description, target && `Target: ${target}`].filter(Boolean).join('\n\n') ||
+        undefined,
+      status: 'in_progress',
+      logStyle: routine?.logStyle ?? 'session',
+      items: routine ? routine.items.map((i) => ({ ...i })) : [],
+      checked: [],
+    };
+    await db.workouts.add(workout);
+    return workout.id;
+  });
 }
 
 /** A new, empty routine in a space, optionally already on some weekdays. Gives back its id. */

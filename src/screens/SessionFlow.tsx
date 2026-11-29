@@ -717,7 +717,7 @@ export function RoutineList({
   exercises: Exercise[];
   sets: SetEntry[];
   /** Begin the session, giving back its id: called on the first tap of an exercise. */
-  onStart?: () => Promise<string>;
+  onStart?: () => Promise<string | undefined>;
   /** A day still to come: shown, but not started. */
   locked?: boolean;
 }) {

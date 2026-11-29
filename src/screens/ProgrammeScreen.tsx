@@ -7,7 +7,7 @@ import { addDays, dayName, daysBetween, isoDate, niceDate, parseIso } from '../l
 import { startWorkout } from '../actions';
 import { applyWeekSchedule, copyWeek, moveProgrammeDay, programmeCopy, repeatWeeks, weekSchedule, type Day } from '../lib/planning';
 import { repeatLabel } from '../lib/dates';
-import { Field, Icon, IconPicker, Page, Sheet, parseNumber, useFeedback } from '../ui';
+import { Field, Icon, IconPicker, Page, Sheet, parseNumber, useBusy, useFeedback } from '../ui';
 import { activityOf, knownActivity } from '../lib/activities';
 import { ACTIVITY_OPTIONS, ActivityIcon } from '../icons';
 import { displayColour } from '../lib/colours';
@@ -203,6 +203,8 @@ function WeekCopy({ p, onApply, onClose }: { p: Programme; onApply: (slots: Prog
 function ProgrammeView({ id }: { id: string }) {
   const nav = useNavigate();
   const { confirm, toast } = useFeedback();
+  // One session per tap on Start, however fast the taps.
+  const { busy, run } = useBusy();
   const [editMode, setEditMode] = useState(false);
   const [copying, setCopying] = useState(false);
   const [editing, setEditing] = useState<Day>();
@@ -272,10 +274,10 @@ function ProgrammeView({ id }: { id: string }) {
     setEditing(undefined);
   };
 
-  const start = async (s: ProgrammeSlot) => {
+  const start = run(async (s: ProgrammeSlot) => {
     const routine = routines.find((r) => r.id === s.routineId);
     nav(`/workout/${await startWorkout({ spaceId: p.spaceId, routine, programme: p, slot: s })}`);
-  };
+  });
 
   const duplicate = async () => {
     const copy = programmeCopy(p, today);
@@ -491,7 +493,7 @@ function ProgrammeView({ id }: { id: string }) {
                     View
                   </Link>
                 ) : slot.rest ? null : (
-                  <button className="btn primary" onClick={() => start(slot)}>
+                  <button className="btn primary" disabled={busy} onClick={() => start(slot)}>
                     Start
                     {Icon.arrow}
                   </button>

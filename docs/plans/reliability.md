@@ -115,6 +115,8 @@ its own commit, with `npm test` passing.
   untimed. A timed file is unchanged.
 
 ### 4. One session per Start, however fast the taps
+- [x] Done 29 November 2026. On the routine screen the guard is on the first exercise tap, which
+  is what starts the session there.
 - `startWorkout`: put the lookup and the `add` in one `db.transaction('rw', db.workouts, …)`.
   IndexedDB runs write transactions on the same table one after another, so the second call
   sees the first one's session.

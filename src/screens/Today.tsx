@@ -10,7 +10,7 @@ import { startWorkout } from '../actions';
 import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
 import { ActivityIcon, SpaceIcon } from '../icons';
-import { Field, Icon, Sheet } from '../ui';
+import { Field, Icon, Sheet, useBusy } from '../ui';
 import { displayColour } from '../lib/colours';
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
@@ -32,11 +32,13 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   // A quick session needs a space to belong to; the first one will do.
   const home = spaces[0];
 
-  const go = async (id: Promise<string>) => {
-    const workoutId = await id;
+  // One session per tap, however fast the taps: later ones are ignored while the first saves.
+  const { busy, run } = useBusy();
+  const go = run(async (start: () => Promise<string>) => {
+    const workoutId = await start();
     onClose();
     nav(`/workout/${workoutId}`);
-  };
+  });
 
   return (
     <Sheet title="Something else" onClose={onClose}>
@@ -46,7 +48,7 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
           <Field label="Quick session">
             <input value={name} placeholder="Quick session" onChange={(e) => setName(e.target.value)} />
           </Field>
-          <button className="btn primary block" onClick={() => void go(startWorkout({ spaceId: home.id, title: name.trim() || undefined }))}>
+          <button className="btn primary block" disabled={busy} onClick={() => void go(() => startWorkout({ spaceId: home.id, title: name.trim() || undefined }))}>
             Start
           </button>
         </div>
@@ -63,7 +65,8 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
                   key={r.id}
                   className="row"
                   style={{ ['--space' as string]: displayColour(space?.color) }}
-                  onClick={() => void go(startWorkout({ spaceId: r.spaceId, routine: r, activity: a }))}
+                  disabled={busy}
+                  onClick={() => void go(() => startWorkout({ spaceId: r.spaceId, routine: r, activity: a }))}
                 >
                   <span className="space-ico">{ActivityIcon[a]}</span>
                   <div className="grow">

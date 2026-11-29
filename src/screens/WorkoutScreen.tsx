@@ -5,7 +5,7 @@ import { scheduleWeek } from '../db/queries';
 import { addDays, isoDate, weekStart, weekdayIndex } from '../lib/dates';
 import { activityOf, knownActivity } from '../lib/activities';
 import { startWorkout } from '../actions';
-import { Icon } from '../ui';
+import { Icon, useBusy } from '../ui';
 import { ExerciseFlow, RoutineList, useBack } from './SessionFlow';
 
 /** For a screen whose session or routine has gone (deleted, or not synced yet). */
@@ -91,6 +91,8 @@ export function DayScreen() {
     const sets = workout ? await db.sets.where('workoutId').equals(workout.id).toArray() : [];
     return { routine, space, exercises, workout, sets };
   }, [date, routineId]);
+  // The first exercise tapped starts the session; a quick second tap is ignored while it saves.
+  const { run } = useBusy();
 
   if (!data) return null;
   if (!data.routine) return <Gone text="This routine no longer exists." />;
@@ -108,7 +110,7 @@ export function DayScreen() {
       exercises={exercises}
       sets={sets}
       locked={!workout && date > today}
-      onStart={() =>
+      onStart={run(() =>
         startWorkout({
           spaceId: routine.spaceId,
           routine,
@@ -117,7 +119,7 @@ export function DayScreen() {
           // A past week's session is logged on its own day, so it ticks that week.
           date: date < thisMonday ? date : undefined,
         })
-      }
+      )}
     />
   );
 }

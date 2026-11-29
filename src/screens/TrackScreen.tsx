@@ -6,7 +6,7 @@ import { startWorkout } from '../actions';
 import { saveSet } from '../lib/logging';
 import { ACTIVITY_LABEL, formatDistance, formatDuration, formatPace, recentPace, type DistanceUnit } from '../lib/track';
 import { useDistanceUnit, useTrack } from '../trackContext';
-import { Chips, Field, Icon, Page, useFeedback } from '../ui';
+import { Chips, Field, Icon, Page, useBusy, useFeedback } from '../ui';
 import { GpxImport, SplitList } from './TrackSummary';
 
 const TrackMap = lazy(() => import('./TrackMap'));
@@ -33,6 +33,8 @@ export default function TrackScreen() {
   const nav = useNavigate();
   const t = useTrack();
   const { confirm, toast } = useFeedback();
+  // One session per tap on Start, however fast the taps.
+  const { busy, run } = useBusy();
   const [unit, setUnit] = useDistanceUnit();
   const [activity, setActivity] = useState<Activity>('run');
   const [spaceId, setSpaceId] = useState(recallSpace);
@@ -55,7 +57,7 @@ export default function TrackScreen() {
     );
   }
 
-  const begin = async () => {
+  const begin = run(async () => {
     let workoutId = id;
     if (id === 'new') {
       if (!space) return;
@@ -68,7 +70,7 @@ export default function TrackScreen() {
       nav(`/track/${workoutId}`, { replace: true });
     }
     await t.start(workoutId, activity);
-  };
+  });
 
   const finish = async () => {
     const ok = await confirm({ title: 'Finish recording?', action: 'Finish' });
@@ -208,7 +210,7 @@ export default function TrackScreen() {
           Create a space first
         </Link>
       ) : (
-        <button className="btn primary big block" onClick={begin}>
+        <button className="btn primary big block" disabled={busy} onClick={begin}>
           {Icon.route}
           Start recording
         </button>
