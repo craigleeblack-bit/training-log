@@ -3,11 +3,10 @@
 Last updated 29 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built, not yet published: reliability release (29 November 2026)
+## Published 29 November 2026 (commit `55baecc`): reliability release
 
-All seven steps of `docs/plans/reliability.md` are on `further-development`
-(commits `700177a` to `03b6d64`). Not merged to `main`, which publishes; that
-waits for the owner.
+All seven steps of `docs/plans/reliability.md` (commits `700177a` to
+`03b6d64`), published with the owner's say-so. Not yet tried on the phone.
 
 - The overnight cleanup keeps a session with a route, time, effort or note,
   leaves alone the one a route is being recorded for (a run across midnight),
