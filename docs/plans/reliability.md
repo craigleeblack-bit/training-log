@@ -1,6 +1,6 @@
 # Reliability release
 
-Planned 29 November 2026 from an outside review. Not started. Do the steps in order; tick
+Planned 29 November 2026 from an outside review. In progress. Do the steps in order; tick
 each one here (`- [x]` under its heading) when it is committed.
 
 ## Context
@@ -44,6 +44,7 @@ its own commit, with `npm test` passing.
 ## Steps
 
 ### 1. Cleanup keeps sessions with real activity, and routes go with their session
+- [x] Done 29 November 2026.
 - `src/lib/close.ts`: add `db.tracks` to the transaction. A session counts as having
   activity if it has any of: a set with a value (`hasValue`), a ticked item, a route for
   its id, `minutes`, `rpe`, `backResponse`, or `notes` that are not blank. Pull this into an

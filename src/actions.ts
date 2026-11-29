@@ -95,9 +95,11 @@ export async function newProgramme(spaceId: string): Promise<string> {
   return p.id;
 }
 
+/** Delete a session with its sets and routes. */
 export async function deleteWorkout(id: string): Promise<void> {
-  await db.transaction('rw', db.workouts, db.sets, async () => {
+  await db.transaction('rw', db.workouts, db.sets, db.tracks, async () => {
     await db.sets.where('workoutId').equals(id).delete();
+    await db.tracks.where('workoutId').equals(id).delete();
     await db.workouts.delete(id);
   });
 }
@@ -118,10 +120,12 @@ export async function createTimerFor(exerciseId: string, name: string, spec: Tim
   });
 }
 
+/** Delete a space with its routines, programmes, sessions, sets and routes. */
 export async function deleteSpace(id: string): Promise<void> {
-  await db.transaction('rw', [db.spaces, db.routines, db.programmes, db.workouts, db.sets], async () => {
+  await db.transaction('rw', [db.spaces, db.routines, db.programmes, db.workouts, db.sets, db.tracks], async () => {
     const workouts = await db.workouts.where('spaceId').equals(id).primaryKeys();
     await db.sets.where('workoutId').anyOf(workouts).delete();
+    await db.tracks.where('workoutId').anyOf(workouts).delete();
     await db.workouts.bulkDelete(workouts);
     await db.routines.where('spaceId').equals(id).delete();
     await db.programmes.where('spaceId').equals(id).delete();

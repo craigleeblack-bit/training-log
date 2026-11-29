@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db, TABLES, type Routine } from './db/schema';
+import { db, TABLES, type Routine, type Track } from './db/schema';
 import { scheduleWeek } from './db/queries';
 import { setItemRest } from './lib/logging';
-import { startWorkout } from './actions';
+import { deleteSpace, deleteWorkout, startWorkout } from './actions';
 
 const routine: Routine = {
   id: 'r-mwf',
@@ -76,5 +76,36 @@ describe('starting from a day card', () => {
     // An exercise that is only in this session has no routine item to save to.
     await db.workouts.update(id, { items: [...(await db.workouts.get(id))!.items, { id: 'extra', exerciseId: 'e2' }] });
     expect(await setItemRest(id, 'extra', 60)).toBe(false);
+  });
+});
+
+describe('deleting takes the routes too', () => {
+  const route = (id: string, workoutId: string): Track => ({
+    id,
+    workoutId,
+    date: '2026-11-25',
+    activity: 'walk',
+    startedAt: 0,
+    segments: [],
+    metres: 1000,
+    seconds: 600,
+    source: 'gps',
+  });
+
+  it('deleteWorkout leaves no route behind', async () => {
+    const id = await startWorkout({ spaceId: 's1', title: 'Walk', date: '2026-11-25' });
+    await db.tracks.bulkAdd([route('t1', id), route('other', 'someone-else')]);
+    await deleteWorkout(id);
+    expect(await db.workouts.get(id)).toBeUndefined();
+    expect((await db.tracks.toArray()).map((t) => t.id)).toEqual(['other']);
+  });
+
+  it('deleteSpace leaves no route behind', async () => {
+    await db.spaces.add({ id: 's1', name: 'Park', color: 'teal', order: 0 });
+    const a = await startWorkout({ spaceId: 's1', title: 'Walk', date: '2026-11-25' });
+    const b = await startWorkout({ spaceId: 's2', title: 'Run', date: '2026-11-25' });
+    await db.tracks.bulkAdd([route('ta', a), route('tb', b)]);
+    await deleteSpace('s1');
+    expect((await db.tracks.toArray()).map((t) => t.id)).toEqual(['tb']);
   });
 });

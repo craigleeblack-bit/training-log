@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { db } from './db/schema';
 import { closeStaleWorkouts } from './lib/close';
 import { isoDate } from './lib/dates';
+import { recordingWorkoutId } from './trackContext';
 import { useToday } from './useToday';
 
 /**
@@ -11,7 +12,11 @@ import { useToday } from './useToday';
 export function useCloseStale(): void {
   const today = useToday();
   useEffect(() => {
-    const run = () => void closeStaleWorkouts(db, isoDate()).catch(() => {});
+    // A route still being recorded keeps its session open, even across midnight.
+    const run = () => {
+      const recording = recordingWorkoutId();
+      void closeStaleWorkouts(db, isoDate(), { keep: recording ? [recording] : [] }).catch(() => {});
+    };
     run();
     const wake = () => document.visibilityState === 'visible' && run();
     document.addEventListener('visibilitychange', wake);

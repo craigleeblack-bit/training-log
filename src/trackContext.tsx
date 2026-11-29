@@ -105,6 +105,11 @@ function recall(): Recording | undefined {
   }
 }
 
+/** The session a route is being recorded for on this device, if any. The cleanup leaves it open. */
+export function recordingWorkoutId(): string | undefined {
+  return recall()?.workoutId;
+}
+
 function remember(r: Recording | undefined): void {
   try {
     if (r) localStorage.setItem(STORE_KEY, JSON.stringify(r));

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db, TABLES, type Routine, type SetEntry, type Workout } from '../db/schema';
+import { db, TABLES, type Routine, type SetEntry, type Track, type Workout } from '../db/schema';
 import { closeStaleWorkouts } from './close';
 import { changePlan, writeBack } from './logging';
 import { parseIso } from './dates';
@@ -86,6 +86,56 @@ describe('closing sessions left open', () => {
     const again = await closeStaleWorkouts(db, TODAY);
     expect(again).toEqual({ closed: [], removed: [] });
     expect(await db.workouts.toArray()).toEqual(once);
+  });
+});
+
+const route = (id: string, workoutId: string, seconds = 1500): Track => ({
+  id,
+  workoutId,
+  date: '2026-11-27',
+  activity: 'run',
+  startedAt: at('2026-11-27', 18),
+  segments: [[[at('2026-11-27', 18), 51.5, -0.1]]],
+  metres: 5000,
+  seconds,
+  source: 'gps',
+});
+
+describe('what counts as something in a session', () => {
+  it('closes, rather than removes, a session with only a route, and takes its time from the route', async () => {
+    await db.workouts.add(workout('run', '2026-11-27', { items: [] }));
+    await db.tracks.add(route('t1', 'run'));
+    const r = await closeStaleWorkouts(db, TODAY);
+    expect(r).toEqual({ closed: ['run'], removed: [] });
+    expect(await db.workouts.get('run')).toMatchObject({ status: 'done', minutes: 25 });
+    expect(await db.tracks.get('t1')).toBeDefined();
+  });
+
+  it('closes a session with only a note, only minutes or only an effort score', async () => {
+    await db.workouts.bulkAdd([
+      workout('note', '2026-11-27', { notes: 'Felt good' }),
+      workout('mins', '2026-11-27', { minutes: 30 }),
+      workout('rpe', '2026-11-27', { rpe: 7 }),
+      workout('blank', '2026-11-27', { notes: '   ' }),
+    ]);
+    const r = await closeStaleWorkouts(db, TODAY);
+    expect(r.closed.sort()).toEqual(['mins', 'note', 'rpe']);
+    expect(r.removed).toEqual(['blank']);
+    expect((await db.workouts.get('mins'))?.minutes).toBe(30);
+  });
+
+  it('leaves a kept session alone, such as one a route is still being recorded for', async () => {
+    await db.workouts.add(workout('recording', '2026-11-27', { items: [] }));
+    const r = await closeStaleWorkouts(db, TODAY, { keep: ['recording'] });
+    expect(r).toEqual({ closed: [], removed: [] });
+    expect((await db.workouts.get('recording'))?.status).toBe('in_progress');
+  });
+
+  it('removes routes whose session no longer exists', async () => {
+    await db.workouts.add(workout('done', '2026-11-20', { status: 'done' }));
+    await db.tracks.bulkAdd([route('mine', 'done'), route('orphan', 'gone')]);
+    await closeStaleWorkouts(db, TODAY);
+    expect((await db.tracks.toArray()).map((t) => t.id)).toEqual(['mine']);
   });
 });
 
