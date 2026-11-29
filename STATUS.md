@@ -3,6 +3,15 @@
 Last updated 29 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## Built on `further-development` 29 November 2026, not published: Timer
+
+Step 6 of the visual tidy-up. A dark stopwatch panel at the top (one tap
+starts it), then every saved timer as a row with a short summary ("20s on ·
+10s off · ×8") and its own play button (tap the row to edit it; "Reorder"
+beside "Saved"), then four "New" tiles that open the new-timer form for
+their kind. The kind sheet and its sentences are gone. Checked in the
+preview, light and dark; not yet on the phone. Merge to `main` to publish.
+
 ## Published 29 November 2026 (commit `a69b72f`): Edit routine
 
 Step 5 of the visual tidy-up. Back and "⋯" at the top; the routine's icon
@@ -136,7 +145,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 191 tests pass and the build is clean.
+Nothing half-built. 196 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -158,8 +167,9 @@ Nothing half-built. 191 tests pass and the build is clean.
 
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
-  clearer Timer, far fewer sentences. Steps 1 to 5 are built and
-  published; start a Build session at step 6 (Timer). Decided: ink
+  clearer Timer, far fewer sentences. Steps 1 to 6 are built (6
+  not yet published); start a session at step 7 (sweep the rest for
+  words), which begins with a list for the owner to choose from. Decided: ink
   app icon and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on

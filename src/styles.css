@@ -12,6 +12,10 @@
   --faint: #8a919c; /* chevrons, handles, placeholders: not for reading */
   --line: #e2e5ea;
   --edge: #b4bac4;
+  /* The ready stopwatch on the Timer tab: a dark panel in both modes. */
+  --panel: #14171c;
+  --on-panel: #ffffff;
+  --panel-muted: #a9afba;
   --accent: var(--ink);
   --accent-text: var(--ink);
   --accent-ink: #ffffff; /* text on an accent fill */
@@ -48,6 +52,9 @@
     --faint: #6b7280;
     --line: #2a2e35;
     --edge: #4a505a;
+    --panel: #24282f;
+    --on-panel: #f2f3f5;
+    --panel-muted: #a9afba;
     --accent-ink: #0f1114;
     --ok: #4cb782;
     --ok-ink: #6fd1a0;
@@ -3407,67 +3414,202 @@ button.block:active {
   text-underline-offset: 3px;
 }
 
-/* ── Timer kinds ─────────────────────────────────────────── */
-.timer-kinds {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+/* ── The Timer tab: a ready stopwatch, saved timers, new tiles ── */
+/* The stopwatch, ready to go: a dark panel whatever the mode. */
+.sw-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 20px 20px 20px 24px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--panel);
+  color: var(--on-panel);
+  text-align: left;
 }
 
-.timer-kind {
+.sw-panel:active {
+  transform: scale(0.99);
+}
+
+.sw-text {
   display: grid;
+  gap: 4px;
+}
+
+.sw-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--panel-muted);
+}
+
+.sw-clock {
+  font-size: 3rem;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sw-clock span {
+  color: var(--panel-muted);
+}
+
+/* The round start button. */
+.sw-go {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--on-panel);
+  color: var(--panel);
+}
+
+.sw-go .ico {
+  width: 26px;
+  height: 26px;
+  margin-left: 3px; /* a play triangle looks centred a touch to the right */
+  fill: currentColor;
+}
+
+/* Saved timers: kind icon, name and a short summary; tap to edit, play to start. */
+.saved-timers {
+  padding: 4px 0;
+  border: 0;
+  border-radius: 22px;
+}
+
+.st-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 12px;
+}
+
+.st-row + .st-row {
+  border-top: 1px solid var(--surface-2);
+}
+
+.st-open {
+  display: flex;
+  align-items: center;
   gap: 12px;
-  align-content: space-between;
-  min-height: 118px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  flex: 1;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 8px 8px 16px;
+  border: 0;
+  background: none;
   color: var(--ink);
   text-align: left;
 }
 
-.timer-kind:active {
-  background: var(--surface-2);
+.st-open:disabled {
+  opacity: 1;
+  cursor: default;
 }
 
-/* The stopwatch has nothing to choose, so it runs the full width. */
-.timer-kind.stopwatch {
-  grid-column: 1 / -1;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  min-height: 0;
-}
-
-.tk-ico {
+.st-ico {
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 13px;
-  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-  color: var(--accent);
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--surface-2);
+  color: color-mix(in srgb, var(--muted) 45%, var(--ink));
 }
 
-.tk-ico .ico {
-  width: 28px;
-  height: 28px;
+.st-ico .ico {
+  width: 20px;
+  height: 20px;
 }
 
-.tk-text {
+.st-text {
   display: grid;
   min-width: 0;
 }
 
-.tk-text b {
-  font-size: 1.02rem;
-  font-weight: 680;
+.st-text b {
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
-.tk-text small {
-  font-size: 0.8rem;
+.st-text small {
+  font-size: 0.82rem;
   color: var(--muted);
+}
+
+.st-play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.st-play:active {
+  background: var(--line);
+}
+
+.st-play .ico {
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  fill: currentColor;
+}
+
+/* New: four equal tiles, each opening the new-timer form for its kind. */
+.new-timers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.nt-tile {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  min-height: 84px;
+  padding: 8px 2px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.nt-tile:active {
+  background: var(--surface-2);
+}
+
+.nt-tile .ico {
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.nt-tile span {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+/* A small phone: "Countdown" still fits its quarter of the width. */
+@media (max-width: 359px) {
+  .nt-tile span {
+    font-size: 0.72rem;
+  }
 }
 
 /* ── The week: one row per day, a straight block per routine ── */

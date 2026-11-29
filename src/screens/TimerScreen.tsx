@@ -6,6 +6,7 @@ import {
   clock,
   describeSpec,
   MODE_LABEL,
+  shortSpec,
   specSeconds,
   totalSeconds,
   type Phase,
@@ -15,7 +16,7 @@ import {
 import { startPreset } from '../lib/exerciseTimer';
 import { useTimer, useTimerPrefs } from '../timerContext';
 import { TimerIcon } from '../icons';
-import { Chips, Field, Icon, NumInput, Page, Sheet, parseDuration, useFeedback } from '../ui';
+import { Chips, Field, Icon, NumInput, Page, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
 
 const MODES: readonly TimerMode[] = ['intervals', 'emom', 'amrap', 'countdown', 'stopwatch'];
 
@@ -104,16 +105,12 @@ function Toggle({ label, hint, on, onChange }: { label: string; hint?: string; o
 function SpecFields({ spec, onChange }: { spec: TimerSpec; onChange: (s: TimerSpec) => void }) {
   switch (spec.mode) {
     case 'stopwatch':
-      return <p className="sub">Counts up from zero. Tap Lap to mark a split.</p>;
+      // Nothing to set: it counts up, with a Lap button.
+      return null;
     case 'countdown':
       return <Adjust label="Time" time step={15} min={5} value={spec.seconds} onChange={(seconds) => onChange({ ...spec, seconds })} />;
     case 'amrap':
-      return (
-        <>
-          <Adjust label="Time" time step={60} min={30} value={spec.seconds} onChange={(seconds) => onChange({ ...spec, seconds })} />
-          <p className="sub">As many rounds as possible. Tap once for each round you finish.</p>
-        </>
-      );
+      return <Adjust label="Time" time step={60} min={30} value={spec.seconds} onChange={(seconds) => onChange({ ...spec, seconds })} />;
     case 'emom':
       return (
         <>
@@ -408,96 +405,8 @@ function Running() {
   );
 }
 
-/* ── One kind of timer: the ones saved of it ─────────────── */
-
-function KindSheet({
-  mode,
-  presets,
-  onRun,
-  onEdit,
-  onNew,
-  onClose,
-}: {
-  mode: TimerMode;
-  presets: TimerPreset[];
-  onRun: (p: TimerPreset) => void;
-  onEdit: (p: TimerPreset) => void;
-  onNew: () => void;
-  onClose: () => void;
-}) {
-  const [sorting, setSorting] = useState(false);
-  const mine = presets.filter((p) => p.spec.mode === mode);
-  // Swap places with the neighbour of the same kind, so other kinds keep their order.
-  const move = async (index: number, by: 1 | -1) => {
-    const a = mine[index];
-    const b = mine[index + by];
-    if (!a || !b) return;
-    await db.timers.bulkPut([
-      { ...a, order: b.order },
-      { ...b, order: a.order },
-    ]);
-  };
-  return (
-    <Sheet title={MODE_LABEL[mode]} onClose={onClose}>
-      <div className="card flush">
-        {mine.map((p, i) => {
-          const total = specSeconds(p.spec);
-          const text = (
-            <div className="grow">
-              <div className="title">{p.name}</div>
-              <div className="sub">{describeSpec(p.spec)}</div>
-            </div>
-          );
-          return sorting ? (
-            <div key={p.id} className="row tools">
-              {text}
-              <button className="icon-btn sm" aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
-                {Icon.chevUp}
-              </button>
-              <button className="icon-btn sm" aria-label={`Move ${p.name} down`} disabled={i === mine.length - 1} onClick={() => move(i, 1)}>
-                {Icon.chevDown}
-              </button>
-            </div>
-          ) : (
-            <div key={p.id} className="row tools">
-              <button className="row-main" aria-label={`Start ${p.name}`} onClick={() => onRun(p)}>
-                {text}
-                {total != null && <span className="sub">{clock(total)}</span>}
-              </button>
-              <button className="icon-btn sm" aria-label={`Edit ${p.name}`} onClick={() => onEdit(p)}>
-                {Icon.pencil}
-              </button>
-            </div>
-          );
-        })}
-        {!mine.length && <div className="empty">No {MODE_LABEL[mode]} timers saved yet.</div>}
-      </div>
-      <div className={mine.length > 1 ? 'grid-2' : undefined}>
-        <button className="btn primary block" onClick={onNew}>
-          {Icon.plus}
-          New timer
-        </button>
-        {mine.length > 1 && (
-          <button className="btn" onClick={() => setSorting((v) => !v)}>
-            {sorting ? 'Done' : 'Reorder'}
-          </button>
-        )}
-      </div>
-      {mine.length > 0 && !sorting && <p className="sub">Tap one to start it. The pencil changes it.</p>}
-    </Sheet>
-  );
-}
-
-/** The kinds in the order the Timer tab shows them. */
-const KINDS: readonly TimerMode[] = ['intervals', 'emom', 'amrap', 'countdown', 'stopwatch'];
-
-const KIND_HINT: Record<TimerMode, string> = {
-  intervals: 'Work and rest, in rounds',
-  emom: 'Every minute on the minute',
-  amrap: 'As many rounds as possible',
-  countdown: 'Down from a set time',
-  stopwatch: 'Count up, with laps',
-};
+/** The kinds a new timer can be, as tiles under "New". The stopwatch has its own panel at the top. */
+const NEW_KINDS: readonly TimerMode[] = ['intervals', 'emom', 'amrap', 'countdown'];
 
 /* ── The Timer tab ────────────────────────────────────────── */
 
@@ -507,19 +416,32 @@ export default function TimerScreen() {
   const presets = useLiveQuery(() => db.timers.orderBy('order').toArray(), []);
   const [building, setBuilding] = useState<TimerPreset | { new: TimerMode }>();
   const [options, setOptions] = useState(false);
-  const [kind, setKind] = useState<TimerMode>();
+  const [sorting, setSorting] = useState(false);
+  const saved = presets ?? [];
 
   // The exercise screen's timer button starts a timer through the same `startPreset`.
   const run = (spec: TimerSpec, name: string) => startPreset(t, { name, spec }, prefs.prep);
-  // Stopwatches have nothing to set, so their tile simply starts one.
-  const openKind = (mode: TimerMode) => (mode === 'stopwatch' ? run({ mode: 'stopwatch' }, 'Stopwatch') : setKind(mode));
+
+  // Swap a saved timer with its neighbour in the list.
+  const move = async (index: number, by: 1 | -1) => {
+    const a = saved[index];
+    const b = saved[index + by];
+    if (!a || !b) return;
+    // Two timers can share an order number (from before reordering existed); spread them out first.
+    const ao = a.order === b.order ? index : a.order;
+    const bo = a.order === b.order ? index + by : b.order;
+    await db.timers.bulkPut([
+      { ...a, order: bo },
+      { ...b, order: ao },
+    ]);
+  };
 
   return (
     <Page
       title="Timer"
       large
       actions={
-        <button className="icon-btn boxed" aria-label="Timer options" onClick={() => setOptions(true)}>
+        <button className="icon-btn" aria-label="Timer options" onClick={() => setOptions(true)}>
           {Icon.settings}
         </button>
       }
@@ -528,43 +450,72 @@ export default function TimerScreen() {
         <Running />
       ) : (
         <>
-          <div className="timer-kinds">
-            {KINDS.map((mode) => {
-              const n = presets?.filter((p) => p.spec.mode === mode).length ?? 0;
-              return (
-                <button key={mode} className={`timer-kind ${mode}`} onClick={() => openKind(mode)}>
-                  <span className="tk-ico">{TimerIcon[mode]}</span>
-                  <span className="tk-text">
-                    <b>{MODE_LABEL[mode]}</b>
-                    <small>{mode === 'stopwatch' ? 'Tap to start' : n ? `${n} saved` : KIND_HINT[mode]}</small>
-                  </span>
-                </button>
-              );
-            })}
+          {/* A stopwatch, ready: one tap starts it. */}
+          <button type="button" className="sw-panel" aria-label="Start stopwatch" onClick={() => run({ mode: 'stopwatch' }, 'Stopwatch')}>
+            <span className="sw-text">
+              <span className="sw-label">Stopwatch</span>
+              <span className="sw-clock">
+                0:00<span>.0</span>
+              </span>
+            </span>
+            <span className="sw-go">{Icon.play}</span>
+          </button>
+
+          {saved.length > 0 && (
+            <>
+              <SectionTitle
+                action={
+                  saved.length > 1 && (
+                    <button type="button" onClick={() => setSorting((v) => !v)}>
+                      {sorting ? 'Done' : 'Reorder'}
+                    </button>
+                  )
+                }
+              >
+                Saved
+              </SectionTitle>
+              <div className="card flush saved-timers">
+                {saved.map((p, i) => (
+                  <div key={p.id} className="st-row">
+                    <button type="button" className="st-open" aria-label={`Edit ${p.name}`} disabled={sorting} onClick={() => setBuilding(p)}>
+                      <span className="st-ico">{TimerIcon[p.spec.mode]}</span>
+                      <span className="st-text">
+                        <b>{p.name}</b>
+                        <small>{shortSpec(p.spec)}</small>
+                      </span>
+                    </button>
+                    {sorting ? (
+                      <>
+                        <button className="icon-btn" aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                          {Icon.chevUp}
+                        </button>
+                        <button className="icon-btn" aria-label={`Move ${p.name} down`} disabled={i === saved.length - 1} onClick={() => move(i, 1)}>
+                          {Icon.chevDown}
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="st-play" aria-label={`Start ${p.name}`} onClick={() => run(p.spec, p.name)}>
+                        {Icon.play}
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          <SectionTitle>New</SectionTitle>
+          <div className="new-timers">
+            {NEW_KINDS.map((mode) => (
+              <button key={mode} type="button" className="nt-tile" onClick={() => setBuilding({ new: mode })}>
+                {TimerIcon[mode]}
+                <span>{MODE_LABEL[mode]}</span>
+              </button>
+            ))}
           </div>
-          <p className="sub">Tap a kind of timer for the ones you have saved, or to make a new one.</p>
         </>
       )}
 
-      {kind && presets && (
-        <KindSheet
-          mode={kind}
-          presets={presets}
-          onClose={() => setKind(undefined)}
-          onRun={(p) => {
-            setKind(undefined);
-            run(p.spec, p.name);
-          }}
-          onEdit={(p) => {
-            setKind(undefined);
-            setBuilding(p);
-          }}
-          onNew={() => {
-            setKind(undefined);
-            setBuilding({ new: kind });
-          }}
-        />
-      )}
       {building && (
         <Builder
           preset={'new' in building ? undefined : building}

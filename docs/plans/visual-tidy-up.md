@@ -225,17 +225,46 @@ Done: Edit routine matches the canvas board; no sentence explains a control.
 
 ### 6. Timer
 
-- [ ] Top: a ready stopwatch, a dark panel with `0:00.0` and a round start
+- [x] Top: a ready stopwatch, a dark panel with `0:00.0` and a round start
   button. One tap starts it, as now.
-- [ ] Then "Saved": every saved timer as a row (kind icon, name, a short
+- [x] Then "Saved": every saved timer as a row (kind icon, name, a short
   summary such as "20s on · 10s off · ×8") with its own play button, so a
   saved timer is one tap, not two. Tapping the row edits it.
-- [ ] Then "New": four equal tiles (Intervals, EMOM, AMRAP, Countdown) that
+- [x] Then "New": four equal tiles (Intervals, EMOM, AMRAP, Countdown) that
   open the new-timer form for that kind. The kind sheet goes.
-- [ ] Sentences go: "Tap a kind of timer…", "Tap one to start it…", and the
+- [x] Sentences go: "Tap a kind of timer…", "Tap one to start it…", and the
   stopwatch and AMRAP explanations on the running screen.
 
 Done: Timer matches the canvas board.
+
+**Built 29 November 2026.** Notes for later steps:
+
+- The summary on each row comes from a new pure `shortSpec(spec)` in
+  `src/lib/timer.ts`, tested in the new `src/lib/timer.test.ts`: "20s on ·
+  10s off · ×8", "EMOM · 12 min" (every 60s) or "EMOM · every 1:30 · ×8",
+  "AMRAP · 10 min", "Countdown · 1:30". `describeSpec` is unchanged and still
+  used in the new-timer form and on the exercise screens.
+- The whole stopwatch panel is one button ("Start stopwatch"). It stays
+  dark in both modes through three new tokens: `--panel`, `--on-panel`,
+  `--panel-muted` (dark mode: a raised grey, `#24282f`, with light text).
+- Reordering saved timers, which lived in the kind sheet, is now a
+  "Reorder" link beside "Saved" (two or more timers), with arrows on the
+  rows and "Done". It reorders the whole list, not one kind at a time.
+  Duplicate and Delete stay in the edit form, as before.
+- The two explanations were in the new-timer form, not the running screen:
+  the stopwatch one ("Counts up from zero…") and the AMRAP one ("As many
+  rounds as possible…"). Both are gone. The options sheet's sentences and
+  "N left in total" on the running screen stay for step 7.
+- The "New" tile icons are ink (the accent), not the canvas's cobalt, as
+  cobalt belongs to spaces. Labels shrink a little below 360px so
+  "Countdown" fits.
+- Old classes `timer-kinds`, `timer-kind`, `tk-ico`, `tk-text` are gone; new
+  ones are `sw-panel`, `sw-text`, `sw-label`, `sw-clock`, `sw-go`,
+  `saved-timers`, `st-row`, `st-open`, `st-ico`, `st-text`, `st-play`,
+  `new-timers`, `nt-tile`.
+- Measured in the preview: every text at least 5.37 : 1 in light, 6.5 : 1
+  in dark. Play on a row, the stopwatch panel, Reorder and edit were tried
+  there.
 
 ### 7. Sweep the rest for words
 

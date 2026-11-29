@@ -155,6 +155,38 @@ export function describeSpec(spec: TimerSpec): string {
   }
 }
 
+/** A length in a few characters: "20s", "10 min", or "1:30" when it is neither. */
+function span(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s}s`;
+  if (s % 60 === 0) return `${s / 60} min`;
+  return clock(s);
+}
+
+/**
+ * A saved timer in one short line, for its row on the Timer tab:
+ * "20s on · 10s off · ×8", "EMOM · 12 min", "AMRAP · 10 min", "Countdown · 1:00".
+ */
+export function shortSpec(spec: TimerSpec): string {
+  switch (spec.mode) {
+    case 'countdown':
+      return `Countdown · ${clock(spec.seconds)}`;
+    case 'stopwatch':
+      return 'Stopwatch';
+    case 'amrap':
+      return `AMRAP · ${span(spec.seconds)}`;
+    case 'emom':
+      // Once a minute: the whole length says it. Any other gap: the gap and the rounds.
+      return spec.every === 60 ? `EMOM · ${spec.rounds} min` : `EMOM · every ${span(spec.every)} · ×${spec.rounds}`;
+    case 'intervals': {
+      const sets = Math.max(1, spec.sets ?? 1);
+      return [`${span(spec.work)} on`, spec.rest ? `${span(spec.rest)} off` : '', `×${spec.rounds}`, sets > 1 ? `${sets} sets` : '']
+        .filter(Boolean)
+        .join(' · ');
+    }
+  }
+}
+
 /** How long a recipe lasts, or undefined for a stopwatch. */
 export function specSeconds(spec: TimerSpec): number | undefined {
   return spec.mode === 'stopwatch' ? undefined : totalSeconds(buildPhases(spec));
