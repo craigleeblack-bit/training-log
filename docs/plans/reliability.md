@@ -97,6 +97,8 @@ its own commit, with `npm test` passing.
   same counts in Settings.
 
 ### 3. Untimed GPX: map and distance only
+- [x] Done 29 November 2026. An untimed route takes the session's start as its own start and end,
+  so it still shows on the session.
 - `fromGpx` returns `{ segments, timed }`. `timed` is true only when every point has a time
   and the times never go backwards. When it is false, the points keep a plain counter, so
   they stay in order.

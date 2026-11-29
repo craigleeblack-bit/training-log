@@ -1,5 +1,5 @@
 import type { Activity, Track, TrackPoint } from '../db/schema';
-import { haversine } from './track';
+import { haversine, isUntimed } from './track';
 import { addDays, weekStart } from './dates';
 
 /** The distances a fastest time is kept for. */
@@ -50,13 +50,14 @@ export interface Effort {
 /**
  * The fastest 1 km, 5 km and 10 km among recorded runs. A run with no points (typed in, or an
  * imported total) only counts towards the 5 km, and only when it was within 5% of that distance.
+ * A route without trustworthy times (see `isUntimed`) never counts.
  */
 export function personalBests(tracks: Track[]): Effort[] {
   const out: Effort[] = [];
   for (const e of EFFORTS) {
     let top: Effort | undefined;
     for (const t of tracks) {
-      if (t.activity !== 'run') continue;
+      if (t.activity !== 'run' || isUntimed(t)) continue;
       const hasPoints = t.segments.some((s) => s.length > 1);
       let seconds: number | undefined;
       if (hasPoints) seconds = bestEffort(t.segments, e.metres);
@@ -70,9 +71,9 @@ export function personalBests(tracks: Track[]): Effort[] {
   return out;
 }
 
-/** Seconds per kilometre over a whole route, or undefined for one too short to say. */
-export const trackPace = (t: Pick<Track, 'metres' | 'seconds'>): number | undefined =>
-  t.metres >= 200 && t.seconds > 0 ? (t.seconds / t.metres) * 1000 : undefined;
+/** Seconds per kilometre over a whole route, or undefined for one too short to say or without times. */
+export const trackPace = (t: Pick<Track, 'metres' | 'seconds'> & Partial<Pick<Track, 'untimed' | 'segments'>>): number | undefined =>
+  t.metres >= 200 && t.seconds > 0 && !isUntimed(t) ? (t.seconds / t.metres) * 1000 : undefined;
 
 /** Distance on foot per week, Monday to Sunday, oldest first, with empty weeks filled in. */
 export function weeklyDistance(tracks: Track[], since?: string): { week: string; metres: number }[] {

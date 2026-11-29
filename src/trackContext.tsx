@@ -74,7 +74,7 @@ async function fillMinutes(workoutId: string, seconds: number): Promise<void> {
 
 /** Attach a GPX file from a watch or another app to a session. */
 export async function importGpx(text: string, workout: Workout, activity: Activity = 'run'): Promise<Track> {
-  const segments = fromGpx(text);
+  const { segments, timed } = fromGpx(text);
   const first = segments[0][0][0];
   const lastSeg = segments[segments.length - 1];
   const track: Track = {
@@ -82,15 +82,17 @@ export async function importGpx(text: string, workout: Workout, activity: Activi
     workoutId: workout.id,
     date: workout.date,
     activity,
-    startedAt: first,
-    endedAt: lastSeg[lastSeg.length - 1][0],
+    // A file without times keeps the map and the distance only; its times are the session's.
+    startedAt: timed ? first : workout.startedAt,
+    endedAt: timed ? lastSeg[lastSeg.length - 1][0] : workout.startedAt,
     segments,
     metres: Math.round(trackMetres(segments)),
-    seconds: Math.round(movingSeconds(segments, activity)),
+    seconds: timed ? Math.round(movingSeconds(segments, activity)) : 0,
     source: 'gpx',
+    ...(timed ? {} : { untimed: true }),
   };
   await db.tracks.put(track);
-  await fillMinutes(workout.id, track.seconds);
+  if (timed) await fillMinutes(workout.id, track.seconds);
   return track;
 }
 

@@ -240,6 +240,11 @@ export interface Track {
   /** Time spent moving, in seconds. */
   seconds: number;
   source: 'gps' | 'gpx';
+  /**
+   * Imported from a file without trustworthy times: the points carry a plain counter, and the
+   * route has no time, pace, splits or bests. Optional and not indexed, so no new version.
+   */
+  untimed?: boolean;
   /** Average and highest heart rate, in beats a minute: typed in for now, from a device one day. */
   avgHr?: number;
   maxHr?: number;

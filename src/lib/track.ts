@@ -1,4 +1,4 @@
-import type { Activity, TrackPoint } from '../db/schema';
+import type { Activity, Track, TrackPoint } from '../db/schema';
 
 export const ACTIVITY_LABEL: Record<Activity, string> = { run: 'Run', walk: 'Walk', ride: 'Ride', other: 'Other' };
 
@@ -158,13 +158,13 @@ export function bounds(segments: TrackPoint[][]): [[number, number], [number, nu
 
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** A route as a GPX file, the format every running and mapping app reads. */
-export function toGpx(segments: TrackPoint[][], name: string): string {
+/** A route as a GPX file, the format every running and mapping app reads. An untimed route has no times. */
+export function toGpx(segments: TrackPoint[][], name: string, untimed = false): string {
   const seg = (points: TrackPoint[]) =>
     `    <trkseg>\n${points
       .map(
         ([t, lat, lon, alt]) =>
-          `      <trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}">${alt != null ? `<ele>${alt}</ele>` : ''}<time>${new Date(t).toISOString()}</time></trkpt>`,
+          `      <trkpt lat="${lat.toFixed(6)}" lon="${lon.toFixed(6)}">${alt != null ? `<ele>${alt}</ele>` : ''}${untimed ? '' : `<time>${new Date(t).toISOString()}</time>`}</trkpt>`,
       )
       .join('\n')}\n    </trkseg>`;
   return [
@@ -183,14 +183,17 @@ const attr = (tag: string, name: string): number => Number(tag.match(new RegExp(
 
 /**
  * Read the track out of a GPX file from a watch or another app. Plain text matching, so it needs
- * no XML parser. Points without a time are given one second each, which keeps the distance right.
+ * no XML parser.
+ *
+ * `timed` is true only when every point has a time and the times never go backwards. When it is
+ * false, the times cannot be trusted: each point gets a plain counter instead (0, 1, 2…), which
+ * keeps the points in order for the map and the distance, and nothing is worked out from time.
  */
-export function fromGpx(xml: string): TrackPoint[][] {
-  const out: TrackPoint[][] = [];
+export function fromGpx(xml: string): { segments: TrackPoint[][]; timed: boolean } {
+  const read: { when: number; lat: number; lon: number; ele: number }[][] = [];
   const blocks = xml.match(/<trkseg\b[\s\S]*?<\/trkseg>/g) ?? (xml.includes('<trkpt') ? [xml] : []);
-  let clock = 0;
   for (const block of blocks) {
-    const seg: TrackPoint[] = [];
+    const seg: (typeof read)[number] = [];
     for (const m of block.matchAll(/<trkpt\b([^>]*?)(?:\/>|>([\s\S]*?)<\/trkpt>)/g)) {
       const lat = attr(m[1], 'lat');
       const lon = attr(m[1], 'lon');
@@ -198,11 +201,34 @@ export function fromGpx(xml: string): TrackPoint[][] {
       const body = m[2] ?? '';
       const when = Date.parse(body.match(/<time>\s*([^<]+?)\s*<\/time>/)?.[1] ?? '');
       const ele = Number(body.match(/<ele>\s*([^<]+?)\s*<\/ele>/)?.[1]);
-      clock = Number.isFinite(when) ? when : clock + 1000;
-      seg.push(Number.isFinite(ele) ? [clock, lat, lon, ele] : [clock, lat, lon]);
+      seg.push({ when, lat, lon, ele });
     }
-    if (seg.length) out.push(seg);
+    if (seg.length) read.push(seg);
   }
-  if (!out.length) throw new Error('That file has no GPS track in it.');
-  return out;
+  if (!read.length) throw new Error('That file has no GPS track in it.');
+
+  const all = read.flat();
+  const timed = all.every((p, i) => Number.isFinite(p.when) && (i === 0 || p.when >= all[i - 1].when));
+  let counter = 0;
+  const segments = read.map((seg) =>
+    seg.map(({ when, lat, lon, ele }): TrackPoint => {
+      const t = timed ? when : counter++;
+      return Number.isFinite(ele) ? [t, lat, lon, ele] : [t, lat, lon];
+    }),
+  );
+  return { segments, timed };
+}
+
+/** 1 January 2000. No real recording is older; the first importer started its made-up clock at 0. */
+const EARLIEST_REAL_TIME = Date.UTC(2000, 0, 1);
+
+/**
+ * Whether a route's times cannot be trusted: imported from a file without them, or imported before
+ * this was noticed (its made-up clock started near zero). Such a route has a map and a distance,
+ * but no time, pace, splits or bests.
+ */
+export function isUntimed(track: Partial<Pick<Track, 'untimed' | 'segments'>>): boolean {
+  if (track.untimed) return true;
+  const first = track.segments?.find((s) => s.length)?.[0];
+  return !!first && first[0] < EARLIEST_REAL_TIME;
 }

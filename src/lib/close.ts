@@ -1,6 +1,7 @@
 import type { AppDB, SetEntry, Workout } from '../db/schema';
 import { hasValue } from '../db/queries';
 import { parseIso } from './dates';
+import { isUntimed } from './track';
 
 /**
  * Whether a session holds anything worth keeping: a set with a value, a ticked exercise, a route,
@@ -55,8 +56,9 @@ export async function closeStaleWorkouts(
       }
       const changes: Partial<Workout> = { status: 'done', autoClosed: true };
       if (w.minutes == null) {
-        // A route knows how long it took, the same rule as when a route is saved.
-        const seconds = tracks.reduce((sum, t) => sum + (t.seconds || 0), 0);
+        // A route knows how long it took, the same rule as when a route is saved; one without
+        // times in it says nothing.
+        const seconds = tracks.filter((t) => !isUntimed(t)).reduce((sum, t) => sum + (t.seconds || 0), 0);
         const last = Math.max(0, ...sets.map((s) => s.at ?? 0));
         const minutes = Math.round((last - w.startedAt) / 60000);
         if (seconds >= 30) changes.minutes = Math.max(1, Math.round(seconds / 60));

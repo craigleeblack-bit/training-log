@@ -9,6 +9,9 @@ function line(n: number, every: number, speed: number, from = 0, t0 = 0): TrackP
   return Array.from({ length: n }, (_, k) => [t0 + ((k * every) / speed) * 1000, 51 + (from + k * every) * perMetre, 0] as TrackPoint);
 }
 
+/** A believable start time (November 2023). A route timed from near zero counts as untimed. */
+const REAL = 1_700_000_000_000;
+
 const track = (over: Partial<Track>): Track => ({
   id: 't',
   workoutId: 'w',
@@ -49,7 +52,7 @@ describe('fastest stretches of a run', () => {
   });
 
   it('keeps the fastest 1, 5 and 10 km across runs, and a typed-in 5 km only near 5 km', () => {
-    const fast = track({ id: 'a', workoutId: 'wa', segments: [line(61, 100, 4)], metres: 6000, seconds: 1500 });
+    const fast = track({ id: 'a', workoutId: 'wa', segments: [line(61, 100, 4, 0, REAL)], metres: 6000, seconds: 1500 });
     const typed = track({ id: 'b', workoutId: 'wb', date: '2026-11-22', metres: 5100, seconds: 1200 });
     const tooFar = track({ id: 'c', workoutId: 'wc', metres: 5600, seconds: 1000 });
     const walk = track({ id: 'd', activity: 'walk', segments: [line(61, 100, 10)] });
@@ -58,6 +61,16 @@ describe('fastest stretches of a run', () => {
       ['1 km', 250, 'wa'],
       ['5 km', 1200, 'wb'],
     ]);
+  });
+
+  it('gives a route without times no best and no pace, but keeps its distance', () => {
+    const untimed = track({ id: 'u', untimed: true, segments: [line(61, 100, 4, 0, REAL)], metres: 6000, seconds: 0 });
+    // Imported before the fix: a made-up clock from zero, and a made-up time.
+    const old = track({ id: 'o', source: 'gpx', segments: [line(61, 100, 4)], metres: 6000, seconds: 1500 });
+    expect(personalBests([untimed, old])).toEqual([]);
+    expect(trackPace(untimed)).toBeUndefined();
+    expect(trackPace(old)).toBeUndefined();
+    expect(weeklyDistance([untimed])[0].metres).toBe(6000);
   });
 
   it('gives a pace per kilometre and distance per week', () => {

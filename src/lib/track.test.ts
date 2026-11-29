@@ -8,6 +8,7 @@ import {
   formatPace,
   fromGpx,
   haversine,
+  isUntimed,
   movingSeconds,
   recentPace,
   splits,
@@ -90,25 +91,65 @@ describe('GPX', () => {
     segments[0][1] = [t, lat, lon, 42.5];
     const xml = toGpx(segments, 'Morning <run>');
     expect(xml).toContain('<name>Morning &lt;run&gt;</name>');
-    const back = fromGpx(xml);
+    const { segments: back, timed } = fromGpx(xml);
+    expect(timed).toBe(true);
     expect(back).toHaveLength(2);
     expect(back[0][1][3]).toBe(42.5);
     expect(back[0][0][0]).toBe(segments[0][0][0]);
     expect(trackMetres(back)).toBeCloseTo(trackMetres(segments), 1);
   });
 
-  it('reads a file from another app, in either attribute order and without times', () => {
+  it('reads a file from another app, in either attribute order, with a time missing', () => {
     const xml = `<gpx><trk><trkseg>
       <trkpt lon="-0.1200" lat="51.5000"><ele>10</ele><time>2026-11-24T07:00:00Z</time></trkpt>
       <trkpt lat='51.5010' lon='-0.1200'/>
     </trkseg></trk></gpx>`;
-    const [seg] = fromGpx(xml);
+    const { segments, timed } = fromGpx(xml);
+    const [seg] = segments;
     expect(seg).toHaveLength(2);
-    expect(seg[1][0] - seg[0][0]).toBe(1000);
+    // One point without a time means none of the times can be trusted: a plain counter instead.
+    expect(timed).toBe(false);
+    expect(seg.map((p) => p[0])).toEqual([0, 1]);
     expect(bounds([seg])).toEqual([
       [51.5, -0.12],
       [51.501, -0.12],
     ]);
     expect(() => fromGpx('<gpx></gpx>')).toThrow();
+  });
+});
+
+describe('a GPX file without times', () => {
+  const untimedXml = toGpx([line(11, 100, 30)], 'Walk', true);
+
+  it('gives the right distance, timed: false, and no splits', () => {
+    expect(untimedXml).not.toContain('<time>');
+    const { segments, timed } = fromGpx(untimedXml);
+    expect(timed).toBe(false);
+    expect(trackMetres(segments)).toBeCloseTo(1000, -1);
+    expect(isUntimed({ untimed: true, segments })).toBe(true);
+    // Counted points never look like a believable time.
+    expect(isUntimed({ segments })).toBe(true);
+  });
+
+  it('treats times that go backwards as untimed', () => {
+    const xml = `<gpx><trk><trkseg>
+      <trkpt lat="51.5000" lon="-0.12"><time>2026-11-24T07:00:10Z</time></trkpt>
+      <trkpt lat="51.5010" lon="-0.12"><time>2026-11-24T07:00:00Z</time></trkpt>
+    </trkseg></trk></gpx>`;
+    expect(fromGpx(xml).timed).toBe(false);
+  });
+
+  it('counts an old import, whose made-up clock started near zero, as untimed', () => {
+    expect(isUntimed({ segments: [line(3, 10, 1, 0)] })).toBe(true);
+    expect(isUntimed({ segments: [line(3, 10, 1)] })).toBe(false);
+    // A route typed in, with no points, is not untimed.
+    expect(isUntimed({ segments: [] })).toBe(false);
+  });
+
+  it('leaves a timed file unchanged', () => {
+    const seg = line(5, 100, 30);
+    const { segments, timed } = fromGpx(toGpx([seg], 'Run'));
+    expect(timed).toBe(true);
+    expect(segments[0].map((p) => p[0])).toEqual(seg.map((p) => p[0]));
   });
 });
