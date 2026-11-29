@@ -3,13 +3,12 @@
 Last updated 29 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built on `further-development` 29 November 2026, not published: fewer words
+## Published 29 November 2026 (commit `e21c0a2`): fewer words
 
 Step 7, the last step of the visual tidy-up. The owner chose all 79 cuts and
 shortenings in `docs/plans/word-sweep.md`; they are made across 21 screens.
 Warnings, anything about where data goes, errors and useful empty states
-stay. Checked in the preview; not yet on the phone. Merge to `main` to
-publish.
+stay. Checked in the preview; not yet on the phone.
 
 ## Published 29 November 2026 (commit `2169fc5`): Timer
 
@@ -176,8 +175,8 @@ Nothing half-built. 196 tests pass and the build is clean.
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
   clearer Timer, far fewer sentences. All seven steps are built
-  (7 not yet published). The tidy-up is finished once 7 is published
-  and tried on the phone. Decided: ink
+  and published. What is left is trying Plan, Edit routine, Timer and the
+  shorter wording on the phone. Decided: ink
   app icon and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on
