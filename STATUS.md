@@ -3,7 +3,7 @@
 Last updated 29 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built on `further-development` 29 November 2026, not published: Plan
+## Published 29 November 2026 (commit `3155df0`): Plan
 
 Step 4 of the visual tidy-up. On the phone, Plan's week is jigsaw pieces: a
 grey day label, a tinted piece per routine (tap to move it, as before), a
@@ -13,7 +13,7 @@ routine with its days, a dashed "+" that makes a routine already in that
 space, and a "⋯" into the space's own page. Programmes fold the same way;
 "New space" is the last row. The move sheet lost its sentence. The wide
 workspace keeps its layout. Checked in the preview, light and dark; not yet
-on the phone. Merge to `main` to publish.
+on the phone.
 
 ## Published 29 November 2026 (commit `28a1e85`): Week as rows
 
@@ -148,8 +148,8 @@ Nothing half-built. 191 tests pass and the build is clean.
 
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
-  clearer Timer, far fewer sentences. Steps 1 to 4 are built (4 not yet
-  published); start a Build session at step 5 (Edit routine). Decided: ink
+  clearer Timer, far fewer sentences. Steps 1 to 4 are built and
+  published; start a Build session at step 5 (Edit routine). Decided: ink
   app icon and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on
