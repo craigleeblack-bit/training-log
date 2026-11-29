@@ -4602,6 +4602,18 @@ button.block:active {
   color: var(--muted);
 }
 
+/* On a fresh install the panel is a button that opens the "+" sheet. */
+button.today-rest {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.today-rest.first p {
+  color: var(--ink);
+}
+
 .today-rest .ico {
   width: 40px;
   height: 40px;

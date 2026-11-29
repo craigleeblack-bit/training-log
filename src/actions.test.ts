@@ -121,3 +121,24 @@ describe('deleting takes the routes too', () => {
     expect((await db.tracks.toArray()).map((t) => t.id)).toEqual(['tb']);
   });
 });
+
+describe('the first log on a fresh install', () => {
+  it('a start with no spaces makes one "Home" space and one session', async () => {
+    const id = await startWorkout({ title: 'Quick session' });
+    const spaces = await db.spaces.toArray();
+    expect(spaces).toHaveLength(1);
+    expect(spaces[0]).toMatchObject({ name: 'Home', icon: 'home', order: 0 });
+    expect((await db.workouts.get(id))?.spaceId).toBe(spaces[0].id);
+
+    // A second start uses that space rather than making another.
+    const second = await startWorkout({ title: 'Walk' });
+    expect(await db.spaces.count()).toBe(1);
+    expect((await db.workouts.get(second))?.spaceId).toBe(spaces[0].id);
+  });
+
+  it('two first starts at once still make only one space', async () => {
+    await Promise.all([startWorkout({ title: 'A' }), startWorkout({ title: 'B' })]);
+    expect(await db.spaces.count()).toBe(1);
+    expect(await db.workouts.count()).toBe(2);
+  });
+});

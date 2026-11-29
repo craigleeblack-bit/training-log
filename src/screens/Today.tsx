@@ -29,8 +29,6 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   const sorted = [...routines].sort(
     (a, b) => (spaceOrder.get(a.spaceId) ?? 99) - (spaceOrder.get(b.spaceId) ?? 99) || a.order - b.order || a.name.localeCompare(b.name),
   );
-  // A quick session needs a space to belong to; the first one will do.
-  const home = spaces[0];
 
   // One session per tap, however fast the taps: later ones are ignored while the first saves.
   const { busy, run } = useBusy();
@@ -43,16 +41,15 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   return (
     <Sheet title="Something else" onClose={onClose}>
       <p className="sub">Just for today; your plan is unchanged.</p>
-      {home && (
-        <div className="card stack">
-          <Field label="Quick session">
-            <input value={name} placeholder="Quick session" onChange={(e) => setName(e.target.value)} />
-          </Field>
-          <button className="btn primary block" disabled={busy} onClick={() => void go(() => startWorkout({ spaceId: home.id, title: name.trim() || undefined }))}>
-            Start
-          </button>
-        </div>
-      )}
+      {/* Goes in the first space, or a new "Home" on a fresh install (startWorkout). */}
+      <div className="card stack">
+        <Field label="Quick session">
+          <input value={name} placeholder="Quick session" onChange={(e) => setName(e.target.value)} />
+        </Field>
+        <button className="btn primary block" disabled={busy} onClick={() => void go(() => startWorkout({ title: name.trim() || undefined }))}>
+          Start
+        </button>
+      </div>
       {sorted.length > 0 && (
         <>
           <div className="group-label">Or a routine</div>
@@ -80,7 +77,6 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
           </div>
         </>
       )}
-      {!home && <p className="sub">Add a space in Plan first.</p>}
 
       {/* Off the schedule altogether (moved here from the Week page, so there is one "+"). */}
       <div className="group-label">More</div>
@@ -177,6 +173,8 @@ export default function Today() {
   const cells = todaysCells(routines, workouts, today);
   const extras = oneOffs(routines, workouts, today);
   const strip = weekStrip(routines, workouts, weekStart(today));
+  // A fresh install: nothing planned and nothing ever logged.
+  const firstRun = !routines.length && !workouts.length;
 
   /** One card: the icon in a tinted square, the name, and its mark on the right. */
   const card = (key: string, to: string, name: string, a: Activity, state: WeekCell['state'], color: string | undefined, label: string) => (
@@ -217,16 +215,27 @@ export default function Today() {
             return card(w.id, to, w.title, a, state, space?.color, `One-off: ${w.title}, ${activityLabel(a)}${STATE_WORD[state]}`);
           })}
 
-          {!cells.length && !extras.length && (
-            <div className="today-rest">
-              {ActivityIcon.rest}
-              <p>Rest day</p>
-            </div>
+          {/* On a fresh install the rest panel offers the first session instead. */}
+          {firstRun ? (
+            <button className="today-rest first" onClick={() => setAdding(true)}>
+              {Icon.plus}
+              <p>Log your first session</p>
+            </button>
+          ) : (
+            !cells.length &&
+            !extras.length && (
+              <div className="today-rest">
+                {ActivityIcon.rest}
+                <p>Rest day</p>
+              </div>
+            )
           )}
 
-          <button className="today-add" aria-label="Start something else" onClick={() => setAdding(true)}>
-            {Icon.plus}
-          </button>
+          {!firstRun && (
+            <button className="today-add" aria-label="Start something else" onClick={() => setAdding(true)}>
+              {Icon.plus}
+            </button>
+          )}
         </div>
       </main>
 

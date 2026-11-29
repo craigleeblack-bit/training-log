@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { db, uid, type Programme, type ProgrammeSlot, type Routine, type TimerPreset, type Workout } from './db/schema';
+import { db, SPACE_COLORS, uid, type Programme, type ProgrammeSlot, type Routine, type Space, type TimerPreset, type Workout } from './db/schema';
 import { slotKey } from './db/queries';
 import { isoDate, weekStart, weekdayIndex } from './lib/dates';
 import { activityOf, type ActivityKey } from './lib/activities';
@@ -16,8 +16,24 @@ export async function setSetting(key: string, value: unknown): Promise<void> {
   await db.settings.put({ key, value });
 }
 
+/**
+ * The space a session goes in when none was chosen: the first one, or a new "Home" when there are
+ * none yet (a fresh install). Called inside `startWorkout`'s transaction, so a space is made only
+ * when a session is actually saved, and only once.
+ */
+export async function ensureSpace(): Promise<string> {
+  return db.transaction('rw', db.spaces, async () => {
+    const first = await db.spaces.orderBy('order').first();
+    if (first) return first.id;
+    const home: Space = { id: uid(), name: 'Home', icon: 'home', color: SPACE_COLORS[0], order: 0 };
+    await db.spaces.add(home);
+    return home.id;
+  });
+}
+
 interface StartArgs {
-  spaceId: string;
+  /** The space it belongs to. Left out, it goes in the first space, made if need be (`ensureSpace`). */
+  spaceId?: string;
   routine?: Routine;
   programme?: Programme;
   slot?: ProgrammeSlot;
@@ -47,7 +63,7 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
   if (scheduleDay === undefined && routine && !programme && routine.days?.includes(weekdayIndex(day))) {
     scheduleDay = weekdayIndex(day);
   }
-  return db.transaction('rw', db.workouts, async () => {
+  return db.transaction('rw', db.workouts, db.spaces, async () => {
     const open = await db.workouts.where('status').equals('in_progress').toArray();
     const existing = open.find((w) =>
       programme && key
@@ -59,6 +75,7 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
           (scheduleDay === undefined || (w.scheduleDay === scheduleDay && weekStart(w.date) === weekStart(day))),
     );
     if (existing) return existing.id;
+    const space = spaceId ?? (await ensureSpace());
 
     const target = [slot?.targetMinutes && `${slot.targetMinutes} min`, slot?.targetRpe && `RPE ${slot.targetRpe}`]
       .filter(Boolean)
@@ -68,7 +85,7 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
       id: uid(),
       date: day,
       startedAt: Date.now(),
-      spaceId,
+      spaceId: space,
       routineId: routine?.id,
       programmeId: programme?.id,
       slotKey: key,

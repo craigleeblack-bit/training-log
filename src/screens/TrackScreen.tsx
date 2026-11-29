@@ -60,13 +60,13 @@ export default function TrackScreen() {
   const begin = run(async () => {
     let workoutId = id;
     if (id === 'new') {
-      if (!space) return;
       try {
-        localStorage.setItem(SPACE_KEY, space.id);
+        if (space) localStorage.setItem(SPACE_KEY, space.id);
       } catch {
         /* private mode */
       }
-      workoutId = await startWorkout({ spaceId: space.id, title: ACTIVITY_LABEL[activity] });
+      // With no space yet (a fresh install), startWorkout makes one.
+      workoutId = await startWorkout({ spaceId: space?.id, title: ACTIVITY_LABEL[activity] });
       nav(`/track/${workoutId}`, { replace: true });
     }
     await t.start(workoutId, activity);
@@ -205,16 +205,10 @@ export default function TrackScreen() {
         <Chips options={UNITS} value={unit} onChange={(v) => v && setUnit(v)} label={(u) => (u === 'km' ? 'Kilometres' : 'Miles')} />
       </div>
 
-      {id === 'new' && !spaces.length ? (
-        <Link className="btn primary big block" to="/">
-          Create a space first
-        </Link>
-      ) : (
-        <button className="btn primary big block" disabled={busy} onClick={begin}>
-          {Icon.route}
-          Start recording
-        </button>
-      )}
+      <button className="btn primary big block" disabled={busy} onClick={begin}>
+        {Icon.route}
+        Start recording
+      </button>
 
       <div className="card stack">
         <p>

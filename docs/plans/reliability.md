@@ -138,6 +138,8 @@ its own commit, with `npm test` passing.
   one, the later session is not suggested.
 
 ### 6. First log on a fresh install
+- [x] Done 29 November 2026. The dashed "+" is hidden while the first-session button shows, so
+  there is one "+" on an empty Today. Track's "Create a space first" link is gone too.
 - `ensureSpace()` in `src/actions.ts`: gives back the first space, or creates "Home" (home
   icon, first colour, order 0) when there is none. It runs inside `startWorkout`'s
   transaction (step 4) when `spaceId` is missing, so a space is made only when a session is
