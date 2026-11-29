@@ -140,20 +140,50 @@ Done: Week matches the canvas board; nothing on Week is lost, only moved.
 
 ### 4. Plan
 
-- [ ] The sentence under the heading goes ("What the Week screen shows…").
-- [ ] The week as jigsaw pieces: each day a grey label piece, each routine a
+- [x] The sentence under the heading goes ("What the Week screen shows…").
+- [x] The week as jigsaw pieces: each day a grey label piece, each routine a
   tinted piece with a small round tab that plugs into the piece before it.
   An empty day is one dashed "+" piece; a day with routines ends in a small
   dashed "+". Tapping a routine opens the move sheet as now.
-- [ ] Routines are folded into their spaces: one row per space (icon, name,
+- [x] Routines are folded into their spaces: one row per space (icon, name,
   how many routines). Tap to open it; one open at a time. Inside: each
   routine with its days ("Mon", "Thu"), then a dashed "+" that makes a new
   routine already in that space, so "Where does it happen?" is not asked.
-- [ ] Programmes become one folded row the same way.
-- [ ] The move sheet loses "On Monday, every week."
+- [x] Programmes become one folded row the same way.
+- [x] The move sheet loses "On Monday, every week."
 
 Done: Plan matches the canvas board on a phone. The wide workspace (960px and
 over) only gets the new colours.
+
+**Built 29 November 2026.** Notes for later steps:
+
+- The phone and the wide workspace now draw different bodies in
+  `src/screens/Plan.tsx`: the phone gets `JigsawWeek` and `FoldedLists`; the
+  workspace (`embedded`) keeps the old week list, routine list,
+  `SpacesSection` and programme list. Only the sentence went from both. The
+  sheets (move, add to a day, pick a space) are shared.
+- Classes: `jig-week`, `jig-day`, `jig-label`, `jig-run`, `jig-piece`,
+  `jig-tab`, `jig-add` (`.wide` on an empty day); `fold-list`, `fold`,
+  `fold-head`, `fold-ico` (`.plain` for grey), `fold-body`, `fold-item`,
+  `fi-name`, `fi-meta`, `fold-tail`, `fold-add`, `fold-space`. A piece's tint
+  is `--tint` (tone 13% into surface), shared by the piece and its tab.
+- A day with three or more routines wraps onto a second line (two pieces to
+  a line), the day label stretching beside both, instead of squeezing names
+  to nothing. Not on the canvas, which only shows two.
+- Which fold is open is kept in memory while the app is open, so coming
+  back from a routine finds the same space open. Nothing is stored. All
+  start closed (the canvas shows Gym open only to show the idea).
+- The canvas has no Spaces section, so its jobs moved: an open space ends
+  with its dashed "+" and a small "⋯" square that opens the space's own
+  page (kit, colour, sessions, delete); "New space" is a last grey row in the
+  card. Routines whose space has gone show under a grey "No space" fold. The
+  "last trained" line on the old space cards is gone from the phone Plan.
+- Programmes fold shows each programme with "Active" (green) or "2 of 12";
+  its "+" still asks which space when there is more than one. "Where does it
+  happen?" stays in that sheet and in "New routine on Mondays" (step 7 can
+  judge it).
+- Measured in the preview: every text on Plan at least 5.37 : 1 in light,
+  6.5 : 1 in dark. Not tried with a real finger.
 
 ### 5. Edit routine
 

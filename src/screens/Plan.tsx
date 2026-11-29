@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Routine, type Space } from '../db/schema';
+import { db, type Programme, type Routine, type Space, type Workout } from '../db/schema';
 import { programmeProgress } from '../db/queries';
 import { repeatLabel } from '../lib/dates';
 import { activityOf, spaceIconOf } from '../lib/activities';
@@ -9,7 +9,7 @@ import { movedDay, routinesByDay, withDay, withoutDay } from '../lib/planning';
 import { newProgramme, newRoutine } from '../actions';
 import { ActivityIcon, SpaceIcon } from '../icons';
 import { Icon, Page, SectionTitle, Sheet, useFeedback } from '../ui';
-import { SpacesSection } from './Spaces';
+import { SpaceForm, SpacesSection } from './Spaces';
 import { displayColour } from '../lib/colours';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -50,7 +50,6 @@ function OnDaySheet({ routine, day, onClose }: { routine: Routine; day: number; 
   };
   return (
     <Sheet title={routine.name} onClose={onClose}>
-      <p className="sub">On {repeatLabel(routine.days)}, every week.</p>
       <div className="field">
         <span>Move {DAYS[day]}'s to</span>
         <div className="chips days">
@@ -125,6 +124,187 @@ function AddToDaySheet({
 
 type Making = { kind: 'routine'; day?: number } | { kind: 'programme' };
 
+/** The space (or "programmes") folded open on the phone Plan. Kept outside the screen so it
+ *  stays open after visiting a routine and coming back; it is forgotten when the app closes. */
+let lastOpen: string | undefined;
+
+/** The week as jigsaw pieces: a grey day label, then a tinted piece per routine, each with a
+ *  round tab that plugs into the piece before it, then a dashed "+". An empty day is one wide "+". */
+function JigsawWeek({
+  byDay,
+  spaceById,
+  icon,
+  onPiece,
+  onAdd,
+}: {
+  byDay: Routine[][];
+  spaceById: Map<string, Space>;
+  icon: (r: Routine) => ReactNode;
+  onPiece: (routineId: string, day: number) => void;
+  onAdd: (day: number) => void;
+}) {
+  return (
+    <div className="jig-week" role="list" aria-label="Weekly schedule">
+      {byDay.map((list, day) => (
+        <div key={day} className="jig-day" role="listitem">
+          <span className="jig-label" aria-label={DAYS[day]}>
+            {SHORT[day]}
+          </span>
+          {/* A busy day wraps onto a second line; the day label stretches beside both. */}
+          <div className="jig-run">
+            {list.map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                className="jig-piece"
+                style={{ ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
+                aria-label={`${r.name} on ${DAYS[day]}, move`}
+                title={r.name}
+                onClick={() => onPiece(r.id, day)}
+              >
+                <span className="jig-tab" aria-hidden="true" />
+                {icon(r)}
+                <span className="jig-name">{r.name}</span>
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`jig-add${list.length ? '' : ' wide'}`}
+              aria-label={`Add a routine to ${DAYS[day]}`}
+              onClick={() => onAdd(day)}
+            >
+              {Icon.plus}
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One folded row: an icon in a tinted square, the name and a count. Tap to open or close it. */
+function Fold({
+  id,
+  open,
+  onToggle,
+  name,
+  count,
+  iconEl,
+  colour,
+  children,
+}: {
+  id: string;
+  open: boolean;
+  onToggle: (id: string) => void;
+  name: string;
+  count: number;
+  iconEl: ReactNode;
+  colour?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`fold${open ? ' open' : ''}`} style={colour ? { ['--space' as string]: colour } : undefined}>
+      <button type="button" className="fold-head" aria-expanded={open} onClick={() => onToggle(id)}>
+        <span className={`fold-ico${colour ? '' : ' plain'}`}>{iconEl}</span>
+        <span className="fold-name">{name}</span>
+        <span className="fold-count">{count}</span>
+        <span className="fold-chev">{Icon.chevRight}</span>
+      </button>
+      {open && <div className="fold-body">{children}</div>}
+    </div>
+  );
+}
+
+/** Routines folded into their spaces, then programmes folded the same way. One open at a time. */
+function FoldedLists({
+  spaces,
+  routines,
+  programmes,
+  workouts,
+  onNewRoutine,
+  onNewProgramme,
+}: {
+  spaces: Space[];
+  routines: Routine[];
+  programmes: Programme[];
+  workouts: Workout[];
+  onNewRoutine: (spaceId: string) => void;
+  onNewProgramme: () => void;
+}) {
+  const [open, setOpen] = useState<string | undefined>(lastOpen);
+  const [newSpace, setNewSpace] = useState(false);
+  const toggle = (id: string) => {
+    lastOpen = open === id ? undefined : id;
+    setOpen(lastOpen);
+  };
+  const known = new Set(spaces.map((s) => s.id));
+  // Routines whose space has gone: shown together so none is lost from view.
+  const orphans = routines.filter((r) => !known.has(r.spaceId));
+
+  const routineRow = (r: Routine) => (
+    <Link key={r.id} to={`/routine/${r.id}`} className="fold-item">
+      <span className="fi-name">{r.name}</span>
+      <span className="fi-meta">{repeatLabel(r.days)}</span>
+    </Link>
+  );
+
+  return (
+    <div className="fold-list">
+      {spaces.map((s) => {
+        const list = routines.filter((r) => r.spaceId === s.id);
+        return (
+          <Fold
+            key={s.id}
+            id={s.id}
+            open={open === s.id}
+            onToggle={toggle}
+            name={s.name}
+            count={list.length}
+            iconEl={SpaceIcon[spaceIconOf(s)]}
+            colour={displayColour(s.color)}
+          >
+            {list.map(routineRow)}
+            <div className="fold-tail">
+              <button type="button" className="fold-add" aria-label={`New routine in ${s.name}`} onClick={() => onNewRoutine(s.id)}>
+                {Icon.plus}
+              </button>
+              <Link to={`/space/${s.id}`} className="fold-space" aria-label={`Open ${s.name}: its kit, colour and sessions`}>
+                {Icon.more}
+              </Link>
+            </div>
+          </Fold>
+        );
+      })}
+      {orphans.length > 0 && (
+        <Fold id="other" open={open === 'other'} onToggle={toggle} name="No space" count={orphans.length} iconEl={Icon.dash}>
+          {orphans.map(routineRow)}
+        </Fold>
+      )}
+      <Fold id="programmes" open={open === 'programmes'} onToggle={toggle} name="Programmes" count={programmes.length} iconEl={Icon.chart}>
+        {programmes.map((p) => {
+          const prog = programmeProgress(p, workouts);
+          return (
+            <Link key={p.id} to={`/programme/${p.id}`} className="fold-item">
+              <span className="fi-name">{p.name}</span>
+              <span className={`fi-meta${p.active ? ' ok' : ''}`}>{p.active ? 'Active' : `${prog.done} of ${prog.total}`}</span>
+            </Link>
+          );
+        })}
+        <div className="fold-tail">
+          <button type="button" className="fold-add" aria-label="New programme" onClick={onNewProgramme}>
+            {Icon.plus}
+          </button>
+        </div>
+      </Fold>
+      <button type="button" className="fold-head fold-new" onClick={() => setNewSpace(true)}>
+        <span className="fold-ico plain">{Icon.plus}</span>
+        <span className="fold-name">New space</span>
+      </button>
+      {newSpace && <SpaceForm onClose={() => setNewSpace(false)} />}
+    </div>
+  );
+}
+
 /** The Plan tab: the week that repeats, then the routines, spaces and programmes behind it. */
 export default function PlanScreen({
   embedded,
@@ -164,7 +344,7 @@ export default function PlanScreen({
   /** Make something new: ask which space only when there is a choice. */
   const make = (m: Making) => {
     if (!spaces.length) {
-      toast('Add a space first, under Spaces below.');
+      toast(embedded ? 'Add a space first, under Spaces below.' : 'Add a space first: New space, under Routines.');
       return;
     }
     if (spaces.length === 1) void create(m, spaces[0].id);
@@ -177,101 +357,9 @@ export default function PlanScreen({
     else nav(`/routine/${await newRoutine(spaceId, m.day !== undefined ? [m.day] : undefined)}`);
   };
 
-  const body = (
+  // The sheets are the same on the phone and in the wide workspace.
+  const sheets = (
     <>
-      <SectionTitle>Your week</SectionTitle>
-      <p className="sub plan-lede">What the Week screen shows, every week. Tap a routine to move it, or + to add one.</p>
-      <div className="card flush plan-week">
-        {byDay.map((list, day) => (
-          <div key={day} className="plan-day">
-            <span className="plan-dayname">{SHORT[day]}</span>
-            <div className="plan-chips">
-              {list.map((r) => (
-                <button
-                  key={r.id}
-                  className="plan-chip"
-                  style={{ ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
-                  onClick={() => setOnDay({ routineId: r.id, day })}
-                >
-                  {icon(r)}
-                  <span>{r.name}</span>
-                </button>
-              ))}
-              {!list.length && <span className="plan-rest">Rest</span>}
-            </div>
-            <button className="icon-btn" aria-label={`Add a routine to ${DAYS[day]}`} onClick={() => setAdding(day)}>
-              {Icon.plus}
-            </button>
-          </div>
-        ))}
-      </div>
-
-      <SectionTitle
-        action={
-          <button className="add" aria-label="New routine" onClick={() => make({ kind: 'routine' })}>
-            {Icon.plus}
-          </button>
-        }
-      >
-        Routines
-      </SectionTitle>
-      <div className="card flush">
-        {sortedRoutines.map((r) => {
-          const space = spaceById.get(r.spaceId);
-          return (
-            <Link
-              key={r.id}
-              to={`/routine/${r.id}`}
-              className={`row${embedded && r.id === openId ? ' selected' : ''}`}
-              aria-current={embedded && r.id === openId ? 'page' : undefined}
-              style={{ ['--space' as string]: displayColour(space?.color) }}
-            >
-              <span className="space-ico">{icon(r)}</span>
-              <div className="grow">
-                <div className="title">{r.name}</div>
-                <div className="sub">{[repeatLabel(r.days) || 'Not on the week', space?.name].filter(Boolean).join(' · ')}</div>
-              </div>
-              {Icon.chevRight}
-            </Link>
-          );
-        })}
-        {!routines.length && <div className="empty">No routines yet. A routine is a session you repeat: its exercises, sets and rests.</div>}
-      </div>
-
-      <SpacesSection />
-
-      <SectionTitle
-        action={
-          <button className="add" aria-label="New programme" onClick={() => make({ kind: 'programme' })}>
-            {Icon.plus}
-          </button>
-        }
-      >
-        Programmes
-      </SectionTitle>
-      <div className="card flush">
-        {sortedProgrammes.map((p) => {
-          const prog = programmeProgress(p, workouts);
-          return (
-            <Link key={p.id} to={`/programme/${p.id}`} className="row" style={{ ['--space' as string]: displayColour(spaceById.get(p.spaceId)?.color) }}>
-              <span className="dot" />
-              <div className="grow">
-                <div className="title">{p.name}</div>
-                <div className="sub">
-                  {p.weeks} weeks · {prog.done} of {prog.total} done
-                </div>
-              </div>
-              {p.active && <span className="badge ok">Active</span>}
-              {Icon.chevRight}
-            </Link>
-          );
-        })}
-        {!programmes.length && (
-          <div className="empty">Optional: a plan that changes week by week. Its weeks can become your weekly schedule.</div>
-        )}
-      </div>
-
-
       {chosen && onDay && <OnDaySheet routine={chosen} day={onDay.day} onClose={() => setOnDay(undefined)} />}
       {adding !== undefined && (
         <AddToDaySheet
@@ -297,16 +385,132 @@ export default function PlanScreen({
     </>
   );
 
-  return embedded ? (
+  if (!embedded) {
+    // The phone: the week as jigsaw pieces, then routines folded into their spaces.
+    return (
+      <Page title="Plan" large>
+        <SectionTitle>Week</SectionTitle>
+        <JigsawWeek
+          byDay={byDay}
+          spaceById={spaceById}
+          icon={icon}
+          onPiece={(routineId, day) => setOnDay({ routineId, day })}
+          onAdd={setAdding}
+        />
+        <SectionTitle>Routines</SectionTitle>
+        <FoldedLists
+          spaces={spaces}
+          routines={sortedRoutines}
+          programmes={sortedProgrammes}
+          workouts={workouts}
+          // A space's own "+" already knows the space, so nothing is asked.
+          onNewRoutine={(spaceId) => void create({ kind: 'routine' }, spaceId)}
+          onNewProgramme={() => make({ kind: 'programme' })}
+        />
+        {sheets}
+      </Page>
+    );
+  }
+
+  // The wide workspace keeps its list layout: the week, every routine, spaces, programmes.
+  return (
     <aside className="ws-col ws-plan" aria-label="Plan">
       <div className="ws-head">
         <h2>Plan</h2>
       </div>
-      <div className="content">{body}</div>
+      <div className="content">
+        <SectionTitle>Your week</SectionTitle>
+        <div className="card flush plan-week">
+          {byDay.map((list, day) => (
+            <div key={day} className="plan-day">
+              <span className="plan-dayname">{SHORT[day]}</span>
+              <div className="plan-chips">
+                {list.map((r) => (
+                  <button
+                    key={r.id}
+                    className="plan-chip"
+                    style={{ ['--space' as string]: displayColour(spaceById.get(r.spaceId)?.color) }}
+                    onClick={() => setOnDay({ routineId: r.id, day })}
+                  >
+                    {icon(r)}
+                    <span>{r.name}</span>
+                  </button>
+                ))}
+                {!list.length && <span className="plan-rest">Rest</span>}
+              </div>
+              <button className="icon-btn" aria-label={`Add a routine to ${DAYS[day]}`} onClick={() => setAdding(day)}>
+                {Icon.plus}
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <SectionTitle
+          action={
+            <button className="add" aria-label="New routine" onClick={() => make({ kind: 'routine' })}>
+              {Icon.plus}
+            </button>
+          }
+        >
+          Routines
+        </SectionTitle>
+        <div className="card flush">
+          {sortedRoutines.map((r) => {
+            const space = spaceById.get(r.spaceId);
+            return (
+              <Link
+                key={r.id}
+                to={`/routine/${r.id}`}
+                className={`row${r.id === openId ? ' selected' : ''}`}
+                aria-current={r.id === openId ? 'page' : undefined}
+                style={{ ['--space' as string]: displayColour(space?.color) }}
+              >
+                <span className="space-ico">{icon(r)}</span>
+                <div className="grow">
+                  <div className="title">{r.name}</div>
+                  <div className="sub">{[repeatLabel(r.days) || 'Not on the week', space?.name].filter(Boolean).join(' · ')}</div>
+                </div>
+                {Icon.chevRight}
+              </Link>
+            );
+          })}
+          {!routines.length && <div className="empty">No routines yet. A routine is a session you repeat: its exercises, sets and rests.</div>}
+        </div>
+
+        <SpacesSection />
+
+        <SectionTitle
+          action={
+            <button className="add" aria-label="New programme" onClick={() => make({ kind: 'programme' })}>
+              {Icon.plus}
+            </button>
+          }
+        >
+          Programmes
+        </SectionTitle>
+        <div className="card flush">
+          {sortedProgrammes.map((p) => {
+            const prog = programmeProgress(p, workouts);
+            return (
+              <Link key={p.id} to={`/programme/${p.id}`} className="row" style={{ ['--space' as string]: displayColour(spaceById.get(p.spaceId)?.color) }}>
+                <span className="dot" />
+                <div className="grow">
+                  <div className="title">{p.name}</div>
+                  <div className="sub">
+                    {p.weeks} weeks · {prog.done} of {prog.total} done
+                  </div>
+                </div>
+                {p.active && <span className="badge ok">Active</span>}
+                {Icon.chevRight}
+              </Link>
+            );
+          })}
+          {!programmes.length && (
+            <div className="empty">Optional: a plan that changes week by week. Its weeks can become your weekly schedule.</div>
+          )}
+        </div>
+        {sheets}
+      </div>
     </aside>
-  ) : (
-    <Page title="Plan" large>
-      {body}
-    </Page>
   );
 }

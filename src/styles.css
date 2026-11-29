@@ -2722,6 +2722,289 @@ button {
   color: var(--muted);
 }
 
+/* ── Plan on the phone: the week as jigsaw pieces ───────────
+   Each day is a grey label piece, then a tinted piece per routine whose
+   round tab plugs into the piece before it, then a dashed "+". */
+.jig-week {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* rows never grow wider than the card */
+  gap: 6px;
+  padding: 10px;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.jig-day {
+  display: flex;
+  gap: 4px;
+  min-height: 48px;
+}
+
+.jig-run {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+  gap: 6px 4px;
+}
+
+.jig-label {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--muted) 45%, var(--ink));
+}
+
+.jig-piece {
+  --tint: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 96px; /* two fit on a line; a third goes to the next */
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--tint);
+  color: var(--ink);
+  text-align: left;
+}
+
+/* The tab: a small circle of the piece's tint over the edge of the piece before it. */
+.jig-tab {
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--tint);
+}
+
+.jig-piece:active {
+  --tint: color-mix(in srgb, var(--tone, var(--accent)) 22%, var(--surface));
+}
+
+.jig-piece .ico {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--tone, var(--accent));
+}
+
+.jig-name {
+  min-width: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jig-add {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 48px;
+  flex: none;
+  padding: 0;
+  border: 1.5px dashed var(--edge);
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+}
+
+/* A day with nothing on it: one wide dashed "+". */
+.jig-add.wide {
+  flex: 1;
+  width: auto;
+}
+
+.jig-add:active {
+  background: var(--surface-2);
+}
+
+.jig-add .ico {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── Plan on the phone: routines folded into their spaces ─── */
+.fold-list {
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.fold {
+  border-bottom: 1px solid var(--line);
+}
+
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+
+.fold-head:active {
+  background: var(--surface-2);
+}
+
+.fold-ico {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
+  color: var(--tone, var(--accent));
+}
+
+/* Programmes, "No space" and New space: grey, not a space colour. */
+.fold-ico.plain {
+  background: var(--surface-2);
+  color: color-mix(in srgb, var(--muted) 45%, var(--ink));
+}
+
+.fold-ico .ico {
+  width: 20px;
+  height: 20px;
+}
+
+.fold-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fold-count {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fold-chev {
+  display: grid;
+  color: var(--faint);
+  transition: transform 0.15s ease;
+}
+
+.fold.open .fold-chev {
+  transform: rotate(90deg);
+}
+
+.fold-chev .ico {
+  width: 20px;
+  height: 20px;
+}
+
+.fold-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+
+/* A routine (or programme) inside an open space: its name and its days. */
+.fold-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.fold-item:active {
+  background: var(--surface-2);
+}
+
+.fi-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.94rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.fi-meta {
+  flex: none;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fi-meta.ok {
+  color: var(--ok-ink);
+}
+
+/* The dashed "+" (a new routine already in this space) and the way into the space itself. */
+.fold-tail {
+  display: flex;
+  gap: 6px;
+}
+
+.fold-add {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  height: 44px;
+  padding: 0;
+  border: 1.5px dashed var(--edge);
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+}
+
+.fold-space {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.fold-add:active,
+.fold-space:active {
+  background: var(--surface-2);
+}
+
+.fold-add .ico,
+.fold-space .ico {
+  width: 18px;
+  height: 18px;
+}
+
+.fold-new .fold-name {
+  font-weight: 500;
+  color: var(--muted);
+}
+
 /* ── Blocks: one thing to do, a name and one short line ──── */
 .blocks {
   display: grid;
