@@ -187,14 +187,41 @@ over) only gets the new colours.
 
 ### 5. Edit routine
 
-- [ ] "Repeats on" is the seven day buttons only; both sentences under them
+- [x] "Repeats on" is the seven day buttons only; both sentences under them
   go. Selected days are filled ink.
-- [ ] The "Shown on the Week screen" / "Guessed from the name" hint goes.
-- [ ] Space becomes a row of chips instead of a drop-down; Logging style a
+- [x] The "Shown on the Week screen" / "Guessed from the name" hint goes.
+- [x] Space becomes a row of chips instead of a drop-down; Logging style a
   two-part switch (Sets | Whole session).
-- [ ] The routine's icon sits beside its name at the top.
+- [x] The routine's icon sits beside its name at the top.
 
 Done: Edit routine matches the canvas board; no sentence explains a control.
+
+**Built 29 November 2026.** Notes for later steps:
+
+- The phone screen (`src/screens/RoutineEdit.tsx`) draws its own header:
+  back on the left, "⋯" on the right, no "Edit routine" title. Under it the
+  icon in a tinted square (tap it for a sheet of icons) beside the name as a
+  large input, then one card with Space, Repeats on and Logging.
+- Space chips: the chosen one is filled with `--tone-text` and lettered in
+  `--accent-ink`, so all six colours pass in both modes (lowest 5.71 : 1,
+  amber in light). Day buttons are round, filled ink when on. The switch
+  is `.seg` (two buttons, the chosen one raised), free for Timer to reuse.
+- Exercises are rows of picture, name and summary ("3 × 10") with a dashed
+  "+" under them. The up and down arrows are gone from the rows: "Reorder
+  exercises" in the "⋯" sheet (two or more exercises) shows them, with Done
+  at the bottom. Duplicate and Delete also moved into that sheet. A row
+  short of kit keeps its amber edge and says "Needs …" on the right; the
+  warning line above the list stays.
+- "Description / prescription" stays, as a field under the exercises (not
+  on the canvas; step 7 can judge its label).
+- The wide workspace keeps its layout, but its settings use the same new
+  controls (space chips, round days, the switch) and lost the same
+  sentences. Its Activity picker stays as a field there.
+- Classes: `re-head`, `re-title`, `re-ico`, `re-name`, `re-settings`,
+  `re-spaces`, `re-space`, `re-days`, `re-day`, `re-style`, `seg`,
+  `re-list`, `re-row`, `re-open`, `re-ex`, `re-meta`, `re-tail`, `re-add`.
+- Measured in the preview: every text at least 5.37 : 1 in light, 6.5 : 1
+  in dark. Reorder, the "⋯" sheet and the icon sheet were tried there.
 
 ### 6. Timer
 

@@ -7,9 +7,8 @@ import { linkAbove, normaliseGroups, parseLadder, updateRoutine } from '../lib/l
 import { routineCopy } from '../lib/planning';
 import { kitList, missingIn } from '../lib/equipment';
 import { Chips, Field, Icon, IconPicker, Page, SectionTitle, Sheet, parseNumber, useFeedback } from '../ui';
-import { guessActivity, knownActivity } from '../lib/activities';
-import { ACTIVITY_OPTIONS } from '../icons';
-import { repeatLabel } from '../lib/dates';
+import { activityLabel, guessActivity, knownActivity, pictureOf } from '../lib/activities';
+import { ACTIVITY_OPTIONS, ActivityIcon, ExercisePicture } from '../icons';
 import RoutineTable from './RoutineTable';
 import { displayColour } from '../lib/colours';
 
@@ -278,6 +277,9 @@ export default function RoutineEdit({
   const spaces = useLiveQuery(() => db.spaces.orderBy('order').toArray(), []) ?? [];
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<string>();
+  const [menu, setMenu] = useState(false);
+  const [ordering, setOrdering] = useState(false);
+  const [choosingIcon, setChoosingIcon] = useState(false);
 
   // A duplicate opens in this same screen: its fields must start from the copy, not the original.
   if (routine === undefined || routine?.id !== id) return null;
@@ -332,49 +334,53 @@ export default function RoutineEdit({
   const currentIndex = routine.items.findIndex((i) => i.id === editing);
   const current = routine.items[currentIndex];
 
-  const nameField = (
-    <Field label="Name">
-      <input defaultValue={routine.name} onBlur={(e) => e.target.value.trim() && patch({ name: e.target.value.trim() })} />
-    </Field>
-  );
+  // The space as a row of chips, the chosen one filled in its own colour.
   const spaceField = (
-    <Field label="Space">
-      <select value={routine.spaceId} onChange={(e) => patch({ spaceId: e.target.value })}>
-        {spaces.map((s) => (
-          <option key={s.id} value={s.id}>
-            {s.name}
-          </option>
-        ))}
-      </select>
-    </Field>
+    <div className="field">
+      <span>Space</span>
+      <div className="re-spaces" role="group" aria-label="Space">
+        {spaces.map((s) => {
+          const on = s.id === routine.spaceId;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              className={`re-space${on ? ' on' : ''}`}
+              aria-pressed={on}
+              style={{ ['--space' as string]: displayColour(s.color) }}
+              onClick={() => !on && patch({ spaceId: s.id })}
+            >
+              {s.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
   const kitWarning = impossible > 0 && (
     <p className="kit-warning">
       {impossible} exercise{impossible === 1 ? ' needs' : 's need'} kit {space?.name} does not have. They are marked below.
     </p>
   );
+  // The routine's icon: the one picked, or a guess from its name.
+  const activity = knownActivity(routine.activity) ?? guessActivity(routine.name, space?.name);
   const activityField = (
-    <div style={{ ['--space' as string]: displayColour(spaces.find((s) => s.id === routine.spaceId)?.color), display: 'contents' }}>
-      <IconPicker
-        label="Activity"
-        options={ACTIVITY_OPTIONS}
-        value={knownActivity(routine.activity) ?? guessActivity(routine.name, spaces.find((s) => s.id === routine.spaceId)?.name)}
-        onChange={(k) => patch({ activity: k })}
-        hint={routine.activity ? 'Shown on the Week screen' : 'Guessed from the name'}
-      />
+    <div style={{ ['--space' as string]: displayColour(space?.color), display: 'contents' }}>
+      <IconPicker label="Activity" options={ACTIVITY_OPTIONS} value={activity} onChange={(k) => patch({ activity: k })} />
     </div>
   );
+  // Seven round day buttons; the days it repeats on are filled ink.
   const daysField = (
     <div className="field">
       <span>Repeats on</span>
-      <div className="chips days" role="group" aria-label="Repeats on">
+      <div className="re-days" role="group" aria-label="Repeats on">
         {WEEKDAY_SHORT.map((label, d) => {
           const on = !!routine.days?.includes(d);
           return (
             <button
               key={d}
               type="button"
-              className={`chip${on ? ' on' : ''}`}
+              className={`re-day${on ? ' on' : ''}`}
               aria-pressed={on}
               aria-label={WEEKDAY_LONG[d]}
               onClick={() => {
@@ -387,27 +393,25 @@ export default function RoutineEdit({
           );
         })}
       </div>
-      <span className="sub" style={{ fontWeight: 400 }}>
-        {routine.days?.length
-          ? `On the Week screen every week: ${repeatLabel(routine.days)}.`
-          : 'Pick the days it should show on the Week screen, every week.'}
-      </span>
     </div>
   );
+  // Logging style as a two-part switch: Sets (set by set) or Whole session (tick-off).
   const styleField = (
-    <div className="field">
-      <span>Logging style</span>
-      <Chips
-        options={['sets', 'session'] as const}
-        value={routine.logStyle}
-        onChange={(v) => v && patch({ logStyle: v })}
-        label={(v) => (v === 'sets' ? 'Set by set' : 'Tick-off session')}
-      />
-      <span className="sub" style={{ fontWeight: 400 }}>
-        {routine.logStyle === 'sets'
-          ? 'Log reps and weight for every set, with last time shown.'
-          : 'Tick exercises off, then record minutes, effort and how the back felt.'}
-      </span>
+    <div className="re-style">
+      <span>Logging</span>
+      <div className="seg" role="group" aria-label="Logging style">
+        {(['sets', 'session'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            className={routine.logStyle === v ? 'on' : undefined}
+            aria-pressed={routine.logStyle === v}
+            onClick={() => routine.logStyle !== v && patch({ logStyle: v })}
+          >
+            {v === 'sets' ? 'Sets' : 'Whole session'}
+          </button>
+        ))}
+      </div>
     </div>
   );
   const descField = (
@@ -458,53 +462,144 @@ export default function RoutineEdit({
     );
   }
 
+  // The phone: back and ⋯ at the top, the icon beside a large name, one card of settings,
+  // then the exercises with a dashed "+" under them.
   return (
-    <Page title="Edit routine" back>
-      {nameField}
+    <div style={{ ['--space' as string]: displayColour(space?.color) }}>
+      <header className="header re-head">
+        <button className="icon-btn" aria-label="Back" onClick={() => nav(-1)}>
+          {Icon.back}
+        </button>
+        <button className="icon-btn" aria-label="More: reorder, duplicate, delete" onClick={() => setMenu(true)}>
+          {Icon.more}
+        </button>
+      </header>
+      <main className="content">
+        <div className="re-title">
+          <button type="button" className="re-ico" aria-label={`Icon: ${activityLabel(activity)}. Change`} onClick={() => setChoosingIcon(true)}>
+            {ActivityIcon[activity]}
+          </button>
+          <input
+            className="re-name"
+            aria-label="Routine name"
+            defaultValue={routine.name}
+            onBlur={(e) => e.target.value.trim() && patch({ name: e.target.value.trim() })}
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          />
+        </div>
 
-      {spaceField}
-      {kitWarning}
+        <div className="card re-settings">
+          {spaceField}
+          {daysField}
+          {styleField}
+        </div>
+        {kitWarning}
 
-      {activityField}
-
-      {daysField}
-
-      {styleField}
-
-      {descField}
-
-      <SectionTitle action={<button onClick={() => setPicking(true)}>+ Add</button>}>Exercises</SectionTitle>
-      <div className="card flush">
-        {routine.items.map((item, i) => {
-          const missing = missingFor(item.exerciseId);
-          return (
-            <div key={item.id} className={`row${item.group ? ' grouped' : ''}${missing.length ? ' unavailable' : ''}`}>
-              <button className="grow" style={{ border: 0, background: 'none', textAlign: 'left', padding: 0 }} onClick={() => setEditing(item.id)}>
-                <div className="title">{nameOf(item.exerciseId)}</div>
-                <div className="sub">
-                  {missing.length
-                    ? `Needs ${kitList(missing).toLowerCase()}, not in ${space?.name}`
-                    : [item.group && 'Superset', itemSummary(item)].filter(Boolean).join(' · ') || 'Tap to set sets, reps and load'}
-                </div>
+        <div className="card flush re-list" aria-label="Exercises">
+          {routine.items.map((item, i) => {
+            const missing = missingFor(item.exerciseId);
+            const ex = exercises.find((e) => e.id === item.exerciseId);
+            const meta = missing.length
+              ? `Needs ${kitList(missing).toLowerCase()}`
+              : [item.group && 'Superset', itemSummary(item)].filter(Boolean).join(' · ');
+            return (
+              <div key={item.id} className={`re-row${missing.length ? ' unavailable' : ''}`}>
+                <button type="button" className="re-open" onClick={() => setEditing(item.id)} disabled={ordering}>
+                  <span className="block-pic">{ex ? ExercisePicture[pictureOf(ex)] : null}</span>
+                  <span className="re-ex">{nameOf(item.exerciseId)}</span>
+                  {!ordering && meta && <span className={`re-meta${missing.length ? ' warn' : ''}`}>{meta}</span>}
+                </button>
+                {ordering && (
+                  <>
+                    <button className="icon-btn" aria-label={`Move ${nameOf(item.exerciseId)} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                      {Icon.chevUp}
+                    </button>
+                    <button
+                      className="icon-btn"
+                      aria-label={`Move ${nameOf(item.exerciseId)} down`}
+                      disabled={i === routine.items.length - 1}
+                      onClick={() => move(i, 1)}
+                    >
+                      {Icon.chevDown}
+                    </button>
+                  </>
+                )}
+              </div>
+            );
+          })}
+          <div className="re-tail">
+            {ordering ? (
+              <button type="button" className="btn primary block" onClick={() => setOrdering(false)}>
+                Done
               </button>
-              <button className="icon-btn" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
-                ↑
+            ) : (
+              <button type="button" className="re-add" aria-label="Add an exercise" onClick={() => setPicking(true)}>
+                {Icon.plus}
               </button>
-              <button className="icon-btn" aria-label="Move down" disabled={i === routine.items.length - 1} onClick={() => move(i, 1)}>
-                ↓
-              </button>
-            </div>
-          );
-        })}
-        {!routine.items.length && <div className="empty">No exercises yet.</div>}
-      </div>
+            )}
+          </div>
+        </div>
 
-      <button className="btn" onClick={duplicate}>
-        Duplicate this routine
-      </button>
-      <button className="btn ghost danger" onClick={remove}>
-        Delete this routine
-      </button>
+        {descField}
+      </main>
+
+      {menu && (
+        <Sheet title={routine.name} onClose={() => setMenu(false)}>
+          {routine.items.length > 1 && (
+            <button
+              className="btn block"
+              onClick={() => {
+                setMenu(false);
+                setOrdering(true);
+              }}
+            >
+              Reorder exercises
+            </button>
+          )}
+          <button
+            className="btn block"
+            onClick={() => {
+              setMenu(false);
+              void duplicate();
+            }}
+          >
+            Duplicate
+          </button>
+          <button
+            className="btn ghost danger block"
+            onClick={() => {
+              setMenu(false);
+              void remove();
+            }}
+          >
+            Delete routine
+          </button>
+        </Sheet>
+      )}
+
+      {choosingIcon && (
+        <Sheet title="Icon" onClose={() => setChoosingIcon(false)}>
+          <div className="icon-grid" role="radiogroup" aria-label="Icon">
+            {ACTIVITY_OPTIONS.map((o) => (
+              <button
+                key={o.key}
+                type="button"
+                role="radio"
+                aria-checked={o.key === activity}
+                aria-label={o.label}
+                title={o.label}
+                className={`icon-tile${o.key === activity ? ' on' : ''}`}
+                onClick={() => {
+                  void patch({ activity: o.key });
+                  setChoosingIcon(false);
+                }}
+              >
+                {o.icon}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
 
       {picking && (
         <ExercisePicker
@@ -538,6 +633,6 @@ export default function RoutineEdit({
           }}
         />
       )}
-    </Page>
+    </div>
   );
 }
