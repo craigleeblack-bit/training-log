@@ -3,17 +3,15 @@
 Last updated 29 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built 29 November 2026, not yet published: Week as rows
+## Published 29 November 2026 (commit `28a1e85`): Week as rows
 
-Step 3 of the visual tidy-up (`docs/plans/visual-tidy-up.md`), on
-`further-development` only. Week is one row per day: the day and date on the
+Step 3 of the visual tidy-up (`docs/plans/visual-tidy-up.md`). Week is one row per day: the day and date on the
 left, a straight block per routine (outlined while to do, tinted and ticked
 when done, dashed when skipped, the dot while in progress), and a quiet
 "Rest" line on empty days. With nothing set to repeat it still shows the
 seven Rest rows, with one line pointing to Plan. Week's "+" sheet (gym pass,
 track a route, each space) is now in Today's "+", and Week's Settings button
-is gone. Checked in the preview, light and dark; not on the phone. To
-publish, merge to `main`.
+is gone. Checked in the preview, light and dark; not yet on the phone.
 
 ## Published 28 November 2026 (commit `2ac5189`): tidier exercise screen
 
