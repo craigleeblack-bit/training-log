@@ -3,6 +3,33 @@
 Last updated 29 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## Built, not yet published: reliability release (29 November 2026)
+
+All seven steps of `docs/plans/reliability.md` are on `further-development`
+(commits `700177a` to `03b6d64`). Not merged to `main`, which publishes; that
+waits for the owner.
+
+- The overnight cleanup keeps a session with a route, time, effort or note,
+  leaves alone the one a route is being recorded for (a run across midnight),
+  and removes routes whose session is gone. Deleting a session or a space
+  deletes its routes.
+- Restore checks the file row by row, replaces only the sections in it, and
+  can be undone from Settings ("Undo last restore"; the copy is kept in a
+  separate local database, `training-log-restore-point`).
+- A GPX file without times keeps its map and distance only: no time, pace,
+  splits or bests ("Time not in file"). Old imports with a made-up clock
+  count as untimed too.
+- A double tap on Start makes one session. "Last time" only looks at sessions
+  before the one being logged. A fresh install offers "Log your first
+  session" and makes a "Home" space when one is needed. Keyboard focus stays
+  in an open sheet.
+
+Checked in the preview (light mode): a note-only past session survives the
+cleanup; export, restore and undo give back the same counts; the card of an
+untimed route; two quick clicks on Start; Erase all data, then a first quick
+session that survives a reload; Tab and Escape in Today's "+" sheet. Not yet
+on the phone.
+
 ## Published 29 November 2026 (commit `e21c0a2`): fewer words
 
 Step 7, the last step of the visual tidy-up. The owner chose all 79 cuts and
@@ -152,7 +179,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 196 tests pass and the build is clean.
+Nothing half-built. 221 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -169,15 +196,16 @@ Nothing half-built. 196 tests pass and the build is clean.
   live).
 - A GPS run recording shown as a one-off card, and a programme day started
   today (covered by the `oneOffs` test, not tried live).
+- Reliability release on a real phone: a recording across midnight and a
+  real untimed GPX file. Also a confirm opened from inside another sheet,
+  with the keyboard (reasoned, not tried), and the cleanup removing cut-off
+  routes while a second device is still syncing its sessions in.
 
 ## Next
 
-- **Reliability release** (`docs/plans/reliability.md`), planned 29 November 2026,
-  not started. Seven steps, so that nothing recorded is lost or turned into made-up
-  numbers: the overnight cleanup, routes deleted with their session, safer restore with
-  undo, untimed GPX, double-tapped Start, "Last time" for back-dated sessions, the first log
-  on a fresh install, and focus in sheets. Decided: routes cut off from their session are
-  removed quietly.
+- **Reliability release:** built on `further-development` (above). Next: the
+  owner tries it (checklist under Verification in `docs/plans/reliability.md`),
+  then says whether to merge to `main`, which publishes.
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
   clearer Timer, far fewer sentences. All seven steps are built
