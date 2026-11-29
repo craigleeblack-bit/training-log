@@ -341,7 +341,11 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       )}
       {ask && (
         <Sheet title={ask.title} onClose={() => answer(false)}>
-          {ask.body && <p className="muted">{ask.body}</p>}
+          {ask.body && (
+            <p className="muted" style={{ whiteSpace: 'pre-line' }}>
+              {ask.body}
+            </p>
+          )}
           <div className="grid-2">
             <button className="btn" onClick={() => answer(false)}>
               Cancel

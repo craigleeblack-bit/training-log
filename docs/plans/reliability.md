@@ -66,6 +66,10 @@ its own commit, with `npm test` passing.
   survives a reload.
 
 ### 2. Safer backup restore
+- [x] Done 29 November 2026. Decided while building: routes in a file whose session is not in it
+  (left by the old bug) are left out quietly rather than refusing the whole file; sets that point
+  at a missing session still refuse it. The confirm sheet leaves out sections empty on both
+  sides. Erase all data also removes the restore point.
 - `validateBackup` (`src/db/backup.ts`) also checks the rows:
   - every row is an object with a string `id` (`key` for settings);
   - a workout has a `date`, a `status` and a `spaceId`;

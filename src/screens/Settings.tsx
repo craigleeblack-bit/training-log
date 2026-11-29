@@ -2,7 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery, useObservable } from 'dexie-react-hooks';
 import { SYNC_URL } from '../sync';
 import { db, TABLES } from '../db/schema';
-import { backupFilename, exportBackup, importBackup, validateBackup, type ImportMode } from '../db/backup';
+import {
+  backupFilename,
+  describePlan,
+  exportBackup,
+  importBackup,
+  restorePlan,
+  restorePointDb,
+  restorePointSavedAt,
+  undoRestore,
+  validateBackup,
+  type ImportMode,
+} from '../db/backup';
 import { addDays, daysBetween, isoDate, relativeDay } from '../lib/dates';
 import { buildLogMarkdown, CLAUDE_URL_KEY, copyText, normaliseClaudeUrl } from '../lib/claude';
 import { setSetting } from '../actions';
@@ -110,6 +121,9 @@ export default function Settings() {
     };
   }, []);
 
+  // While a restore point exists, Settings offers to undo the last restore.
+  const restorePoint = useLiveQuery(restorePointSavedAt, []);
+
   const [url, setUrl] = useState<string>();
   useEffect(() => {
     if (info && url === undefined) setUrl(info.url);
@@ -156,26 +170,37 @@ export default function Settings() {
     try {
       const raw = JSON.parse(await file.text());
       const backup = validateBackup(raw);
-      const rows = TABLES.reduce((n, t) => n + (backup.data[t]?.length ?? 0), 0);
       const mode = modeRef.current;
+      // Checked against what is here now, so a file that does not fit is refused before asking.
+      const plan = restorePlan(backup, mode, { workoutIds: await db.workouts.toCollection().primaryKeys() });
       const ok = await confirm({
-        title: mode === 'replace' ? 'Replace everything?' : 'Merge this file in?',
-        body:
-          mode === 'replace'
-            ? `Everything in the app now (${info.workouts} sessions) is replaced by this file (${rows} records, saved ${relativeDay(backup.exportedAt.slice(0, 10)).toLowerCase()}).`
-            : `${rows} records are added. Matching ones are overwritten.`,
+        title: mode === 'replace' ? 'Replace from this file?' : 'Merge this file in?',
+        body: describePlan(plan, Object.fromEntries(await Promise.all(TABLES.map(async (t) => [t, await db.table(t).count()])))),
         action: mode === 'replace' ? 'Replace' : 'Merge',
         danger: mode === 'replace',
       });
       if (!ok) return;
       await importBackup(db, raw, mode);
       setUrl(undefined);
-      toast('Import complete.');
+      toast('Import complete. You can undo it below.');
     } catch (err) {
       toast(err instanceof SyntaxError ? 'That file is not valid JSON.' : err instanceof Error ? err.message : 'Import failed.');
     } finally {
       if (fileRef.current) fileRef.current.value = '';
     }
+  };
+
+  const undo = async () => {
+    const ok = await confirm({
+      title: 'Undo last restore?',
+      body: 'Everything goes back to how it was just before it.',
+      action: 'Undo restore',
+      danger: true,
+    });
+    if (!ok) return;
+    await undoRestore(db);
+    setUrl(undefined);
+    toast('Restore undone.');
   };
 
   const copyLog = async (weeks?: number) => {
@@ -201,6 +226,8 @@ export default function Settings() {
     await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
       for (const t of TABLES) await db.table(t).clear();
     });
+    // Nothing is kept back: the copy saved for undoing a restore goes too.
+    await restorePointDb.points.clear();
     setUrl('');
     toast('All data erased.');
   };
@@ -286,11 +313,16 @@ export default function Settings() {
           Export backup
         </button>
         <button className="btn" onClick={() => pick('replace')}>
-          Import a file (replace everything)
+          Import a file (replace)
         </button>
         <button className="btn" onClick={() => pick('merge')}>
           Import a file (merge in)
         </button>
+        {restorePoint && (
+          <button className="btn ghost" onClick={undo}>
+            Undo last restore
+          </button>
+        )}
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       </div>
 

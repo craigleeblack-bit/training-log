@@ -55,6 +55,8 @@ describe('backup, version 2', () => {
   it('round-trips timers, passes and tracks', async () => {
     const a = new AppDB(name());
     await a.passes.add({ id: 'p1', name: 'Gym', kind: 'code', format: 'qr_code', text: 'ABC', order: 0 });
+    // A route is restored only with its session.
+    await a.workouts.add({ id: 'w1', date: '2026-11-24', startedAt: 1, spaceId: 's1', title: 'Run', logStyle: 'session', status: 'done', items: [] });
     await a.tracks.add({
       id: 't1',
       workoutId: 'w1',
