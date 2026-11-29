@@ -67,8 +67,8 @@ function SyncCard({ onBackup }: { onBackup: () => Promise<void> }) {
       </div>
       <p className="sub">
         {signedIn
-          ? 'This device syncs whenever the app is open and online. Sign in with the same email on another device to share the log.'
-          : 'Sign in on your phone and your computer with the same email, and changes on one appear on the other. Until you do, nothing leaves this device.'}
+          ? 'Syncs while the app is open and online. Use the same email on other devices.'
+          : 'Sign in with the same email on each device to share your log. Until then, nothing leaves this device.'}
       </p>
       {state?.phase === 'error' && state.error && <p className="sub">{state.error.message}</p>}
       {signedIn ? (
@@ -128,7 +128,6 @@ export default function Settings() {
   const saveUrl = async () => {
     if (!typed) {
       await setSetting(CLAUDE_URL_KEY, '');
-      toast('Claude link cleared.');
       return;
     }
     if (!valid) {
@@ -164,7 +163,7 @@ export default function Settings() {
         body:
           mode === 'replace'
             ? `Everything in the app now (${info.workouts} sessions) is replaced by this file (${rows} records, saved ${relativeDay(backup.exportedAt.slice(0, 10)).toLowerCase()}).`
-            : `${rows} records are added. Anything with the same identity is overwritten; everything else is kept.`,
+            : `${rows} records are added. Matching ones are overwritten.`,
         action: mode === 'replace' ? 'Replace' : 'Merge',
         danger: mode === 'replace',
       });
@@ -181,14 +180,14 @@ export default function Settings() {
 
   const copyLog = async (weeks?: number) => {
     const md = await buildLogMarkdown(db, weeks ? addDays(today, -7 * weeks) : undefined);
-    if (weeks) toast((await copyText(md)) ? 'Log copied — paste it into Claude.' : 'Could not copy.');
+    if (weeks) toast((await copyText(md)) ? 'Log copied.' : 'Could not copy.');
     else download(`training-log-${today}.md`, md, 'text/markdown');
   };
 
   const keepSafe = async () => {
     const ok = await navigator.storage?.persist?.();
     setPersisted(!!ok);
-    toast(ok ? 'Storage is now protected.' : 'The browser declined. Installing the app usually fixes this.');
+    if (!ok) toast('The browser declined. Installing the app usually fixes this.');
   };
 
   const erase = async () => {
@@ -218,7 +217,7 @@ export default function Settings() {
             onCommit={(v) => void (v ? setSetting(BODY_WEIGHT_KEY, v) : db.settings.delete(BODY_WEIGHT_KEY))}
           />
         </Field>
-        <p className="sub">Optional. With it, bodyweight exercises get an approximate workload: body weight plus anything added, times reps.</p>
+        <p className="sub">Optional. Used for bodyweight workload.</p>
       </div>
 
       <SectionTitle>Claude</SectionTitle>
@@ -232,8 +231,7 @@ export default function Settings() {
           />
         </Field>
         <p className="sub">
-          Open your exercise project on claude.ai, copy the address, and paste it here. “Ask Claude” buttons copy the
-          relevant context and open that project.
+          Paste your claude.ai project address. “Ask Claude” copies context and opens it.
         </p>
         <div className="grid-2">
           <button className="btn primary" onClick={saveUrl}>
@@ -252,7 +250,7 @@ export default function Settings() {
 
       <SectionTitle>Give Claude my log</SectionTitle>
       <div className="card stack">
-        <p className="sub">A readable summary of your sessions, to paste into a chat or add to the project's files.</p>
+        <p className="sub">A readable summary of your sessions, to paste into Claude.</p>
         <button className="btn" onClick={() => copyLog(6)}>
           Copy last 6 weeks
         </button>
@@ -268,8 +266,7 @@ export default function Settings() {
         <div className="card stack">
           <span>Not set up in this copy of the app</span>
           <p className="sub">
-            Sync keeps a phone and a computer in step through Dexie Cloud. It needs a database address adding once, as described in
-            the README; until then everything stays on this device and backup files move it.
+            Sync is not set up (see the README). Until then everything stays on this device; use backup files to move it.
           </p>
         </div>
       )}
@@ -283,8 +280,7 @@ export default function Settings() {
           {info.workouts > 0 && (backupAge === undefined || backupAge > 14) && <span className="badge warn">Due</span>}
         </div>
         <p className="sub">
-          A backup file is a complete copy of your log that you keep yourself. Without sync it is the only copy off this device;
-          with sync it is still worth having.
+          A complete copy of your log, kept by you. Without sync it is your only copy off this device.
         </p>
         <button className="btn primary" onClick={doExport}>
           Export backup

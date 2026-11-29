@@ -105,7 +105,6 @@ export default function Calendar() {
             {kind === 'done' ? 'Done' : kind === 'planned' ? 'Planned' : 'Skipped'}
           </span>
         ))}
-        <span>Dots take each space's colour.</span>
       </div>
 
       <div className="section-title">

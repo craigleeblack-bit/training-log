@@ -46,7 +46,7 @@ export function SpaceForm({ space, onClose }: { space?: Space; onClose: () => vo
         <MultiChips ariaLabel="Equipment here" options={KIT} value={kit ?? []} onChange={setKit} label={equipmentLabel} />
         <span className="sub" style={{ fontWeight: 400 }}>
           {kit === undefined
-            ? 'Not set, so every exercise counts as possible here. Tick what is here to filter exercises by it.'
+            ? 'Not set: every exercise counts as possible here.'
             : kit.length
               ? 'Exercises that need anything else are filtered out of routines here.'
               : 'Bodyweight only: exercises that need kit are filtered out.'}

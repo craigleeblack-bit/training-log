@@ -96,7 +96,7 @@ function Details({ item, onChange }: { item: RoutineItem; onChange: (i: RoutineI
         <Cell
           value={item.note ?? ''}
           label="Note for this routine"
-          placeholder="Cue or reminder shown while logging"
+          placeholder="Cue or reminder"
           wide
           onCommit={(text) => onChange({ ...item, note: text.trim() || undefined })}
         />
@@ -295,7 +295,7 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
 
       {!items.length && (
         <div className={`rt-empty${dropAt != null ? ' over' : ''}`} onDragOver={(e) => dragging(e) && (e.preventDefault(), setDropAt(0))}>
-          Drag exercises here from the library, or use + beside one.
+          Drag exercises here, or use +.
         </div>
       )}
 

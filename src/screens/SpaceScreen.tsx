@@ -136,7 +136,7 @@ export default function SpaceScreen() {
               </button>
             </div>
           ))}
-          {!routines.length && <div className="empty">No routines yet. Add one to start logging.</div>}
+          {!routines.length && <div className="empty">No routines yet.</div>}
         </div>
 
         <div className="grid-2">

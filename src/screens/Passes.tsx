@@ -75,7 +75,7 @@ function PassView({ pass, onClose, onEdit }: { pass: Pass; onClose: () => void; 
       <div className="pass-stage">
         <PassArt pass={pass} />
       </div>
-      <p className="pass-hint">{pass.note || 'Turn the screen brightness up if the reader struggles.'}</p>
+      {pass.note && <p className="pass-hint">{pass.note}</p>}
     </div>
   );
 }
@@ -123,7 +123,7 @@ function Scanner({ onFound, onClose }: { onFound: (code: Scanned, frame: string)
         await video.current.play();
         void look();
       } catch {
-        setProblem('The camera is not available. Allow camera access for this app, or choose a photo of the code instead.');
+        setProblem('No camera access. Allow it for this app, or choose a photo instead.');
       }
     })();
 
@@ -146,7 +146,6 @@ function Scanner({ onFound, onClose }: { onFound: (code: Scanned, frame: string)
       <div className="pass-stage">
         {problem ? <p className="pass-hint">{problem}</p> : <video ref={video} className="scan-video" playsInline muted />}
       </div>
-      {!problem && <p className="pass-hint">Point the camera at a QR code or barcode.</p>}
     </div>
   );
 }
@@ -180,7 +179,7 @@ function PassForm({ pass, isNew, onClose }: { pass: Pass; isNew: boolean; onClos
         <input value={name} autoFocus={isNew} placeholder="Gym entry" onChange={(e) => setName(e.target.value)} />
       </Field>
       <Field label="Note (optional)">
-        <input value={note} placeholder="Shown under the code" onChange={(e) => setNote(e.target.value)} />
+        <input value={note} onChange={(e) => setNote(e.target.value)} />
       </Field>
       <button className="btn primary block" onClick={save}>
         Save
@@ -295,11 +294,7 @@ export default function Passes() {
       ) : (
         <div className="card">
           <p>
-            Keep your gym entry code here. Scan it, or add a screenshot or photo of it, then show it at the gate with one
-            tap from Today.
-          </p>
-          <p className="sub" style={{ marginTop: 8 }}>
-            Scan also reads the codes on machines and posters, and offers to open their link.
+            Scan or add a photo of your gym entry code to show it from Today.
           </p>
         </div>
       )}
@@ -340,10 +335,7 @@ export default function Passes() {
         <PassForm
           pass={draft.pass}
           isNew={draft.isNew}
-          onClose={(saved) => {
-            if (saved && draft.isNew) toast('Pass saved.');
-            setDraft(undefined);
-          }}
+          onClose={() => setDraft(undefined)}
         />
       )}
     </Page>

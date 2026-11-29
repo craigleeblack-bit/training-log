@@ -184,15 +184,15 @@ function ProgressCard({ sessions, measure, bodyWeight }: { sessions: ExerciseSes
       ) : (
         <p className="sub">A chart appears after two sessions.</p>
       )}
-      {metric === 'volume' && <p className="sub">Workload: weight × reps, added up over every set.</p>}
-      {metric === 'bodyload' && <p className="sub">Approximate: your body weight plus anything added, times reps, over every set.</p>}
+      {metric === 'volume' && <p className="sub">Weight × reps, summed over sets.</p>}
+      {metric === 'bodyload' && <p className="sub">Approximate: (body weight + added) × reps.</p>}
       {measure === 'reps' && !bodyWeight && (
         <p className="sub">
-          Charted as total reps. Add your body weight in{' '}
+          Charted as total reps. Add body weight in{' '}
           <Link className="link" to="/settings">
             Settings
           </Link>{' '}
-          for an approximate workload.
+          for workload.
         </p>
       )}
       {bests.map((r) => (
@@ -303,9 +303,11 @@ function EditForm({ exercise, onClose }: { exercise: Exercise; onClose: () => vo
           onChange={(needs) => set({ needs })}
           label={equipmentLabel}
         />
-        <span className="sub" style={{ fontWeight: 400 }}>
-          {e.needs ? (needsOf(e).length ? '' : 'Nothing: possible anywhere.') : 'Guessed from the name. Tap to correct it.'}
-        </span>
+        {!e.needs && (
+          <span className="sub" style={{ fontWeight: 400 }}>
+            Guessed from the name.
+          </span>
+        )}
       </div>
       <Field label="Equipment note">
         <input value={e.equipment ?? ''} placeholder="2 × 16 kg kettlebells" onChange={(ev) => set({ equipment: ev.target.value })} />

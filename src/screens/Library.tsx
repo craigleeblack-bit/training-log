@@ -105,7 +105,7 @@ export function Library() {
           {Icon.exercises}
           <div className="grow">
             <div className="title">Exercises</div>
-            <div className="sub">{exerciseCount} with cues, links and history</div>
+            <div className="sub">{exerciseCount}</div>
           </div>
           {Icon.chevRight}
         </Link>
@@ -129,7 +129,7 @@ export function Library() {
             {Icon.chevRight}
           </Link>
         ))}
-        {!mine.length && <div className="empty">Protocols, rules and reminders you want to hand.</div>}
+        {!mine.length && <div className="empty">Protocols and reminders to keep to hand.</div>}
       </div>
 
       <SectionTitle action={<button onClick={() => setAdding('book')}>+ Add</button>}>Books and resources</SectionTitle>
@@ -143,11 +143,10 @@ export function Library() {
             {Icon.chevRight}
           </Link>
         ))}
-        {!books.length && <div className="empty">List the books in your Claude Project to ask about them from here.</div>}
+        {!books.length && <div className="empty">List books from your Claude Project to ask about them here.</div>}
       </div>
       <p className="sub">
-        The books themselves live in your Claude Project, not in this app. Opening a resource gives you a button that
-        starts a question about it.
+        The books live in your Claude Project, not in this app.
       </p>
 
       {adding && <NoteForm kind={adding} onClose={() => setAdding(undefined)} />}

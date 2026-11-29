@@ -181,7 +181,7 @@ export function ExerciseTimerSheets({
           </button>
         )}
       </div>
-      <p className="sub">The timer button on this exercise starts the one ticked. Detaching keeps the timer in the Timer tab.</p>
+      <p className="sub">Detaching keeps the timer in the Timer tab.</p>
     </Sheet>
   );
 }

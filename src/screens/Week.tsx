@@ -81,7 +81,7 @@ export default function Week() {
         {/* With nothing set to repeat, the seven days are all Rest; this says where to change that. */}
         {!anything && (
           <p className="week-hint">
-            Choose the days a routine repeats on in{' '}
+            Set repeat days in{' '}
             <Link className="link" to="/plan">
               Plan
             </Link>

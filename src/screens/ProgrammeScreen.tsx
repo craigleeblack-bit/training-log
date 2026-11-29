@@ -180,7 +180,7 @@ function WeekCopy({ p, onApply, onClose }: { p: Programme; onApply: (slots: Prog
       </div>
       {p.weeks > 2 && (
         <>
-          <p className="sub">Or repeat the first weeks, as a block, through to the end of the programme.</p>
+          <p className="sub">Or repeat the first weeks as a block to the end.</p>
           <div className="grid-2">
             <select className="input" aria-label="Weeks in the block" value={block} onChange={(e) => setBlock(Number(e.target.value))}>
               {weeks.slice(1, -1).map((w) => (
@@ -280,7 +280,7 @@ function ProgrammeView({ id }: { id: string }) {
   const duplicate = async () => {
     const copy = programmeCopy(p, today);
     await db.programmes.add(copy);
-    toast(dated ? 'Copied. Set its start date to use it.' : 'Copied.');
+    if (dated) toast('Copied. Set a start date to use it.');
     nav(`/programme/${copy.id}`);
   };
 
@@ -294,8 +294,7 @@ function ProgrammeView({ id }: { id: string }) {
       action: 'Use as my schedule',
     });
     if (!ok) return;
-    const n = await applyWeekSchedule(p, sel.week);
-    toast(`${n} routine${n === 1 ? '' : 's'} now repeat every week.`);
+    await applyWeekSchedule(p, sel.week);
   };
   const scheduleCount = weekSchedule(p, sel.week).size;
 
@@ -339,11 +338,7 @@ function ProgrammeView({ id }: { id: string }) {
               <input type="checkbox" checked={dated} onChange={(e) => patch({ dated: e.target.checked })} />
               Calendar dates
             </label>
-            <p className="sub">
-              {dated
-                ? 'Each day falls on a date, from the start date on.'
-                : 'Weeks run Monday to Sunday, one after another, at your own pace.'}
-            </p>
+            {!dated && <p className="sub">Weeks run Monday to Sunday, at your own pace.</p>}
             <div className="grid-2">
               {dated && (
                 <Field label="Week 1 starts">
@@ -376,7 +371,6 @@ function ProgrammeView({ id }: { id: string }) {
                 Duplicate programme
               </button>
             </div>
-            <p className="sub">Tap any day below to set, change or move its session.</p>
           </div>
         ) : (
           <div className="card stack">
@@ -528,7 +522,6 @@ function ProgrammeView({ id }: { id: string }) {
             onApply={(slots) => {
               void patch({ slots });
               setCopying(false);
-              toast('Weeks copied.');
             }}
           />
         )}

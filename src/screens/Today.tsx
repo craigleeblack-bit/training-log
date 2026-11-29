@@ -40,7 +40,7 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
 
   return (
     <Sheet title="Something else" onClose={onClose}>
-      <p className="sub">Just for today. Your plan and next week stay as they are.</p>
+      <p className="sub">Just for today; your plan is unchanged.</p>
       {home && (
         <div className="card stack">
           <Field label="Quick session">
@@ -86,7 +86,6 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
           {Icon.pass}
           <div className="grow">
             <div className="title">Gym pass</div>
-            <div className="sub">Show a card or scan a code</div>
           </div>
           {Icon.chevRight}
         </Link>
@@ -94,7 +93,6 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
           {Icon.route}
           <div className="grow">
             <div className="title">Track a run, walk or ride</div>
-            <div className="sub">Records the route with GPS</div>
           </div>
           {Icon.chevRight}
         </Link>
@@ -103,7 +101,6 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
             <span className="space-ico">{SpaceIcon[spaceIconOf(s)]}</span>
             <div className="grow">
               <div className="title">{s.name}</div>
-              <div className="sub">A routine, or a quick session</div>
             </div>
             {Icon.chevRight}
           </Link>

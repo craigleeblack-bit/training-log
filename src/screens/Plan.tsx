@@ -16,10 +16,9 @@ const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'
 const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /** Pick the space something new belongs to. With only one space there is nothing to ask. */
-function SpacePick({ title, spaces, onPick, onClose }: { title: string; spaces: Space[]; onPick: (id: string) => void; onClose: () => void }) {
+function SpacePick({ spaces, onPick, onClose }: { spaces: Space[]; onPick: (id: string) => void; onClose: () => void }) {
   return (
-    <Sheet title={title} onClose={onClose}>
-      <p className="sub">Where does it happen?</p>
+    <Sheet title="Which space?" onClose={onClose}>
       <div className="card flush">
         {spaces.map((s) => (
           <button key={s.id} className="row" style={{ ['--space' as string]: displayColour(s.color) }} onClick={() => onPick(s.id)}>
@@ -37,15 +36,12 @@ function SpacePick({ title, spaces, onPick, onClose }: { title: string; spaces: 
 
 /** One routine on one day of the week: open it, move it to another day, or take it off. */
 function OnDaySheet({ routine, day, onClose }: { routine: Routine; day: number; onClose: () => void }) {
-  const { toast } = useFeedback();
   const move = async (to: number) => {
     await db.routines.update(routine.id, { days: movedDay(routine.days, day, to) });
-    toast(`${routine.name} moved to ${DAYS[to]}.`);
     onClose();
   };
   const takeOff = async () => {
     await db.routines.update(routine.id, { days: withoutDay(routine.days, day) });
-    toast(`${routine.name} is off ${DAYS[day]}s.`);
     onClose();
   };
   return (
@@ -376,7 +372,6 @@ export default function PlanScreen({
       )}
       {making && (
         <SpacePick
-          title={making.kind === 'programme' ? 'New programme' : 'New routine'}
           spaces={spaces}
           onPick={(id) => void create(making, id)}
           onClose={() => setMaking(undefined)}
@@ -474,7 +469,7 @@ export default function PlanScreen({
               </Link>
             );
           })}
-          {!routines.length && <div className="empty">No routines yet. A routine is a session you repeat: its exercises, sets and rests.</div>}
+          {!routines.length && <div className="empty">No routines yet. A routine is a session you repeat.</div>}
         </div>
 
         <SpacesSection />
@@ -506,7 +501,7 @@ export default function PlanScreen({
             );
           })}
           {!programmes.length && (
-            <div className="empty">Optional: a plan that changes week by week. Its weeks can become your weekly schedule.</div>
+            <div className="empty">Optional: a plan that changes week by week.</div>
           )}
         </div>
         {sheets}

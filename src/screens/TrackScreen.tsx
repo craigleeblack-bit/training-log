@@ -71,7 +71,7 @@ export default function TrackScreen() {
   };
 
   const finish = async () => {
-    const ok = await confirm({ title: 'Finish recording?', body: 'The route is saved with this session.', action: 'Finish' });
+    const ok = await confirm({ title: 'Finish recording?', action: 'Finish' });
     if (!ok || !rec) return;
     const track = await t.finish();
     if (!track) {
@@ -111,8 +111,7 @@ export default function TrackScreen() {
         {t.problem && <div className="notice warn">{t.problem}</div>}
         {t.gap != null && (
           <button className="notice warn" onClick={t.dismissGap}>
-            Nothing was recorded for {roughly(t.gap)} while the app was in the background. Keep the screen on and this app in front. Tap to
-            dismiss.
+            Nothing recorded for {roughly(t.gap)} while the app was in the background. Keep it in front.
           </button>
         )}
 
@@ -159,7 +158,7 @@ export default function TrackScreen() {
 
         <SplitList track={rec} limit={5} />
 
-        <p className="sub">The screen is kept awake. Recording needs it on, with this app in front: a locked phone stops it.</p>
+        <p className="sub">Keep this app in front: a locked phone stops recording.</p>
         <button className="btn ghost danger" onClick={discard}>
           Discard recording
         </button>
@@ -217,12 +216,10 @@ export default function TrackScreen() {
 
       <div className="card stack">
         <p>
-          Shows your route on a map with time, distance, pace and splits. Your phone will ask to share its location the first time.
+          Your phone will ask to share its location the first time.
         </p>
         <p className="sub">
-          A web app can only follow you while the screen is on and the app is in front, so the screen is kept awake for you: carry the
-          phone unlocked, in an armband or hand. For a run with the phone locked in a pocket, record with a watch or another app and
-          bring the GPX file in afterwards.
+          Recording only works with the screen on and this app in front. For a locked-pocket run, record elsewhere and import the GPX file.
         </p>
         {workout && <GpxImport workout={workout} />}
       </div>

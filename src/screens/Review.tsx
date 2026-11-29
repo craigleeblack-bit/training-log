@@ -96,7 +96,7 @@ function ExerciseIndex({ exercises, counts }: { exercises: Exercise[]; counts: M
   return (
     <>
       <SectionTitle>Exercises</SectionTitle>
-      <input className="input" type="search" placeholder="Search your exercises" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search your exercises" />
+      <input className="input" type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search your exercises" />
       {CATEGORIES.map((c) => {
         const list = done.filter((e) => categoryOf(e) === c).sort((a, b) => a.name.localeCompare(b.name));
         if (!list.length) return null;
@@ -122,7 +122,7 @@ function ExerciseIndex({ exercises, counts }: { exercises: Exercise[]; counts: M
           </div>
         );
       })}
-      {!done.length && <div className="empty">{needle ? 'No logged exercise matches.' : 'Finished sessions with sets logged show up here.'}</div>}
+      {!done.length && <div className="empty">{needle ? 'No logged exercise matches.' : 'Logged exercises show up here.'}</div>}
     </>
   );
 }
@@ -162,7 +162,6 @@ export default function Review() {
           {Icon.clock}
           <div className="grow">
             <div className="title">History</div>
-            <div className="sub">Every session you have logged</div>
           </div>
           {Icon.chevRight}
         </Link>
@@ -170,7 +169,6 @@ export default function Review() {
           {Icon.plan}
           <div className="grow">
             <div className="title">Calendar</div>
-            <div className="sub">Month by month</div>
           </div>
           {Icon.chevRight}
         </Link>

@@ -29,7 +29,7 @@ export default function PlanWorkspace() {
         <RoutineEdit key={id} embedded onAddExercises={roomy ? undefined : () => setLibraryOpen(true)} />
       ) : (
         <section className="ws-col ws-editor ws-none">
-          <p>Pick a routine on the left to edit it here, or + beside Routines to make one.</p>
+          <p>Pick a routine to edit, or add one with +.</p>
         </section>
       )}
       {showLibrary && routine && (

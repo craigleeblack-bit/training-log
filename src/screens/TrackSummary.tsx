@@ -37,8 +37,7 @@ export function GpxImport({ workout, className = 'btn', label = 'Import GPX file
     if (ref.current) ref.current.value = '';
     if (!file) return;
     try {
-      const track = await importGpx(await file.text(), workout);
-      toast(`Route added: ${formatDistance(track.metres)}.`);
+      await importGpx(await file.text(), workout);
     } catch (err) {
       toast(err instanceof Error ? err.message : 'That file could not be read.');
     }

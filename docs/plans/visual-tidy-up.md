@@ -273,11 +273,19 @@ Done: Timer matches the canvas board.
   keep. A lower-model subagent can make the list; the main model checks it.
   Done 29 November 2026: `docs/plans/word-sweep.md`, 79 numbered changes
   and about 75 kept.
-- [ ] The owner picks; then make the cuts.
-- [ ] Keep: warnings (kit a space does not have), empty states that say what
+- [x] The owner picks; then make the cuts.
+- [x] Keep: warnings (kit a space does not have), empty states that say what
   to do next, and anything about where data goes.
 
 Done: the owner has been through the list and the agreed cuts are in.
+
+**Built 29 November 2026.** The owner chose all 79 changes in
+`docs/plans/word-sweep.md`. A Sonnet subagent made the edits in 21 files
+under `src/screens`; every changed line was read on Opus. Beyond the words:
+the space-picking sheet in Plan is now titled "Which space?"; the toasts
+that only repeated what the screen shows are gone (routine moved, timer
+saved, pass saved, route added, weeks copied, and so on); a pass with no
+note shows nothing under its code. No test asserted on the old text.
 
 ## Decided by the owner (28 November 2026)
 

@@ -139,7 +139,6 @@ function SpecFields({ spec, onChange }: { spec: TimerSpec; onChange: (s: TimerSp
           <Adjust label="Cool-down" time step={30} value={spec.cooldown ?? 0} onChange={(v) => onChange({ ...spec, cooldown: v || undefined })} />
           <Toggle
             label="Finish on a rest"
-            hint="Keep the rest after the last round"
             on={!!spec.endWithRest}
             onChange={(v) => onChange({ ...spec, endWithRest: v || undefined })}
           />
@@ -173,7 +172,7 @@ export function Builder({
   onSaved?: (preset: TimerPreset) => void | Promise<void>;
   onClose: () => void;
 }) {
-  const { confirm, toast } = useFeedback();
+  const { confirm } = useFeedback();
   const [spec, setSpec] = useState<TimerSpec>(preset?.spec ?? STARTING[mode ?? 'intervals']);
   const [name, setName] = useState(preset?.name ?? startName ?? '');
   const total = specSeconds(spec);
@@ -184,7 +183,6 @@ export function Builder({
     const saved: TimerPreset = { id: preset?.id ?? uid(), name: label, spec, order: preset?.order ?? count };
     await db.timers.put(saved);
     await onSaved?.(saved);
-    toast(preset ? 'Timer updated.' : 'Timer saved.');
     onClose();
   };
 
@@ -199,7 +197,6 @@ export function Builder({
 
   const duplicate = async () => {
     await db.timers.add({ id: uid(), name: `${label} copy`, spec, order: count });
-    toast('Copy saved.');
     onClose();
   };
 
@@ -249,12 +246,11 @@ function Options({ onClose }: { onClose: () => void }) {
         />
       </div>
       <div className="adjust-list">
-        <Toggle label="Sound" hint="Beeps at each change and the last three seconds" on={prefs.sound} onChange={(sound) => setPrefs({ sound })} />
+        <Toggle label="Sound" hint="At each change and the last three seconds" on={prefs.sound} onChange={(sound) => setPrefs({ sound })} />
         <Toggle label="Vibration" on={prefs.vibrate} onChange={(vibrate) => setPrefs({ vibrate })} />
-        <Toggle label="Spoken cues" hint="Says the round, rest and finish aloud" on={prefs.voice} onChange={(voice) => setPrefs({ voice })} />
+        <Toggle label="Spoken cues" on={prefs.voice} onChange={(voice) => setPrefs({ voice })} />
         <Toggle label="Halfway beep" hint="In work phases of 20 seconds or more" on={prefs.halfway} onChange={(halfway) => setPrefs({ halfway })} />
       </div>
-      <p className="sub">The screen stays on while a timer runs.</p>
     </Sheet>
   );
 }

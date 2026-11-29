@@ -470,7 +470,7 @@ export function FocusExercise({
               rows={2}
               autoFocus={noting && !item.note}
               defaultValue={item.note ?? ''}
-              placeholder="A cue or reminder, shown here next time"
+              placeholder="Cue for next time"
               onBlur={async (e) => {
                 const note = e.target.value.trim() || undefined;
                 if (note !== item.note) {
@@ -568,7 +568,7 @@ function useSavedHint(): (saved: boolean) => Promise<void> {
     async (saved: boolean) => {
       if (!saved || (await getSetting<boolean>(SAVED_HINT))) return;
       await setSetting(SAVED_HINT, true);
-      toast('Saved for next time, in the routine too.');
+      toast('Saved to the routine.');
     },
     [toast],
   );
@@ -690,7 +690,7 @@ function ReorderList({
           </div>
         );
       })}
-      <p className="sub">Drag a row by its handle, or use the arrows. The routine keeps the new order for next time.</p>
+      <p className="sub">The routine keeps the new order.</p>
     </div>
   );
 }
@@ -724,7 +724,7 @@ export function RoutineList({
   const nav = useNavigate();
   const back = useBack('/');
   const timer = useTimer();
-  const { confirm, toast } = useFeedback();
+  const { confirm } = useFeedback();
   const ask = useAskClaude();
   const [sheet, setSheet] = useState<'wrap' | 'details' | 'pick' | 'swap'>();
   const [editList, setEditList] = useState(false);
@@ -932,7 +932,7 @@ export function RoutineList({
               <textarea
                 className="input"
                 defaultValue={w.notes ?? ''}
-                placeholder="Anything worth remembering next time"
+                placeholder="Notes for next time"
                 onBlur={(e) => patch({ notes: e.target.value.trim() || undefined })}
               />
             </label>
@@ -979,7 +979,7 @@ export function RoutineList({
               <Field label="Notes">
                 <textarea
                   defaultValue={w.notes ?? ''}
-                  placeholder="Anything worth remembering next time"
+                  placeholder="Notes for next time"
                   onBlur={(e) => patch({ notes: e.target.value.trim() || undefined })}
                 />
               </Field>
@@ -1055,7 +1055,6 @@ export function RoutineList({
                 onClick={async () => {
                   const r = routineFromWorkout(w, await db.routines.where('spaceId').equals(w.spaceId).count());
                   await db.routines.add(r);
-                  toast('Saved as a routine.');
                   nav(`/routine/${r.id}`);
                 }}
               >

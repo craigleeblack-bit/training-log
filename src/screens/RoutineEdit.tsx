@@ -101,7 +101,7 @@ export function ExerciseBrowser({
       {filtering && space && (
         <button type="button" className="kit-filter" onClick={() => setShowAll((v) => !v)}>
           {showAll
-            ? `Showing everything. Show only what ${space.name} has kit for`
+            ? `Showing all. Show only ${space.name} kit`
             : `Only what ${space.name} has kit for${heldBack ? `. Show ${heldBack} more` : ''}`}
         </button>
       )}
@@ -142,9 +142,7 @@ export function ExerciseBrowser({
             </button>
           );
         })}
-        {!matches.length && (
-          <div className="empty">{heldBack ? `No matches with the kit in ${space?.name}.` : 'No matching exercises.'}</div>
-        )}
+        {!matches.length && !!heldBack && <div className="empty">{`No matches with the kit in ${space?.name}.`}</div>}
       </div>
     </>
   );
@@ -217,7 +215,7 @@ function ItemForm({
       <Field label="Different reps each set (optional)">
         <input value={ladder} placeholder="A ladder: 1, 2, 3, 4, 5" onChange={(e) => setLadder(e.target.value)} />
       </Field>
-      {perSet && <p className="sub">{perSet.length} sets, with these as the target for each.</p>}
+      {perSet && <p className="sub">{perSet.length} sets, each to this target.</p>}
       <label className="inline">
         <input type="checkbox" checked={eachSide} onChange={(e) => setEachSide(e.target.checked)} />
         Log left and right separately
@@ -229,7 +227,7 @@ function ItemForm({
         </label>
       )}
       <Field label="Note for this routine">
-        <textarea value={note} placeholder="Cue or reminder shown while logging" onChange={(e) => setNote(e.target.value)} />
+        <textarea value={note} placeholder="Cue or reminder" onChange={(e) => setNote(e.target.value)} />
       </Field>
       <div className="grid-2">
         <button className="btn danger" onClick={onDelete}>
@@ -418,7 +416,6 @@ export default function RoutineEdit({
     <Field label="Description / prescription">
       <textarea
         defaultValue={routine.description ?? ''}
-        placeholder="Shown at the top of the session"
         onBlur={(e) => patch({ description: e.target.value.trim() || undefined })}
       />
     </Field>

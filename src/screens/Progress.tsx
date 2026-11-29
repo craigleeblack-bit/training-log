@@ -131,7 +131,7 @@ export function ProgressBody() {
               </Link>
             ))}
           </div>
-          <p className="sub">Only finished sessions count. "New" marks a best set within the range shown. Open an exercise for its chart and every record.</p>
+          <p className="sub">Finished sessions only. "New" marks a best in this range.</p>
         </>
       )}
     </>
