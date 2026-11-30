@@ -5,6 +5,7 @@ import { exportBackup, importBackup, validateBackup } from './backup';
 import {
   closedSlots,
   currentWeek,
+  lastItemFor,
   lastRoutineSession,
   lastTime,
   loadNumber,
@@ -300,6 +301,29 @@ describe('last time', () => {
     const db = freshDb();
     await db.sets.add({ id: '1', workoutId: 'a', exerciseId: 'press', date: '2026-11-10', setNo: 1 });
     expect(await lastTime(db, 'press')).toBeUndefined();
+  });
+});
+
+describe('how an exercise was last set up', () => {
+  it('takes the newest session that had it, leaving the note and grouping behind', async () => {
+    const db = freshDb();
+    await db.workouts.bulkAdd([
+      workout({ id: 'old', date: '2026-11-10', items: [{ id: 'a', exerciseId: 'press', sets: 3, reps: '8', load: '20 kg' }] }),
+      workout({
+        id: 'new',
+        date: '2026-11-17',
+        items: [{ id: 'b', exerciseId: 'press', sets: 5, reps: '5', load: '24 kg', rest: 120, note: 'Brace', group: 'g1' }],
+      }),
+      workout({ id: 'other', date: '2026-11-24', items: [{ id: 'c', exerciseId: 'row', sets: 4 }] }),
+    ]);
+    expect(await lastItemFor(db, 'press')).toEqual({ sets: 5, reps: '5', load: '24 kg', rest: 120 });
+  });
+
+  it('falls back to a routine, and is undefined for an exercise never used', async () => {
+    const db = freshDb();
+    await db.routines.add({ id: 'r', spaceId: 's1', name: 'R', logStyle: 'sets', order: 0, items: [{ id: 'i', exerciseId: 'curl', sets: 2, eachSide: true }] });
+    expect(await lastItemFor(db, 'curl')).toEqual({ sets: 2, eachSide: true });
+    expect(await lastItemFor(db, 'press')).toBeUndefined();
   });
 });
 

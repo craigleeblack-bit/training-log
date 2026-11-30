@@ -1,4 +1,4 @@
-import type { AppDB, ComplexPart, Exercise, Measure, Programme, ProgrammeSlot, Routine, SetEntry, Workout } from './schema';
+import type { AppDB, ComplexPart, Exercise, Measure, Programme, ProgrammeSlot, Routine, RoutineItem, SetEntry, Workout } from './schema';
 import { addDays, daysBetween, inWeek, weekDates, weekdayIndex } from '../lib/dates';
 
 export const slotKey = (s: Pick<ProgrammeSlot, 'week' | 'day'>): string => `${s.week}-${s.day}`;
@@ -143,6 +143,31 @@ export async function lastTime(
   const latest = rows[0];
   const sets = rows.filter((r) => r.workoutId === latest.workoutId).sort((a, b) => a.setNo - b.setNo);
   return { date: latest.date, workoutId: latest.workoutId, sets };
+}
+
+/** The parts of a routine item that are worth carrying over when the exercise is used again. */
+export type ItemTemplate = Pick<RoutineItem, 'sets' | 'reps' | 'load' | 'rest' | 'repsBySet' | 'eachSide'>;
+
+/**
+ * How an exercise was set up the last time it was used: sets, reps, load, rest (and a per-set
+ * ladder or "each side"). From the newest session that had it in, else from any routine that
+ * has it. Undefined when it has never been used. The note and superset grouping belong to the
+ * routine it was in, so they are left behind.
+ */
+export async function lastItemFor(db: AppDB, exerciseId: string): Promise<ItemTemplate | undefined> {
+  const pick = (i: RoutineItem): ItemTemplate => {
+    const t: ItemTemplate = { sets: i.sets, reps: i.reps, load: i.load, rest: i.rest, repsBySet: i.repsBySet, eachSide: i.eachSide };
+    // Leave out what is not set, so the item has no empty fields.
+    for (const k of Object.keys(t) as (keyof ItemTemplate)[]) if (t[k] === undefined) delete t[k];
+    return t;
+  };
+  const sessions = (await db.workouts.toArray())
+    .filter((w) => w.items.some((i) => i.exerciseId === exerciseId))
+    .sort((a, b) => b.date.localeCompare(a.date) || b.startedAt - a.startedAt);
+  const fromSession = sessions[0]?.items.find((i) => i.exerciseId === exerciseId);
+  if (fromSession) return pick(fromSession);
+  const fromRoutine = (await db.routines.toArray()).flatMap((r) => r.items).find((i) => i.exerciseId === exerciseId);
+  return fromRoutine ? pick(fromRoutine) : undefined;
 }
 
 /** What was done in a session, one line per exercise. */

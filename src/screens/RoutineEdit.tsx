@@ -10,6 +10,7 @@ import { Chips, Field, Icon, IconPicker, Page, SectionTitle, Sheet, parseNumber,
 import { activityLabel, guessActivity, knownActivity, pictureOf } from '../lib/activities';
 import { ACTIVITY_OPTIONS, ActivityIcon, ExercisePicture } from '../icons';
 import RoutineTable from './RoutineTable';
+import { makeFullRoutine } from '../actions';
 import { displayColour } from '../lib/colours';
 
 const WEEKDAY_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -438,6 +439,11 @@ export default function RoutineEdit({
               Add exercises
             </button>
           )}
+          {routine.single && (
+            <button className="btn small ghost" onClick={() => void makeFullRoutine(routine.id)}>
+              Make it a full routine
+            </button>
+          )}
           <button className="btn small ghost" onClick={duplicate}>
             Duplicate
           </button>
@@ -551,6 +557,18 @@ export default function RoutineEdit({
               }}
             >
               Reorder exercises
+            </button>
+          )}
+          {/* A single exercise on the week is hidden from the routine lists until made a full routine. */}
+          {routine.single && (
+            <button
+              className="btn block"
+              onClick={() => {
+                setMenu(false);
+                void makeFullRoutine(routine.id);
+              }}
+            >
+              Make it a full routine
             </button>
           )}
           <button

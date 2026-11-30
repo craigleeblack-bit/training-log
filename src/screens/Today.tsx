@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Routine, type Space } from '../db/schema';
+import { db, type Exercise, type Routine, type Space } from '../db/schema';
 import type { WeekCell } from '../db/queries';
 import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayLong } from '../lib/dates';
 import { activityLabel, activityOf, knownActivity, spaceIconOf, type ActivityKey as Activity } from '../lib/activities';
@@ -12,21 +12,24 @@ import { useTrack } from '../trackContext';
 import { ActivityIcon, SpaceIcon } from '../icons';
 import { Field, Icon, Sheet, useBusy } from '../ui';
 import { displayColour } from '../lib/colours';
+import { ExercisePicker } from './RoutineEdit';
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
 /**
  * The "+" sheet: everything off the schedule. Any routine, run once, or an empty quick session by
- * name; neither touches the routine or the weekly schedule (that is Plan's job), and a routine on
- * today's schedule counts for today's card (`startWorkout`). Then the gym pass, tracking a route,
- * and each space, which used to be on the Week page.
+ * name, or a single exercise; none touches the routine or the weekly schedule (that is Plan's job),
+ * and a routine on today's schedule counts for today's card (`startWorkout`). Then the gym pass,
+ * tracking a route, and each space, which used to be on the Week page.
  */
 function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines: Routine[]; onClose: () => void }) {
   const nav = useNavigate();
   const [name, setName] = useState('');
+  const [picking, setPicking] = useState(false);
   const spaceById = new Map(spaces.map((s) => [s.id, s]));
   const spaceOrder = new Map(spaces.map((s, i) => [s.id, i]));
-  const sorted = [...routines].sort(
+  // A single exercise on the week is stored as a routine, but it is not listed here: it has its own row.
+  const sorted = routines.filter((r) => !r.single).sort(
     (a, b) => (spaceOrder.get(a.spaceId) ?? 99) - (spaceOrder.get(b.spaceId) ?? 99) || a.order - b.order || a.name.localeCompare(b.name),
   );
 
@@ -37,6 +40,16 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
     onClose();
     nav(`/workout/${workoutId}`);
   });
+  // A single exercise goes straight to its inputs, skipping the one-item list. Back comes here.
+  const goSingle = run(async (exercise: Exercise) => {
+    const workoutId = await startWorkout({ exercise });
+    const item = (await db.workouts.get(workoutId))?.items[0];
+    onClose();
+    nav(item ? `/workout/${workoutId}/exercise/${item.id}` : `/workout/${workoutId}`);
+  });
+
+  // Choosing the exercise takes the sheet's place; closing it comes back to this sheet.
+  if (picking) return <ExercisePicker title="Single exercise" onClose={() => setPicking(false)} onPick={(e) => void goSingle(e)} />;
 
   return (
     <Sheet title="Something else" onClose={onClose}>
@@ -48,6 +61,15 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
         </Field>
         <button className="btn primary block" disabled={busy} onClick={() => void go(() => startWorkout({ title: name.trim() || undefined }))}>
           Start
+        </button>
+      </div>
+      <div className="card flush">
+        <button className="row" disabled={busy} onClick={() => setPicking(true)}>
+          {Icon.plus}
+          <div className="grow">
+            <div className="title">Single exercise</div>
+          </div>
+          {Icon.chevRight}
         </button>
       </div>
       {sorted.length > 0 && (

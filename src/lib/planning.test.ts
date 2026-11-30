@@ -88,6 +88,11 @@ describe('copies', () => {
     expect(c.items[0].id).not.toBe('i1');
   });
 
+  it('a copy of a single exercise is a full routine', () => {
+    const r = { id: 'r1', spaceId: 's1', name: 'Press', logStyle: 'sets' as const, order: 0, single: true, days: [2], items: [{ id: 'i1', exerciseId: 'e1' }] };
+    expect('single' in routineCopy(r, 1)).toBe(false);
+  });
+
   it('starts a programme copy afresh, off the Today screen', () => {
     const c = programmeCopy(programme, '2027-01-04');
     expect(c).toMatchObject({ name: 'Recon copy', startDate: '2027-01-04', active: false });

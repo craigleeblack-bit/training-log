@@ -1,7 +1,20 @@
 # Status
 
-Last updated 29 November 2026. Work happens on `further-development`;
+Last updated 30 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
+
+## Built on `further-development`, not published: a single exercise
+
+All of `docs/plans/single-exercise.md`. Today's "+" has a "Single exercise"
+row: pick one and you land on its inputs, set up as last time (else 3 sets),
+and it shows as a One-off card; no routine is made. On Plan, a day's "+" asks
+"A routine" or "A single exercise"; a single is a one-exercise routine flagged
+`single`, a piece on the week (ticks its card, shows "last time") but hidden
+from the routine lists. Taken off its last day it is deleted; "Make it a full
+routine" (piece sheet, or the routine's "⋯") brings it into the lists.
+Checked in the preview at 375 px: the "+" sheet, landing on the inputs, Back
+to Today, the Plan day choice, adding and taking off a single. Not on the
+phone.
 
 ## Published 29 November 2026 (commit `55baecc`): reliability release
 
@@ -178,7 +191,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 221 tests pass and the build is clean.
+Nothing half-built. 228 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -201,6 +214,10 @@ Nothing half-built. 221 tests pass and the build is clean.
   routes while a second device is still syncing its sessions in.
 
 ## Next
+
+- **Single exercise:** built on `further-development`. Next: the owner tries
+  it on the phone (checklist in `docs/plans/single-exercise.md`), then says
+  whether to merge to `main`, which publishes.
 
 - **Reliability release:** built on `further-development` (above). Next: the
   owner tries it (checklist under Verification in `docs/plans/reliability.md`),

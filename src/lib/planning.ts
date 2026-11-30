@@ -100,7 +100,9 @@ export async function applyWeekSchedule(p: Programme, week: number): Promise<num
 
 /** A copy of a routine with its own identity, ready to be changed without touching the original. */
 export function routineCopy(r: Routine, order: number, name = `${r.name} copy`): Routine {
-  return { ...r, id: uid(), name, order, items: r.items.map((i) => ({ ...i, id: uid() })) };
+  // A copy of a single exercise is a full routine, so it shows in the lists rather than hiding.
+  const { single: _single, ...rest } = r;
+  return { ...rest, id: uid(), name, order, items: r.items.map((i) => ({ ...i, id: uid() })) };
 }
 
 /** A fresh run of a programme from a new start date. It starts with no sessions logged against it. */

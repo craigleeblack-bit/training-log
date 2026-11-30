@@ -109,6 +109,12 @@ export interface Routine {
   days?: number[];
   items: RoutineItem[];
   order: number;
+  /**
+   * A single exercise put on the week by itself: a routine with one item, named after the
+   * exercise, kept out of the routine lists. Optional and not indexed, so it needed no new
+   * database version.
+   */
+  single?: boolean;
 }
 
 export interface ProgrammeSlot {

@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Programme, type Routine, type Space, type Workout } from '../db/schema';
+import { db, type Exercise, type Programme, type Routine, type Space, type Workout } from '../db/schema';
 import { programmeProgress } from '../db/queries';
 import { repeatLabel } from '../lib/dates';
 import { activityOf, spaceIconOf } from '../lib/activities';
-import { movedDay, routinesByDay, withDay, withoutDay } from '../lib/planning';
-import { newProgramme, newRoutine } from '../actions';
+import { movedDay, routinesByDay, withDay } from '../lib/planning';
+import { makeFullRoutine, newProgramme, newRoutine, newSingleRoutine, takeOffDay } from '../actions';
 import { ActivityIcon, SpaceIcon } from '../icons';
 import { Icon, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { SpaceForm, SpacesSection } from './Spaces';
 import { displayColour } from '../lib/colours';
+import { ExercisePicker } from './RoutineEdit';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -34,15 +35,24 @@ function SpacePick({ spaces, onPick, onClose }: { spaces: Space[]; onPick: (id: 
   );
 }
 
-/** One routine on one day of the week: open it, move it to another day, or take it off. */
+/**
+ * One routine on one day of the week: open it, move it to another day, or take it off. A single
+ * exercise can also be made a full routine; taken off its last day, it is deleted (`takeOffDay`).
+ */
 function OnDaySheet({ routine, day, onClose }: { routine: Routine; day: number; onClose: () => void }) {
+  const nav = useNavigate();
   const move = async (to: number) => {
     await db.routines.update(routine.id, { days: movedDay(routine.days, day, to) });
     onClose();
   };
   const takeOff = async () => {
-    await db.routines.update(routine.id, { days: withoutDay(routine.days, day) });
+    await takeOffDay(routine, day);
     onClose();
+  };
+  const makeFull = async () => {
+    await makeFullRoutine(routine.id);
+    onClose();
+    nav(`/routine/${routine.id}`);
   };
   return (
     <Sheet title={routine.name} onClose={onClose}>
@@ -64,11 +74,40 @@ function OnDaySheet({ routine, day, onClose }: { routine: Routine; day: number; 
         </div>
       </div>
       <Link to={`/routine/${routine.id}`} className="btn block">
-        Open the routine
+        {routine.single ? 'Sets and reps' : 'Open the routine'}
       </Link>
+      {routine.single && (
+        <button className="btn block" onClick={makeFull}>
+          Make it a full routine
+        </button>
+      )}
       <button className="btn ghost danger block" onClick={takeOff}>
         Take it off {DAYS[day]}s
       </button>
+    </Sheet>
+  );
+}
+
+/** The day's "+": a routine, or a single exercise. */
+function AddKindSheet({ day, onRoutine, onSingle, onClose }: { day: number; onRoutine: () => void; onSingle: () => void; onClose: () => void }) {
+  return (
+    <Sheet title={`Add to ${DAYS[day]}`} onClose={onClose}>
+      <div className="card flush">
+        <button className="row" onClick={onRoutine}>
+          {Icon.plus}
+          <div className="grow">
+            <div className="title">A routine</div>
+          </div>
+          {Icon.chevRight}
+        </button>
+        <button className="row" onClick={onSingle}>
+          {Icon.plus}
+          <div className="grow">
+            <div className="title">A single exercise</div>
+          </div>
+          {Icon.chevRight}
+        </button>
+      </div>
     </Sheet>
   );
 }
@@ -118,7 +157,7 @@ function AddToDaySheet({
   );
 }
 
-type Making = { kind: 'routine'; day?: number } | { kind: 'programme' };
+type Making = { kind: 'routine'; day?: number } | { kind: 'programme' } | { kind: 'single'; day: number; exercise: Exercise };
 
 /** The space (or "programmes") folded open on the phone Plan. Kept outside the screen so it
  *  stays open after visiting a routine and coming back; it is forgotten when the app closes. */
@@ -166,7 +205,7 @@ function JigsawWeek({
             <button
               type="button"
               className={`jig-add${list.length ? '' : ' wide'}`}
-              aria-label={`Add a routine to ${DAYS[day]}`}
+              aria-label={`Add to ${DAYS[day]}`}
               onClick={() => onAdd(day)}
             >
               {Icon.plus}
@@ -313,7 +352,10 @@ export default function PlanScreen({
   const { id: openId } = useParams();
   const { toast } = useFeedback();
   const [onDay, setOnDay] = useState<{ routineId: string; day: number }>();
+  // The day whose "+" was tapped, at each step: what kind, which routine, which exercise.
+  const [askKind, setAskKind] = useState<number>();
   const [adding, setAdding] = useState<number>();
+  const [pickingFor, setPickingFor] = useState<number>();
   const [making, setMaking] = useState<Making>();
 
   const data = useLiveQuery(async () => {
@@ -330,7 +372,8 @@ export default function PlanScreen({
   const spaceById = new Map(spaces.map((s) => [s.id, s]));
   const spaceOrder = new Map(spaces.map((s, i) => [s.id, i]));
   const byDay = routinesByDay(routines);
-  const sortedRoutines = [...routines].sort(
+  // Single exercises are pieces on the week, but not listed with the routines.
+  const sortedRoutines = routines.filter((r) => !r.single).sort(
     (a, b) => (spaceOrder.get(a.spaceId) ?? 99) - (spaceOrder.get(b.spaceId) ?? 99) || a.order - b.order || a.name.localeCompare(b.name),
   );
   const sortedProgrammes = [...programmes].sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name));
@@ -349,7 +392,9 @@ export default function PlanScreen({
   const create = async (m: Making, spaceId: string) => {
     setMaking(undefined);
     setAdding(undefined);
-    if (m.kind === 'programme') nav(`/programme/${await newProgramme(spaceId)}`);
+    setPickingFor(undefined);
+    if (m.kind === 'single') await newSingleRoutine(m.exercise, spaceId, [m.day]);
+    else if (m.kind === 'programme') nav(`/programme/${await newProgramme(spaceId)}`);
     else nav(`/routine/${await newRoutine(spaceId, m.day !== undefined ? [m.day] : undefined)}`);
   };
 
@@ -357,6 +402,33 @@ export default function PlanScreen({
   const sheets = (
     <>
       {chosen && onDay && <OnDaySheet routine={chosen} day={onDay.day} onClose={() => setOnDay(undefined)} />}
+      {askKind !== undefined && (
+        <AddKindSheet
+          day={askKind}
+          onRoutine={() => {
+            setAskKind(undefined);
+            setAdding(askKind);
+          }}
+          onSingle={() => {
+            setAskKind(undefined);
+            setPickingFor(askKind);
+          }}
+          onClose={() => setAskKind(undefined)}
+        />
+      )}
+      {pickingFor !== undefined && (
+        <ExercisePicker
+          title={`Add to ${DAYS[pickingFor]}`}
+          // With one space, the kit it has is known; with more, the space is asked after.
+          spaceId={spaces.length === 1 ? spaces[0].id : undefined}
+          onClose={() => setPickingFor(undefined)}
+          onPick={(exercise) => {
+            const day = pickingFor;
+            setPickingFor(undefined);
+            make({ kind: 'single', day, exercise });
+          }}
+        />
+      )}
       {adding !== undefined && (
         <AddToDaySheet
           day={adding}
@@ -390,7 +462,7 @@ export default function PlanScreen({
           spaceById={spaceById}
           icon={icon}
           onPiece={(routineId, day) => setOnDay({ routineId, day })}
-          onAdd={setAdding}
+          onAdd={setAskKind}
         />
         <SectionTitle>Routines</SectionTitle>
         <FoldedLists
@@ -433,7 +505,7 @@ export default function PlanScreen({
                 ))}
                 {!list.length && <span className="plan-rest">Rest</span>}
               </div>
-              <button className="icon-btn" aria-label={`Add a routine to ${DAYS[day]}`} onClick={() => setAdding(day)}>
+              <button className="icon-btn" aria-label={`Add to ${DAYS[day]}`} onClick={() => setAskKind(day)}>
                 {Icon.plus}
               </button>
             </div>
@@ -469,7 +541,7 @@ export default function PlanScreen({
               </Link>
             );
           })}
-          {!routines.length && <div className="empty">No routines yet. A routine is a session you repeat.</div>}
+          {!sortedRoutines.length && <div className="empty">No routines yet. A routine is a session you repeat.</div>}
         </div>
 
         <SpacesSection />

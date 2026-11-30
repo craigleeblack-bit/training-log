@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { db, TABLES, type Routine, type Track } from './db/schema';
+import { db, TABLES, type Exercise, type Routine, type Track } from './db/schema';
 import { scheduleWeek } from './db/queries';
 import { setItemRest } from './lib/logging';
-import { deleteSpace, deleteWorkout, startWorkout } from './actions';
+import { deleteSpace, deleteWorkout, makeFullRoutine, newSingleRoutine, startWorkout, takeOffDay } from './actions';
 
 const routine: Routine = {
   id: 'r-mwf',
@@ -119,6 +119,63 @@ describe('deleting takes the routes too', () => {
     await db.tracks.bulkAdd([route('ta', a), route('tb', b)]);
     await deleteSpace('s1');
     expect((await db.tracks.toArray()).map((t) => t.id)).toEqual(['tb']);
+  });
+});
+
+describe('a single exercise', () => {
+  const press: Exercise = { id: 'e1', name: 'Overhead press', measure: 'weight_reps', links: [] };
+
+  it('from "+": a one-off named after it, set up as last time, with no routine made', async () => {
+    await db.workouts.add({
+      id: 'old', date: '2026-11-16', startedAt: 1, spaceId: 's1', title: 'Upper', status: 'done', logStyle: 'sets',
+      items: [{ id: 'x', exerciseId: 'e1', sets: 5, reps: '5', load: '20 kg', note: 'Brace' }],
+    });
+    const id = await startWorkout({ spaceId: 's1', exercise: press, date: '2026-11-25' });
+    const w = (await db.workouts.get(id))!;
+    expect(w).toMatchObject({ title: 'Overhead press', logStyle: 'sets', routineId: undefined, scheduleDay: undefined });
+    expect(w.items).toHaveLength(1);
+    expect(w.items[0]).toMatchObject({ exerciseId: 'e1', sets: 5, reps: '5', load: '20 kg' });
+    expect(w.items[0].note).toBeUndefined();
+    expect(await db.routines.count()).toBe(0);
+    // Tapping it again the same day carries on with the same session.
+    expect(await startWorkout({ spaceId: 's1', exercise: press, date: '2026-11-25' })).toBe(id);
+  });
+
+  it('never used before: 3 sets, each side for a one-sided exercise', async () => {
+    const id = await startWorkout({ spaceId: 's1', exercise: { ...press, unilateral: true }, date: '2026-11-25' });
+    expect((await db.workouts.get(id))!.items[0]).toMatchObject({ exerciseId: 'e1', sets: 3, eachSide: true });
+  });
+
+  it('from Plan: a routine on that day that ticks the day’s card, and no twin', async () => {
+    const rid = await newSingleRoutine(press, 's1', [2]);
+    const single = (await db.routines.get(rid))!;
+    expect(single).toMatchObject({ name: 'Overhead press', single: true, days: [2] });
+    expect(single.items).toMatchObject([{ exerciseId: 'e1', sets: 3 }]);
+    // Adding it to Friday too adds the day to the same one.
+    expect(await newSingleRoutine(press, 's1', [4])).toBe(rid);
+    expect((await db.routines.get(rid))?.days).toEqual([2, 4]);
+    expect(await db.routines.count()).toBe(1);
+
+    // Started on Wednesday (from its card or anywhere), it ticks Wednesday's card.
+    const id = await startWorkout({ spaceId: 's1', routine: (await db.routines.get(rid))!, date: '2026-11-25' });
+    await db.workouts.update(id, { status: 'done' });
+    const week = scheduleWeek(await db.routines.toArray(), await db.workouts.toArray(), '2026-11-23');
+    expect(week[2].map((c) => c.state)).toEqual(['done']);
+    expect(week[4].map((c) => c.state)).toEqual(['open']);
+  });
+
+  it('is deleted when taken off its last day; a full routine is not', async () => {
+    const rid = await newSingleRoutine(press, 's1', [0, 2]);
+    await takeOffDay((await db.routines.get(rid))!, 0);
+    expect((await db.routines.get(rid))?.days).toEqual([2]);
+    await takeOffDay((await db.routines.get(rid))!, 2);
+    expect(await db.routines.get(rid)).toBeUndefined();
+
+    const again = await newSingleRoutine(press, 's1', [1]);
+    await makeFullRoutine(again);
+    expect((await db.routines.get(again))?.single).toBeUndefined();
+    await takeOffDay((await db.routines.get(again))!, 1);
+    expect((await db.routines.get(again))?.days).toBeUndefined();
   });
 });
 
