@@ -3,9 +3,9 @@
 Last updated 30 November 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
-## Built on `further-development`, not published: a single exercise
+## Published 30 November 2026 (commit `baf456f`): a single exercise
 
-All of `docs/plans/single-exercise.md`. Today's "+" has a "Single exercise"
+All of `docs/plans/single-exercise.md`, published with the owner's say-so. Today's "+" has a "Single exercise"
 row: pick one and you land on its inputs, set up as last time (else 3 sets),
 and it shows as a One-off card; no routine is made. On Plan, a day's "+" asks
 "A routine" or "A single exercise"; a single is a one-exercise routine flagged
@@ -215,9 +215,9 @@ Nothing half-built. 228 tests pass and the build is clean.
 
 ## Next
 
-- **Single exercise:** built on `further-development`. Next: the owner tries
-  it on the phone (checklist in `docs/plans/single-exercise.md`), then says
-  whether to merge to `main`, which publishes.
+- **Single exercise:** published. Next: the owner tries it on the phone
+  (checklist in `docs/plans/single-exercise.md`; reopen the app once to pick
+  up the update).
 
 - **Reliability release:** built on `further-development` (above). Next: the
   owner tries it (checklist under Verification in `docs/plans/reliability.md`),
