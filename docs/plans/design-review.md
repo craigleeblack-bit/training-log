@@ -143,7 +143,19 @@ then published on its own and tried by the owner on the phone.
 Done: nothing looks broken anywhere; the measure on Today and Plan shows
 only scale values for the parts rebuilt.
 
-### 2. The doing screens: Today, the routine, the exercise
+### 2. Tab bar: Today, Timer, More
+
+- [ ] On the phone, the bottom bar is Today, Timer, More. More is a page
+  (`/more`) listing Plan, Review, Library and Settings as a `.list`; those
+  screens show More as the active tab.
+- [ ] Settings leaves Today's header (it is under More), so the header is
+  the day and the date only.
+- [ ] The wide workspace (960 px and up) keeps its tabs as now (decided
+  here, not by the owner: setting up happens there).
+
+Done: three tabs on the phone; every screen still reachable in two taps.
+
+### 3. The doing screens: Today, the routine, the exercise
 
 - [ ] Today: the card and the strip on the tokens; "+" slot 48 px; a clearer
   in-progress state (see question 3).
@@ -156,7 +168,7 @@ only scale values for the parts rebuilt.
 Done: on a usual visit each screen shows only what to do. Owner tries a
 whole session on the phone.
 
-### 3. Week and Plan
+### 4. Week and Plan
 
 - [ ] Week: `--text-title` header; day labels line up with the middle of
   their block; Rest as a `.note`-styled line.
@@ -164,7 +176,7 @@ whole session on the phone.
   than "Routines"; the space rows as a `.list`.
 - [ ] Edit routine: the "needs kit" warning as a warning `.note`.
 
-### 4. Timer, Review, Library, Settings
+### 5. Timer, Review, Library, Settings
 
 - [ ] Timer: saved timers as a `.list`; "New" tiles fit their labels.
 - [ ] Review: stat tiles on one grid with no orphan; a stat with no data
@@ -172,7 +184,7 @@ whole session on the phone.
 - [ ] Library: notes and empty states as `.note`.
 - [ ] Settings: `--text-heading` title; cards on the tokens.
 
-### 5. Sweep
+### 6. Sweep
 
 - [ ] Every remaining `font-size`, `border-radius` and padding in px in
   `styles.css` either uses a token or carries a comment saying why not.
@@ -186,7 +198,7 @@ three weights and four radii.
 
 - Each step: before and after screenshots at 375 px, light and dark; the
   measuring script; `npm test`; `npm run build`.
-- No new automated tests: this is looks only. If step 2's target line
+- No new automated tests: this is looks only. If step 3's target line
   needs new logic, it goes in `src/lib` with a test.
 - The real check is the owner on the phone after each published step. What
   should feel different: the screens look like one app; a usual visit shows
@@ -198,11 +210,13 @@ three weights and four radii.
 
 Asked one at a time; answers recorded here.
 
-1. **How far should the phone go towards "do only"?** Recommended: keep
-   the five tabs; take set-up controls off the doing screens (routine,
-   exercise) and leave them in Plan and on the computer. Alternative: the
-   phone's bar becomes Today, Timer, Review, with Plan and Library under a
-   "More". *Open.*
+1. **How far should the phone go towards "do only"?** *Answered 1
+   December 2026:* the phone's tab bar shows **Today, Timer, More**; More
+   holds Plan, Review, Library and Settings. On the phone, adding and
+   editing exercises is mostly for impromptu sessions; routines are
+   secondary there and mostly edited on the computer. (Step 2 below. The
+   owner's note on routines changing from the day's session is under
+   "Ideas noticed": it is logging behaviour, not looks.)
 2. **What each row on the routine screen shows.** Recommended: the name
    and today's target ("3 × 8 · 12 kg"), so the plan for the session is
    readable without opening each exercise. Alternative: names only, as now.
@@ -224,6 +238,11 @@ Asked one at a time; answers recorded here.
 - **Core:** there is no `docs/prd.md`. "The phone is for doing, the
   computer is for setting up" is a product rule worth writing into one,
   with the tiers, before more passes like this.
-- **Next:** the phone's tab bar cut to the doing tabs (question 1's
-  alternative), once the owner has lived with step 2.
+- **Core (the owner's words, 1 December 2026):** routines are changed by
+  the day's session. Small differences carry forward on their own (do
+  different reps, and next time shows what you did). A more structured
+  change asks "Make this change to the routine?". Today the exercise screen
+  writes sets, reps, load, rest and the note back to the routine without
+  asking, so this changes how logging works (`src/lib/logging.ts`). It
+  needs its own plan, and deciding which changes count as "structured".
 - **Later:** splitting `styles.css` (5,081 lines) into one file per screen.
