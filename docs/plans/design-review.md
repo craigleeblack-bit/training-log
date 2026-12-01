@@ -1,0 +1,229 @@
+# Design review: one look, less on the screen
+
+Planned 1 December 2026, after a fresh-eyes review of the published app
+(`main` at `baf456f`) in the preview at 375 px, light and dark. Looks and
+layout only: nothing stored changes.
+
+**Why.** The owner's rule: nine visits in ten, the app should show only what
+to do on that occasion. Setting up and changing things happens on the
+computer. "Discipline is freedom": a quiet, steady screen leaves room for
+the parts that need thought. The visual tidy-up (`visual-tidy-up.md`) fixed
+the colours and cut the sentences. What is left is that the app still looks
+assembled screen by screen rather than designed once.
+
+**Priority.** This is polish. There is no `docs/prd.md` to check tiers
+against (see "Ideas noticed"). The nearest core work it jumps ahead of:
+trying the 28–30 November work on the phone, and the later exercise-screen
+passes in `exercise-screen.md` (rounds done, the current week, the EMOM
+dial). The owner decides.
+
+**Before step 1.** The owner tries the published tidy-up on the phone
+(reopen the app once to pick up the update): Today, Week, Plan, one
+routine's edit screen, Timer. A new design pass shouldn't build on screens
+he hasn't seen.
+
+## Critique
+
+Screenshots, light and dark, are in the session notes folder (outside the
+repository, as they show a local test log).
+
+### What a usual visit shows, and what of it is noise
+
+The usual visit is Today → a routine → an exercise → log the sets → finish.
+
+- **Today:** the day, the week strip, today's card, a "+" and five tabs.
+  Good. Noise: the dashed "+" is 63 px tall, over half a card, so it reads
+  as a second thing to do. The in-progress state is a 6 px dot where the
+  play button was, easy to miss (worse in dark mode).
+- **Routine (the session list):** "Strength" and "Garage" chips and a
+  "Reorder" button at the top are set-up, not doing. Each row shows only the
+  name: what to do (3 × 8 · 12 kg) is one tap further in. Each row and the
+  Finish button carry a coloured left stripe, from the old design; nothing
+  else in the app uses it now.
+- **Exercise:** the weight and reps cards and the "Log 12 × 6 then rest
+  1:00" button are right. Noise: the Sets and Rest steppers (set-up, every
+  visit), and "Set 1 Now / Next / Next" as three boxes when a line of dots
+  or "Set 1 of 3" would say it.
+- **Plan, Edit routine, Library, Settings, most of Review:** set-up and
+  reading screens. Fine to be fuller, but they set the app's look, so they
+  need the same parts as the doing screens.
+- **Timer:** the black stopwatch panel is the loudest thing in the app, on
+  a screen used now and then (approved on the canvas; left alone here).
+  "Countdown" is cramped in its tile.
+
+### Where the look is uneven (measured, not eyeballed)
+
+- **Type:** 27 different text sizes from 11 px to 48 px, and eight weights
+  (400 to 700, including 560, 620, 650, 680). Page titles alone come in five
+  sizes: Today 33.6, Plan/Timer/Review/Library 30.4, Week 28, Settings 21.6,
+  the routine screen 16.
+- **Corners:** 13 different radii (9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26,
+  999 px, 50%). Today's card is 24, Week's blocks 16, Plan's pieces 12,
+  Timer's list 22, Review's tiles 14.
+- **Padding:** cards use 14/14, 16/16, 18/18, 20/16 and 14/18.
+- **Headers:** five patterns (Today's own, Week's own, `Page` large,
+  `Page` with back, the session screens' own).
+- **Cards:** at least five looks for "a thing in a box": Today's large
+  card, Week's outlined block, Plan's tinted piece, grouped rows (Timer,
+  Library, Plan's spaces), and the striped session rows.
+- **The cause:** colours are tokens (the tidy-up did that), but sizes are
+  not. `styles.css` is 5,081 lines with 168 `font-size` and 129
+  `border-radius` values typed by hand, so each screen drifted on its own.
+
+### The post-it notes
+
+There are no post-its left in the published app: Week became rows on 29
+November and the last post-it rules went with them. If the phone still
+shows post-its, it is on an old copy (reopen the app once).
+
+What makes Three Hats' notes look neater is not the post-it idea. It is
+that every note has the same anatomy (a small tag line, a 16 px title, a
+13 px muted line, a meta row) at fixed gaps, and its colour is three tokens
+(fill, edge, ink), so the text is tinted to match the paper. The lesson for
+this app: one note style with a fixed anatomy, and sizes from a scale.
+
+## The design system
+
+All in one new file, `src/tokens.css`, imported before `styles.css`, light
+and dark. Screens use the tokens and a handful of shared classes; no px
+values for type, spacing or corners in rules.
+
+**Type** (the phone's own font, as now). Three weights only: 400, 600, 700.
+
+| Token | Size / weight | For |
+|---|---|---|
+| `--text-display` | 34 / 700 | the one thing on a doing screen: Today's day, the exercise name |
+| `--text-title` | 28 / 700 | tab titles (Plan, Timer, Review, Library) and Week |
+| `--text-heading` | 20 / 600 | sub-page titles (Settings, a space, the routine screen) |
+| `--text-body` | 16 / 400, 600 for names | rows, card titles, buttons |
+| `--text-small` | 14 / 400 | second lines, notes |
+| `--text-label` | 12 / 600, capitals | section labels, day letters |
+| `--text-number` | 48 / 600 | stepper values, the stopwatch |
+
+**Spacing**, on a 4 px grid: `--sp-1` 4, `--sp-2` 8, `--sp-3` 12,
+`--sp-4` 16, `--sp-5` 24, `--sp-6` 32. The page gutter is 16; cards pad 16;
+cards sit 12 apart; sections 24 apart; a section label sits 8 above its card.
+
+**Corners:** `--r-sm` 8 (small buttons, chips' insides), `--r-md` 12 (rows
+on their own, inputs, Plan's pieces), `--r-lg` 16 (cards, sheets),
+`--r-pill` 999. Circles stay 50%.
+
+**One card** (`.card`): surface on the ground, `--r-lg`, 16 padding, no
+border, the existing hairline shadow in light and none in dark. A space's
+colour shows through its icon tile only, never a stripe. A **list card**
+(`.list`) is the same card holding rows: 52 px minimum, 12 × 16 padding,
+hairline dividers, chevron or action on the right.
+
+**One note** (`.note`): for anything that is information rather than an
+action: Library notes, the "needs kit" warning, Form lines, empty states,
+Week's "Rest". `--surface-2` fill (or the warning tint), `--r-md`, 12 × 16
+padding, an optional 20 px icon on the left in `--muted`, `--text-small`.
+No border, shadow or tilt. A note with a title uses `--text-body` 600 for
+it, 4 px above the line.
+
+**Buttons:** primary (ink fill, 52 px tall, `--r-md`), secondary (surface,
+hairline edge), quiet (text only), icon button (44 px). The dashed "+" slot
+is 48 px tall.
+
+## Steps
+
+Each step is checked in the preview at 375 px, light and dark, against the
+step's own screenshots from before; then `npm test` and `npm run build`;
+then published on its own and tried by the owner on the phone.
+
+### 1. Tokens and shared parts
+
+- [ ] `src/tokens.css` with the scales above, light and dark; imported first.
+- [ ] `.card`, `.list`, `.note`, `.section-label` and the four buttons
+  rebuilt on the tokens in `styles.css`; `Page` in `src/ui.tsx` gives the
+  two header patterns (tab title; back + heading + actions).
+- [ ] A measuring script in the session notes (not the repo) that lists the
+  text sizes, weights and radii in use on a screen.
+
+Done: nothing looks broken anywhere; the measure on Today and Plan shows
+only scale values for the parts rebuilt.
+
+### 2. The doing screens: Today, the routine, the exercise
+
+- [ ] Today: the card and the strip on the tokens; "+" slot 48 px; a clearer
+  in-progress state (see question 3).
+- [ ] Routine screen: `--text-heading` title; the chips and Reorder go
+  behind "⋯"; stripes gone; rows show today's target (see question 2).
+- [ ] Exercise screen: the name in `--text-display`; Sets and Rest
+  steppers move under ⓘ (they are set-up); the set boxes become one quiet
+  line; the Log button loses its stripe.
+
+Done: on a usual visit each screen shows only what to do. Owner tries a
+whole session on the phone.
+
+### 3. Week and Plan
+
+- [ ] Week: `--text-title` header; day labels line up with the middle of
+  their block; Rest as a `.note`-styled line.
+- [ ] Plan: pieces on `--r-md`; "Programmes" under its own label rather
+  than "Routines"; the space rows as a `.list`.
+- [ ] Edit routine: the "needs kit" warning as a warning `.note`.
+
+### 4. Timer, Review, Library, Settings
+
+- [ ] Timer: saved timers as a `.list`; "New" tiles fit their labels.
+- [ ] Review: stat tiles on one grid with no orphan; a stat with no data
+  ("–") is left out.
+- [ ] Library: notes and empty states as `.note`.
+- [ ] Settings: `--text-heading` title; cards on the tokens.
+
+### 5. Sweep
+
+- [ ] Every remaining `font-size`, `border-radius` and padding in px in
+  `styles.css` either uses a token or carries a comment saying why not.
+- [ ] Contrast check, light and dark, every text at least 4.5 : 1, as in the
+  tidy-up.
+
+Done: the measure on every main screen shows at most the seven type sizes,
+three weights and four radii.
+
+## How it's checked
+
+- Each step: before and after screenshots at 375 px, light and dark; the
+  measuring script; `npm test`; `npm run build`.
+- No new automated tests: this is looks only. If step 2's target line
+  needs new logic, it goes in `src/lib` with a test.
+- The real check is the owner on the phone after each published step. What
+  should feel different: the screens look like one app; a usual visit shows
+  less, and nothing needed is further away.
+- A step isn't done while a check it touches fails, unless the owner
+  accepts that in writing in `STATUS.md`.
+
+## Design questions (the owner's call)
+
+Asked one at a time; answers recorded here.
+
+1. **How far should the phone go towards "do only"?** Recommended: keep
+   the five tabs; take set-up controls off the doing screens (routine,
+   exercise) and leave them in Plan and on the computer. Alternative: the
+   phone's bar becomes Today, Timer, Review, with Plan and Library under a
+   "More". *Open.*
+2. **What each row on the routine screen shows.** Recommended: the name
+   and today's target ("3 × 8 · 12 kg"), so the plan for the session is
+   readable without opening each exercise. Alternative: names only, as now.
+   *Open.*
+3. **In progress on Today's card.** Recommended: the play button stays,
+   with a ring round it in the space's colour and "In progress" under the
+   name. Alternative: the dot, larger. *Open.*
+
+## Out of scope
+
+- Colours, the app icon and the font (settled in the tidy-up).
+- The wide Plan workspace's layout.
+- Review's chart layouts (they pick up the tokens only).
+- New features. The Timer's dark panel and Today's large weekday stay as
+  approved on the canvas.
+
+## Ideas noticed
+
+- **Core:** there is no `docs/prd.md`. "The phone is for doing, the
+  computer is for setting up" is a product rule worth writing into one,
+  with the tiers, before more passes like this.
+- **Next:** the phone's tab bar cut to the doing tabs (question 1's
+  alternative), once the owner has lived with step 2.
+- **Later:** splitting `styles.css` (5,081 lines) into one file per screen.

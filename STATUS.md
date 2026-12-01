@@ -1,6 +1,6 @@
 # Status
 
-Last updated 30 November 2026. Work happens on `further-development`;
+Last updated 1 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## Published 30 November 2026 (commit `baf456f`): a single exercise
@@ -214,6 +214,14 @@ Nothing half-built. 228 tests pass and the build is clean.
   routes while a second device is still syncing its sessions in.
 
 ## Next
+
+- **Design review** (`docs/plans/design-review.md`, planned 1 December
+  2026): a critique of the published app, then one type scale, spacing
+  scale, card and note as tokens in `src/tokens.css`, applied screen by
+  screen. First the owner tries the published tidy-up on the phone. Then
+  step 1 starts with `src/tokens.css` and rebuilding `.card`, `.list`,
+  `.note` and `Page`'s two headers on it. Design questions 1–3 in the plan
+  are open.
 
 - **Single exercise:** published. Next: the owner tries it on the phone
   (checklist in `docs/plans/single-exercise.md`; reopen the app once to pick
