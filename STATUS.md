@@ -220,7 +220,7 @@ Nothing half-built. 228 tests pass and the build is clean.
   scale, card and note as tokens in `src/tokens.css`, applied screen by
   screen. First the owner tries the published tidy-up on the phone. Then
   step 1 starts with `src/tokens.css` and rebuilding `.card`, `.list`,
-  `.note` and `Page`'s two headers on it. Question 1 is answered (phone tabs: Today, Timer, More); questions 2 and 3 in the plan
+  `.note` and `Page`'s two headers on it. All four design questions are answered in the plan (tabs Today, Timer, More; exercise screen with reps as the large number)
   are open.
 
 - **Single exercise:** published. Next: the owner tries it on the phone

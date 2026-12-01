@@ -158,12 +158,20 @@ Done: three tabs on the phone; every screen still reachable in two taps.
 ### 3. The doing screens: Today, the routine, the exercise
 
 - [ ] Today: the card and the strip on the tokens; "+" slot 48 px; a clearer
-  in-progress state (see question 3).
+  in-progress state (see question 4).
 - [ ] Routine screen: `--text-heading` title; the chips and Reorder go
-  behind "⋯"; stripes gone; rows show today's target (see question 2).
-- [ ] Exercise screen: the name in `--text-display`; Sets and Rest
-  steppers move under ⓘ (they are set-up); the set boxes become one quiet
-  line; the Log button loses its stripe.
+  behind "⋯"; stripes gone; rows stay picture and name only, as a `.list`
+  (question 2).
+- [ ] Exercise screen, "reps hero" (question 3), top to bottom: back and ⓘ;
+  the name in `--text-display`; the sets as dots (done filled, to do as
+  rings); reps as the one large number (`--text-number` or bigger) with
+  large − and + either side and "reps" under it; weight as a smaller line,
+  "− 12 kg +", with smaller buttons; one Log button at the bottom.
+  Everything else (number of sets, rest, the note, the timer, "Last time",
+  Finish exercise) moves under ⓘ or comes after Log. Both values start from
+  last time, so most sets are one tap on Log. Exercises without weight or
+  reps (time, distance, tick-off) get the same order: the value that
+  changes most is the large one. Check each kind in the preview.
 
 Done: on a usual visit each screen shows only what to do. Owner tries a
 whole session on the phone.
@@ -208,7 +216,7 @@ three weights and four radii.
 
 ## Design questions (the owner's call)
 
-Asked one at a time; answers recorded here.
+Asked one at a time, with mock-ups; answers recorded here.
 
 1. **How far should the phone go towards "do only"?** *Answered 1
    December 2026:* the phone's tab bar shows **Today, Timer, More**; More
@@ -217,13 +225,18 @@ Asked one at a time; answers recorded here.
    secondary there and mostly edited on the computer. (Step 2 below. The
    owner's note on routines changing from the day's session is under
    "Ideas noticed": it is logging behaviour, not looks.)
-2. **What each row on the routine screen shows.** Recommended: the name
-   and today's target ("3 × 8 · 12 kg"), so the plan for the session is
-   readable without opening each exercise. Alternative: names only, as now.
-   *Open.*
-3. **In progress on Today's card.** Recommended: the play button stays,
-   with a ring round it in the space's colour and "In progress" under the
-   name. Alternative: the dot, larger. *Open.*
+2. **What each row on the routine screen shows.** *Answered:* names only.
+   Doing one exercise, the others' numbers are noise; the list is for
+   picking the next one.
+3. **The exercise screen's order of importance.** *Answered:* "reps hero".
+   The owner's reasoning: reps are what change most, so they are
+   privileged; weight next; sets rarely change, so they are smallest. The
+   screen should be as minimal as possible, focused on the one exercise.
+4. **In progress on Today's card.** *Answered:* the play button stays,
+   with a ring round it in the space's colour, and "In progress" in
+   `--text-small` `--muted` under the name.
+
+All four questions are answered (1 December 2026).
 
 ## Out of scope
 
