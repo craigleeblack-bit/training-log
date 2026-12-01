@@ -256,4 +256,5 @@ All four questions are answered (1 December 2026).
   writes sets, reps, load, rest and the note back to the routine without
   asking, so this changes how logging works (`src/lib/logging.ts`). It
   needs its own plan, and deciding which changes count as "structured".
+  *Planned:* `routine-from-day.md` (only swap, add and remove ask).
 - **Later:** splitting `styles.css` (5,081 lines) into one file per screen.

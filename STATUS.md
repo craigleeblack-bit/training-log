@@ -224,6 +224,15 @@ Nothing half-built. 228 tests pass and the build is clean.
   answered in the plan: phone tabs Today, Timer, More; the routine list is
   names only; the exercise screen has reps as the large number.
 
+- **Routine changed by the day** (`docs/plans/routine-from-day.md`, planned
+  1 December 2026): swapping, adding or removing an exercise mid-session
+  asks straight away, "Today only" or "Routine too". Sets, rest and the note
+  keep saving on their own; reps and weight carry forward as "Last time".
+  No database version. Not built. Build it after the owner's phone check,
+  and not alongside the design review's routine-screen step (same file).
+  Step 1 starts with the pure helpers in `src/lib/logging.ts` and their
+  tests.
+
 - **Single exercise:** published. Next: the owner tries it on the phone
   (checklist in `docs/plans/single-exercise.md`; reopen the app once to pick
   up the update).
