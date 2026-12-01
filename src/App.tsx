@@ -18,6 +18,7 @@ import { ExerciseDetail, ExerciseList } from './screens/Exercises';
 import TimerScreen from './screens/TimerScreen';
 import { Library, NoteScreen } from './screens/Library';
 import Settings from './screens/Settings';
+import More from './screens/More';
 import History from './screens/History';
 import Calendar from './screens/Calendar';
 import PlanWorkspace from './screens/PlanWorkspace';
@@ -45,13 +46,33 @@ function TrackPill() {
   );
 }
 
-/** Five places to be. Every other screen belongs to one of them, which stays lit while you are there. */
-const TABS = [
+/**
+ * On a wide window, five places to be. Every other screen belongs to one of
+ * them, which stays lit while you are there. Settings is reached from
+ * Today's header there.
+ */
+const WIDE_TABS = [
   { to: '/', label: 'Today', icon: Icon.today, owns: /^\/($|week|day\/|workout\/|settings|pass|track\/)/ },
   { to: '/plan', label: 'Plan', icon: Icon.plan, owns: /^\/(plan|programme\/|space\/|routine\/)/ },
   { to: '/review', label: 'Review', icon: Icon.chart, owns: /^\/(review|progress|history|calendar|exercise\/)/ },
   { to: '/timer', label: 'Timer', icon: Icon.timer, owns: /^\/timer/ },
-  { to: '/library', label: 'Library', icon: Icon.library, owns: /^\/(library|note\/|exercises)/ },
+  { to: '/library', label: 'Library', icon: Icon.library, owns: /^\/(library|note\/|exercises|more)/ },
+];
+
+/**
+ * On the phone, three: the phone is for doing (design review, step 2).
+ * Plan, Review, Library and Settings live under More, which stays lit on
+ * any of their screens.
+ */
+const PHONE_TABS = [
+  { to: '/', label: 'Today', icon: Icon.today, owns: /^\/($|week|day\/|workout\/|pass|track\/)/ },
+  { to: '/timer', label: 'Timer', icon: Icon.timer, owns: /^\/timer/ },
+  {
+    to: '/more',
+    label: 'More',
+    icon: Icon.more,
+    owns: /^\/(more|settings|plan|programme\/|space\/|routine\/|review|progress|history|calendar|exercise|library|note\/)/,
+  },
 ];
 
 function TimerPill() {
@@ -80,10 +101,11 @@ function ScrollReset() {
 
 function TabBar() {
   const { pathname } = useLocation();
+  const tabs = useWide() ? WIDE_TABS : PHONE_TABS;
   return (
     <nav className="nav" aria-label="Main">
-      <div className="nav-inner">
-        {TABS.map((t) => {
+      <div className="nav-inner" style={{ ['--tabs' as string]: tabs.length }}>
+        {tabs.map((t) => {
           const active = t.owns.test(pathname);
           return (
             <Link key={t.to} to={t.to} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>
@@ -122,6 +144,7 @@ function AppRoutes() {
       <Route path="/library" element={<Library />} />
       <Route path="/note/:id" element={<NoteScreen />} />
       <Route path="/settings" element={<Settings />} />
+      <Route path="/more" element={<More />} />
       <Route path="/pass" element={<Passes />} />
       <Route path="/track/:id" element={<TrackScreen />} />
       <Route path="*" element={<Today />} />

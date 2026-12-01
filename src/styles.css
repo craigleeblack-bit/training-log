@@ -329,6 +329,28 @@ button {
   background: var(--surface-2);
 }
 
+/* More (the phone's third tab): each place as a row in a list card,
+   its icon quiet and a chevron at the end. */
+.more-list > a {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+
+.more-list > a > svg {
+  width: 22px;
+  height: 22px;
+  color: var(--muted);
+}
+
+.more-list .grow {
+  flex: 1;
+}
+
+.more-list .chev {
+  display: grid;
+  color: var(--faint);
+}
+
 /* ── Note ────────────────────────────────────────────────────
    Information rather than an action: Library notes, warnings, Form lines,
    empty states, a rest day. A quiet fill, an optional 20 px icon in the
@@ -1723,7 +1745,8 @@ button {
 
 .nav-inner {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  /* Three tabs on the phone, five on a wide window (App.tsx sets --tabs). */
+  grid-template-columns: repeat(var(--tabs, 5), 1fr);
   width: 100%;
   max-width: 640px;
   height: var(--nav-h);
@@ -1734,8 +1757,8 @@ button {
   place-items: center;
   align-content: center;
   gap: 2px;
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 

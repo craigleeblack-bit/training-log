@@ -169,15 +169,22 @@ only scale values for the parts rebuilt.
 
 ### 2. Tab bar: Today, Timer, More
 
-- [ ] On the phone, the bottom bar is Today, Timer, More. More is a page
+- [x] On the phone, the bottom bar is Today, Timer, More. More is a page
   (`/more`) listing Plan, Review, Library and Settings as a `.list`; those
   screens show More as the active tab.
-- [ ] Settings leaves Today's header (it is under More), so the header is
+- [x] Settings leaves Today's header (it is under More), so the header is
   the day and the date only.
-- [ ] The wide workspace (960 px and up) keeps its tabs as now (decided
+- [x] The wide workspace (960 px and up) keeps its tabs as now (decided
   here, not by the owner: setting up happens there).
 
 Done: three tabs on the phone; every screen still reachable in two taps.
+
+**Built 1 December 2026.** `PHONE_TABS` and `WIDE_TABS` in `src/App.tsx` (the
+bar picks by `useWide`; `--tabs` sets its columns); `src/screens/More.tsx`
+for `/more`. Tab labels now use `--text-label`. Plan, Review and Library
+keep their tab titles with no back arrow, as More stays lit on them. On a
+wide window `/more` still works and Library is lit for it. Checked in the
+preview at 375 px, light and dark, and at 1200 px.
 
 ### 3. The doing screens: Today, the routine, the exercise
 

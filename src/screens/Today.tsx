@@ -13,6 +13,7 @@ import { ActivityIcon, SpaceIcon } from '../icons';
 import { Field, Icon, Sheet, useBusy } from '../ui';
 import { displayColour } from '../lib/colours';
 import { ExercisePicker } from './RoutineEdit';
+import { useWide } from '../useWide';
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
@@ -180,6 +181,8 @@ function CardMark({ state }: { state: WeekCell['state'] }) {
  */
 export default function Today() {
   const today = useToday();
+  // On the phone Settings lives under More; on a wide window it stays here.
+  const wide = useWide();
   const { recording } = useTrack();
   const [adding, setAdding] = useState(false);
 
@@ -214,9 +217,11 @@ export default function Today() {
           <h1>{weekdayLong(today)}</h1>
           <p className="today-date">{dayMonth(today)}</p>
         </div>
-        <Link to="/settings" className="icon-btn quiet" aria-label="Settings">
-          {Icon.settings}
-        </Link>
+        {wide && (
+          <Link to="/settings" className="icon-btn quiet" aria-label="Settings">
+            {Icon.settings}
+          </Link>
+        )}
       </header>
       <main className="content">
         <WeekStrip days={strip} today={today} spaceById={spaceById} />

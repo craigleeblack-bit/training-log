@@ -3,6 +3,18 @@
 Last updated 1 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
+## To try on the phone (most important first)
+
+1. **Three tabs (design review step 2, not yet published).** A couple of
+   minutes, once it is published: the bar shows Today, Timer, More; More
+   lists Plan, Review, Library and Settings, and More stays lit on each of
+   them; Settings' back arrow returns to More; Today's header is just the
+   day and date. Does anything you reach for often now feel too far away?
+   Steps 3 onwards build on this, so they wait for this try.
+2. **Routine changed by the day** (published): checklist under Next.
+3. **Design review step 1** (published): Settings, the big titles, cards in
+   dark mode, a sub-page such as Exercises.
+
 ## Published 30 November 2026 (commit `baf456f`): a single exercise
 
 All of `docs/plans/single-exercise.md`, published with the owner's say-so. Today's "+" has a "Single exercise"
@@ -225,9 +237,19 @@ Nothing half-built. 251 tests pass and the build is clean.
   Screens keep their layout; buttons are 52 px tall (were 46), rows and
   sub-page titles a touch different. Checked in the preview at 375 px,
   light and dark (Today, Plan, Timer, Library, Settings); tests and build
-  pass. Not on the phone. **Step 2** (tab bar: Today, Timer, More) starts
-  with a `/more` page listing Plan, Review, Library and Settings as a
-  `.list`, then the phone's tab bar in `src/App.tsx`.
+  pass. Not on the phone.
+  **Step 2 built** on `further-development` 1 December, **not published**:
+  on the phone the tab bar is Today, Timer, More (`src/App.tsx`,
+  `PHONE_TABS`); `/more` (`src/screens/More.tsx`) lists Plan, Review,
+  Library and Settings as a `.list`, and More stays lit on all their
+  screens. Settings left Today's header on the phone. A wide window keeps
+  its five tabs and the Settings icon on Today. Checked in the preview at
+  375 px, light and dark, every route's lit tab, back from Settings, and
+  at 1200 px; 251 tests and the build pass. Plan, Review and Library keep
+  their tab titles without a back arrow (More stays lit; small decision).
+  **Next:** the owner publishes and tries it (top of the phone list), then
+  **step 3** (the doing screens) starts with Today's card and strip on the
+  tokens.
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`):
   **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`
@@ -240,8 +262,7 @@ Nothing half-built. 251 tests pass and the build is clean.
   offered. A single's swap renames it. No database version. Checked in the
   preview at 375 px (both answers for swap, add and remove, the sets line,
   closing, a quick session, Edit routine afterwards); 251 tests and the build
-  pass. **Next:** the owner tries it on the phone, then says whether to
-  publish:
+  pass. **Next:** the owner tries it on the phone:
   1. In a routine, swap an exercise and choose "Routine too". Next time the
      routine is opened, the new exercise is there.
   2. Swap one "Today only": next time the old one is back.
