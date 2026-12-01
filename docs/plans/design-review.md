@@ -17,10 +17,8 @@ trying the 28–30 November work on the phone, and the later exercise-screen
 passes in `exercise-screen.md` (rounds done, the current week, the EMOM
 dial). The owner decides.
 
-**Before step 1.** The owner tries the published tidy-up on the phone
-(reopen the app once to pick up the update): Today, Week, Plan, one
-routine's edit screen, Timer. A new design pass shouldn't build on screens
-he hasn't seen.
+**Before step 1.** Done: the owner tried the published tidy-up on the
+phone on 1 December 2026.
 
 ## Critique
 

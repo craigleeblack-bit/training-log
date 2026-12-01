@@ -218,8 +218,8 @@ Nothing half-built. 228 tests pass and the build is clean.
 - **Design review** (`docs/plans/design-review.md`, planned 1 December
   2026): a critique of the published app, then one type scale, spacing
   scale, card and note as tokens in `src/tokens.css`, applied screen by
-  screen. First the owner tries the published tidy-up on the phone. Then
-  step 1 starts with `src/tokens.css` and rebuilding `.card`, `.list`,
+  screen. The owner has tried the published tidy-up on the phone (1 December).
+  Step 1 starts with `src/tokens.css` and rebuilding `.card`, `.list`,
   `.note` and `Page`'s two headers on it. All four design questions are
   answered in the plan: phone tabs Today, Timer, More; the routine list is
   names only; the exercise screen has reps as the large number.
@@ -234,8 +234,7 @@ Nothing half-built. 228 tests pass and the build is clean.
 - **Visual tidy-up** (`docs/plans/visual-tidy-up.md`): new colours, a week
   strip on Today, blocks on Week, jigsaw week and folded spaces on Plan, a
   clearer Timer, far fewer sentences. All seven steps are built
-  and published. What is left is trying Plan, Edit routine, Timer and the
-  shorter wording on the phone. Decided: ink
+  and published. The owner tried it on the phone on 1 December 2026. Decided: ink
   app icon and ink accent.
 - On the phone (reopen the app once to pick up the update): "+" on Today,
   a quick session, a space's Start on today's routine, the Rest notes on
