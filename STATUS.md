@@ -220,8 +220,9 @@ Nothing half-built. 228 tests pass and the build is clean.
   scale, card and note as tokens in `src/tokens.css`, applied screen by
   screen. First the owner tries the published tidy-up on the phone. Then
   step 1 starts with `src/tokens.css` and rebuilding `.card`, `.list`,
-  `.note` and `Page`'s two headers on it. All four design questions are answered in the plan (tabs Today, Timer, More; exercise screen with reps as the large number)
-  are open.
+  `.note` and `Page`'s two headers on it. All four design questions are
+  answered in the plan: phone tabs Today, Timer, More; the routine list is
+  names only; the exercise screen has reps as the large number.
 
 - **Single exercise:** published. Next: the owner tries it on the phone
   (checklist in `docs/plans/single-exercise.md`; reopen the app once to pick
