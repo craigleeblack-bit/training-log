@@ -5,6 +5,10 @@ import { complexTotals, describeParts, exerciseHistory, lastTime, loadCount, set
 import { workoutLines } from './claude';
 import {
   addSet,
+  addToRoutine,
+  removeFromRoutine,
+  routineChoice,
+  swapInRoutine,
   dropSlot,
   followOrder,
   followRoutine,
@@ -337,5 +341,74 @@ describe('routine edits reaching a session already open', () => {
     expect((await db.workouts.get('open'))?.title).toBe('B');
     expect((await db.workouts.get('done'))?.items.map((i) => i.id)).toEqual(['i1', 'i2']);
     expect((await db.workouts.get('done'))?.title).toBe('Strength B');
+  });
+});
+
+describe('a routine changed from the day: the pure helpers', () => {
+  // A made-up routine: a superset of a and b, then c and d.
+  const a: RoutineItem = { id: 'a', exerciseId: 'press', sets: 3, reps: '8–12', load: '16 kg', rest: 90, note: 'Slow down', group: 'g0' };
+  const b: RoutineItem = { id: 'b', exerciseId: 'row', sets: 3, group: 'g0' };
+  const c: RoutineItem = { id: 'c', exerciseId: 'squat', sets: 4 };
+  const d: RoutineItem = { id: 'd', exerciseId: 'plank', sets: 2 };
+  const routine = [a, b, c, d];
+
+  it('a swap keeps the place, sets, reps, load, rest and superset, and clears the note', () => {
+    const next = swapInRoutine(routine, 'a', 'lunge');
+    expect(next.map((i) => i.id)).toEqual(['a', 'b', 'c', 'd']);
+    expect(next[0]).toEqual({ id: 'a', exerciseId: 'lunge', sets: 3, reps: '8–12', load: '16 kg', rest: 90, group: 'g0' });
+    expect(next[1].group).toBe('g0');
+  });
+
+  it('an add goes after the exercise it follows in the session, never inside a superset', () => {
+    const n: RoutineItem = { id: 'n', exerciseId: 'curl', sets: 3, group: 'x' };
+    expect(addToRoutine(routine, [a, b, c, n, d], n).map((i) => i.id)).toEqual(['a', 'b', 'c', 'n', 'd']);
+    // Following the first of a superset, it lands after the whole superset, which stays whole.
+    const next = addToRoutine(routine, [a, n, b, c, d], n);
+    expect(next.map((i) => i.id)).toEqual(['a', 'b', 'n', 'c', 'd']);
+    expect(next.map((i) => i.group)).toEqual(['g0', 'g0', undefined, undefined, undefined]);
+  });
+
+  it('an add skips exercises the routine does not have, and goes at the end when nothing comes before it', () => {
+    const today: RoutineItem = { id: 't', exerciseId: 'dip', sets: 3 };
+    const n: RoutineItem = { id: 'n', exerciseId: 'curl', sets: 3 };
+    expect(addToRoutine(routine, [a, b, c, today, n, d], n).map((i) => i.id)).toEqual(['a', 'b', 'c', 'n', 'd']);
+    expect(addToRoutine(routine, [n, a, b], n).map((i) => i.id)).toEqual(['a', 'b', 'c', 'd', 'n']);
+  });
+
+  it('a removal dissolves a superset left with one exercise, and refuses to empty the routine', () => {
+    const next = removeFromRoutine(routine, 'b');
+    expect(next?.map((i) => i.id)).toEqual(['a', 'c', 'd']);
+    expect(next?.[0].group).toBeUndefined();
+    expect(removeFromRoutine([c], 'c')).toBeUndefined();
+  });
+
+  describe('when "Routine too" is offered', () => {
+    const r = { id: 'r1', items: routine };
+    const open = { routineId: 'r1', status: 'in_progress' as const };
+
+    it('for a swap, add or remove of an exercise in the routine, while the session is open', () => {
+      expect(routineChoice(open, r, 'a', 'swap')).toBe(true);
+      expect(routineChoice(open, r, undefined, 'add')).toBe(true);
+      expect(routineChoice(open, r, 'c', 'remove')).toBe(true);
+    });
+
+    it('never for a session with no routine, nor for an exercise added just for today', () => {
+      expect(routineChoice({ status: 'in_progress' }, undefined, 'a', 'swap')).toBe(false);
+      expect(routineChoice({ status: 'in_progress' }, undefined, undefined, 'add')).toBe(false);
+      expect(routineChoice(open, r, 'today-only', 'swap')).toBe(false);
+      expect(routineChoice(open, r, 'today-only', 'remove')).toBe(false);
+    });
+
+    it('not for a finished session, nor removing the last exercise', () => {
+      expect(routineChoice({ ...open, status: 'done' }, r, 'a', 'swap')).toBe(false);
+      expect(routineChoice(open, { id: 'r1', items: [c] }, 'c', 'remove')).toBe(false);
+    });
+
+    it('for a single exercise on the week, a swap only', () => {
+      const single = { id: 'r1', items: [c], single: true };
+      expect(routineChoice(open, single, 'c', 'swap')).toBe(true);
+      expect(routineChoice(open, single, undefined, 'add')).toBe(false);
+      expect(routineChoice(open, single, 'c', 'remove')).toBe(false);
+    });
   });
 });

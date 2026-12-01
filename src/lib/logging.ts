@@ -1,4 +1,4 @@
-import { db, type Exercise, type Measure, type Routine, type RoutineItem, type SetEntry, type Side, type Workout } from '../db/schema';
+import { db, uid, type Exercise, type Measure, type Routine, type RoutineItem, type SetEntry, type Side, type Workout } from '../db/schema';
 import { formatSeconds, hasValue, loadCount } from '../db/queries';
 
 export type NumKey = 'weight' | 'reps' | 'seconds' | 'metres';
@@ -457,5 +457,131 @@ export async function updateRoutine(id: string, changes: Partial<Routine>): Prom
       const keep = new Set([...(w.checked ?? []), ...logged.flatMap((s) => (s.itemId ? [s.itemId] : []))]);
       await db.workouts.update(w.id, followRoutine(w, before, after, keep));
     }
+  });
+}
+
+/* ── A routine changed from the day's session ─────────────────
+ * Swapping, adding or removing an exercise mid-session can change the routine too, when the
+ * person says "Routine too" (`docs/plans/routine-from-day.md`). Sets, rest and the note
+ * already save to the routine on their own (`writeBack`); these are the changes that ask. */
+
+/** Which change to the session's list of exercises is being made. */
+export type ListChange = 'swap' | 'add' | 'remove';
+
+/** The routine's exercise does a different exercise: same place, sets, reps, load, rest and superset; the note goes. */
+export function swapInRoutine(items: RoutineItem[], itemId: string, exerciseId: string): RoutineItem[] {
+  return normaliseGroups(
+    items.map((i) => {
+      if (i.id !== itemId) return i;
+      const { note: _note, ...rest } = i;
+      return { ...rest, exerciseId };
+    }),
+  );
+}
+
+/**
+ * Put an exercise added in the session into the routine as well: after the nearest exercise
+ * before it in the session that the routine has (after that exercise's whole superset, so the
+ * superset stays whole), or at the end if there is none. It never joins a superset.
+ */
+export function addToRoutine(routineItems: RoutineItem[], sessionItems: RoutineItem[], newItem: RoutineItem): RoutineItem[] {
+  const { group: _group, ...plain } = newItem;
+  const rest = routineItems.filter((i) => i.id !== newItem.id);
+  const inSession = sessionItems.findIndex((i) => i.id === newItem.id);
+  const before = inSession < 0 ? sessionItems : sessionItems.slice(0, inSession);
+  let at = rest.length;
+  for (let k = before.length - 1; k >= 0; k--) {
+    const idx = rest.findIndex((i) => i.id === before[k].id);
+    if (idx < 0) continue;
+    at = idx + 1;
+    const g = rest[idx].group;
+    while (g && at < rest.length && rest[at].group === g) at++;
+    break;
+  }
+  return normaliseGroups([...rest.slice(0, at), plain, ...rest.slice(at)]);
+}
+
+/** Take an exercise out of the routine. Gives back undefined if that would leave it with none. */
+export function removeFromRoutine(items: RoutineItem[], itemId: string): RoutineItem[] | undefined {
+  const rest = items.filter((i) => i.id !== itemId);
+  return rest.length ? normaliseGroups(rest) : undefined;
+}
+
+/**
+ * Whether to offer "Routine too" for a change on the routine screen. Only while a session of a
+ * routine is in progress, and only for an exercise the routine has (one added just for today
+ * changes today only). A single exercise on the week keeps its one exercise: it can be swapped,
+ * but adding or removing is done from Plan. Removing is not offered when it would empty the routine.
+ */
+export function routineChoice(
+  workout: Pick<Workout, 'routineId' | 'status'> | undefined,
+  routine: Pick<Routine, 'id' | 'items' | 'single'> | undefined,
+  itemId: string | undefined,
+  kind: ListChange,
+): boolean {
+  if (!workout || workout.status !== 'in_progress' || !routine || workout.routineId !== routine.id) return false;
+  if (kind === 'add') return !routine.single;
+  if (!itemId || !routine.items.some((i) => i.id === itemId)) return false;
+  if (kind === 'swap') return true;
+  return !routine.single && !!removeFromRoutine(routine.items, itemId);
+}
+
+/** The session's routine, if this exercise is in it: what "Routine too" would change. */
+async function routineHaving(w: Workout | undefined, itemId?: string): Promise<Routine | undefined> {
+  const r = w?.routineId ? await db.routines.get(w.routineId) : undefined;
+  return r && (!itemId || r.items.some((i) => i.id === itemId)) ? r : undefined;
+}
+
+/**
+ * Swap an exercise in the session (sets logged for the old one go, as `swapItem`) and, with
+ * `routineToo`, in its routine as well. A single exercise on the week is renamed after the new
+ * exercise. Other open sessions of the routine follow through `updateRoutine`. Gives back
+ * whether the routine changed.
+ */
+export async function swapExercise(workoutId: string, itemId: string, exerciseId: string, routineToo: boolean): Promise<boolean> {
+  return db.transaction('rw', [db.workouts, db.sets, db.routines, db.exercises], async () => {
+    await swapItem(workoutId, itemId, exerciseId);
+    if (!routineToo) return false;
+    const r = await routineHaving(await db.workouts.get(workoutId), itemId);
+    if (!r) return false;
+    const name = r.single ? (await db.exercises.get(exerciseId))?.name : undefined;
+    await updateRoutine(r.id, { items: swapInRoutine(r.items, itemId, exerciseId), ...(name ? { name } : {}) });
+    return true;
+  });
+}
+
+/**
+ * Add an exercise to the end of the session (3 sets) and, with `routineToo`, to its routine
+ * after the exercise it follows (`addToRoutine`). Gives back the new exercise's id in the
+ * session and whether the routine changed.
+ */
+export async function addExercise(workoutId: string, exerciseId: string, routineToo: boolean): Promise<{ itemId?: string; routine: boolean }> {
+  return db.transaction('rw', [db.workouts, db.sets, db.routines], async () => {
+    const w = await db.workouts.get(workoutId);
+    if (!w) return { routine: false };
+    const item: RoutineItem = { id: uid(), exerciseId, sets: 3 };
+    const items = [...w.items, item];
+    // The first exercise of an empty quick session makes it set by set.
+    await db.workouts.update(workoutId, { items, logStyle: w.items.length ? w.logStyle : 'sets' });
+    const r = routineToo ? await routineHaving(w) : undefined;
+    if (!r || r.single) return { itemId: item.id, routine: false };
+    await updateRoutine(r.id, { items: addToRoutine(r.items, items, item) });
+    return { itemId: item.id, routine: true };
+  });
+}
+
+/**
+ * Take an exercise out of the session (with anything logged for it, as `removeItem`) and, with
+ * `routineToo`, out of its routine too, unless that would leave the routine empty or the
+ * routine is a single exercise on the week. Gives back whether the routine changed.
+ */
+export async function removeExercise(workoutId: string, itemId: string, routineToo: boolean): Promise<boolean> {
+  return db.transaction('rw', [db.workouts, db.sets, db.routines], async () => {
+    const r = routineToo ? await routineHaving(await db.workouts.get(workoutId), itemId) : undefined;
+    await removeItem(workoutId, itemId);
+    const items = r && !r.single ? removeFromRoutine(r.items, itemId) : undefined;
+    if (!r || !items) return false;
+    await updateRoutine(r.id, { items });
+    return true;
   });
 }
