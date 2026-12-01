@@ -5,8 +5,8 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Three tabs (design review step 2, not yet published).** A couple of
-   minutes, once it is published: the bar shows Today, Timer, More; More
+1. **Three tabs (design review step 2, published).** A couple of
+   minutes (reopen the app once first): the bar shows Today, Timer, More; More
    lists Plan, Review, Library and Settings, and More stays lit on each of
    them; Settings' back arrow returns to More; Today's header is just the
    day and date. Does anything you reach for often now feel too far away?
@@ -238,7 +238,8 @@ Nothing half-built. 251 tests pass and the build is clean.
   sub-page titles a touch different. Checked in the preview at 375 px,
   light and dark (Today, Plan, Timer, Library, Settings); tests and build
   pass. Not on the phone.
-  **Step 2 built** on `further-development` 1 December, **not published**:
+  **Step 2 published** 1 December (commit `ce85c11`, with the owner's
+  say-so):
   on the phone the tab bar is Today, Timer, More (`src/App.tsx`,
   `PHONE_TABS`); `/more` (`src/screens/More.tsx`) lists Plan, Review,
   Library and Settings as a `.list`, and More stays lit on all their
@@ -247,7 +248,7 @@ Nothing half-built. 251 tests pass and the build is clean.
   375 px, light and dark, every route's lit tab, back from Settings, and
   at 1200 px; 251 tests and the build pass. Plan, Review and Library keep
   their tab titles without a back arrow (More stays lit; small decision).
-  **Next:** the owner publishes and tries it (top of the phone list), then
+  **Next:** the owner tries it (top of the phone list), then
   **step 3** (the doing screens) starts with Today's card and strip on the
   tokens.
 
