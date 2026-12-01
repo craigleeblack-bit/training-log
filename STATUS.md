@@ -218,7 +218,8 @@ Nothing half-built. 228 tests pass and the build is clean.
 - **Design review** (`docs/plans/design-review.md`, planned 1 December
   2026): one type scale, spacing scale, card and note as tokens, applied
   screen by screen. All four design questions are answered in the plan.
-  **Step 1 built** on `further-development` (1 December), not published:
+  **Step 1 published** 1 December (commit `060032e`, with the owner's
+  say-so):
   `src/tokens.css` (sizes, spacing, corners), and the card, list card,
   note, section label, buttons and `Page`'s two headers rebuilt on it.
   Screens keep their layout; buttons are 52 px tall (were 46), rows and
