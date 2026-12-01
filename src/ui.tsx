@@ -433,23 +433,35 @@ export function Sheet({
 
 /* ── Toast + confirm ──────────────────────────────────────── */
 
-interface Feedback {
-  toast: (msg: string) => void;
-  confirm: (opts: { title: string; body?: string; action: string; danger?: boolean }) => Promise<boolean>;
+interface ConfirmOpts {
+  title: string;
+  body?: string;
+  action: string;
+  danger?: boolean;
 }
 
-const FeedbackCtx = createContext<Feedback>({ toast: () => {}, confirm: async () => false });
+/** Which button of a two-action confirm was pressed; undefined when the sheet was closed instead. */
+export type Choice = 'first' | 'second' | undefined;
+
+interface Feedback {
+  toast: (msg: string) => void;
+  /**
+   * Ask before doing something. With one action: Cancel or the action, giving back true for the
+   * action. With a `second` action as well: two buttons and no Cancel (closing the sheet
+   * cancels), giving back which was pressed, or undefined when it was closed.
+   */
+  confirm: {
+    (opts: ConfirmOpts): Promise<boolean>;
+    (opts: ConfirmOpts & { second: string }): Promise<Choice>;
+  };
+}
+
+const FeedbackCtx = createContext<Feedback>({ toast: () => {}, confirm: (async () => undefined) as unknown as Feedback['confirm'] });
 export const useFeedback = () => useContext(FeedbackCtx);
 
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [msg, setMsg] = useState<string>();
-  const [ask, setAsk] = useState<{
-    title: string;
-    body?: string;
-    action: string;
-    danger?: boolean;
-    resolve: (v: boolean) => void;
-  }>();
+  const [ask, setAsk] = useState<ConfirmOpts & { second?: string; resolve: (v: Choice) => void }>();
   const timer = useRef<number>();
 
   const toast = useCallback((m: string) => {
@@ -458,13 +470,17 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     timer.current = window.setTimeout(() => setMsg(undefined), 3200);
   }, []);
 
-  const confirm = useCallback<Feedback['confirm']>(
-    (opts) => new Promise<boolean>((resolve) => setAsk({ ...opts, resolve })),
+  const confirm = useCallback(
+    (opts: ConfirmOpts & { second?: string }) =>
+      new Promise<boolean | Choice>((resolve) =>
+        // A one-action confirm gives back true or false; a two-action one, which button.
+        setAsk({ ...opts, resolve: (v) => resolve(opts.second ? v : v === 'first') }),
+      ),
     [],
-  );
+  ) as Feedback['confirm'];
 
   const value = useMemo(() => ({ toast, confirm }), [toast, confirm]);
-  const answer = (v: boolean) => {
+  const answer = (v: Choice) => {
     ask?.resolve(v);
     setAsk(undefined);
   };
@@ -478,20 +494,32 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
         </div>
       )}
       {ask && (
-        <Sheet title={ask.title} onClose={() => answer(false)}>
+        <Sheet title={ask.title} onClose={() => answer(undefined)}>
           {ask.body && (
             <p className="muted" style={{ whiteSpace: 'pre-line' }}>
               {ask.body}
             </p>
           )}
-          <div className="grid-2">
-            <button className="btn" onClick={() => answer(false)}>
-              Cancel
-            </button>
-            <button className={`btn ${ask.danger ? 'danger' : 'primary'}`} onClick={() => answer(true)}>
-              {ask.action}
-            </button>
-          </div>
+          {ask.second ? (
+            // Two answers of equal weight; the sheet's close button, Escape or a tap outside cancels.
+            <div className="grid-2">
+              <button className="btn" onClick={() => answer('first')}>
+                {ask.action}
+              </button>
+              <button className="btn" onClick={() => answer('second')}>
+                {ask.second}
+              </button>
+            </div>
+          ) : (
+            <div className="grid-2">
+              <button className="btn" onClick={() => answer(undefined)}>
+                Cancel
+              </button>
+              <button className={`btn ${ask.danger ? 'danger' : 'primary'}`} onClick={() => answer('first')}>
+                {ask.action}
+              </button>
+            </div>
+          )}
         </Sheet>
       )}
     </FeedbackCtx.Provider>

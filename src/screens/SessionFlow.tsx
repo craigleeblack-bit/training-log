@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, uid, type Exercise, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
+import { db, type Exercise, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
 import { describeParts, formatSeconds, hasValue, lastTime, loadNumber, repsNumber, setsLine } from '../db/queries';
 import { isoDate, niceDate } from '../lib/dates';
 import { countdownPhases } from '../lib/timer';
@@ -17,7 +17,9 @@ import {
   dropSlot,
   moveItem,
   reorderItems,
-  removeItem,
+  addExercise,
+  removeExercise,
+  routineChoice,
   removeSet,
   runsOf,
   saveSet,
@@ -26,10 +28,11 @@ import {
   setItemRest,
   SIDES,
   sidesOf,
-  swapItem,
+  swapExercise,
   changePlan,
   writeBack,
   type Column,
+  type ListChange,
   type NumKey,
   type SetValues,
 } from '../lib/logging';
@@ -728,7 +731,7 @@ export function RoutineList({
   const nav = useNavigate();
   const back = useBack('/');
   const timer = useTimer();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
   const ask = useAskClaude();
   const [sheet, setSheet] = useState<'wrap' | 'details' | 'pick' | 'swap'>();
   const [editList, setEditList] = useState(false);
@@ -787,13 +790,36 @@ export function RoutineList({
     });
   };
 
-  const sureAbout = async (i: RoutineItem, heading: string, action: string) => {
+  const loggedLine = (i: RoutineItem) => {
     const n = loggedSets(entriesFor(i)).length;
-    if (!n) return true;
-    return confirm({ title: heading, body: `The ${n} set${n === 1 ? '' : 's'} logged for ${nameOf(i)} will be removed.`, action, danger: true });
+    return n ? `The ${n} set${n === 1 ? '' : 's'} logged for ${nameOf(i)} will be removed.` : '';
   };
+  const sureAbout = async (i: RoutineItem, heading: string, action: string) => {
+    const line = loggedLine(i);
+    return !line || confirm({ title: heading, body: line, action, danger: true });
+  };
+
+  /**
+   * Swapping, adding or removing an exercise asks whether the routine should change too, when
+   * `routineChoice` says it can (`docs/plans/routine-from-day.md`); otherwise it is for today
+   * only, as before, with the old warning when sets would be lost. Gives back whether to change
+   * the routine as well, or undefined when the person backed out.
+   */
+  const todayOrRoutine = async (kind: ListChange, change: string, i?: RoutineItem): Promise<boolean | undefined> => {
+    if (!routineChoice(w, routine, i?.id, kind)) {
+      if (i && !(await sureAbout(i, `${change}?`, kind === 'remove' ? 'Remove exercise' : 'Swap exercise'))) return undefined;
+      return false;
+    }
+    const body = [change + '.', i ? loggedLine(i) : ''].filter(Boolean).join('\n');
+    const choice = await confirm({ title: 'Make this change to the routine?', body, action: 'Today only', second: 'Routine too' });
+    return choice && choice === 'second';
+  };
+  const done = (routineChanged: boolean) => routineChanged && toast('Routine updated.');
+
   const dropItem = async (i: RoutineItem) => {
-    if (w && (await sureAbout(i, `Remove ${nameOf(i)}?`, 'Remove exercise'))) await removeItem(w.id, i.id);
+    if (!w) return;
+    const too = await todayOrRoutine('remove', `Remove ${nameOf(i)}`, i);
+    if (too !== undefined) done(await removeExercise(w.id, i.id, too));
   };
   const remove = async () => {
     if (!w) return;
@@ -1088,9 +1114,10 @@ export function RoutineList({
         <ExercisePicker
           spaceId={w.spaceId}
           onClose={() => setSheet('details')}
-          onPick={(e) => {
-            void patch({ items: [...w.items, { id: uid(), exerciseId: e.id, sets: 3 }], logStyle: w.items.length ? w.logStyle : 'sets' });
+          onPick={async (e) => {
             setSheet(undefined);
+            const too = await todayOrRoutine('add', `Add ${e.name}`);
+            if (too !== undefined) done((await addExercise(w.id, e.id, too)).routine);
           }}
         />
       )}
@@ -1104,7 +1131,8 @@ export function RoutineList({
             const target = items.find((i) => i.id === swapping);
             setSheet('details');
             if (!target || target.exerciseId === e.id) return;
-            if (await sureAbout(target, `Swap ${nameOf(target)}?`, 'Swap exercise')) await swapItem(w.id, target.id, e.id);
+            const too = await todayOrRoutine('swap', `Swap ${nameOf(target)} for ${e.name}`, target);
+            if (too !== undefined) done(await swapExercise(w.id, target.id, e.id, too));
           }}
         />
       )}
