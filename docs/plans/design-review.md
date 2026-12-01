@@ -131,15 +131,41 @@ then published on its own and tried by the owner on the phone.
 
 ### 1. Tokens and shared parts
 
-- [ ] `src/tokens.css` with the scales above, light and dark; imported first.
-- [ ] `.card`, `.list`, `.note`, `.section-label` and the four buttons
+- [x] `src/tokens.css` with the scales above, light and dark; imported first.
+- [x] `.card`, `.list`, `.note`, `.section-label` and the four buttons
   rebuilt on the tokens in `styles.css`; `Page` in `src/ui.tsx` gives the
   two header patterns (tab title; back + heading + actions).
-- [ ] A measuring script in the session notes (not the repo) that lists the
+- [x] A measuring script in the session notes (not the repo) that lists the
   text sizes, weights and radii in use on a screen.
 
 Done: nothing looks broken anywhere; the measure on Today and Plan shows
 only scale values for the parts rebuilt.
+
+*Built 1 December 2026.* Notes for the later steps:
+
+- `tokens.css` is pulled in by an `@import` at the top of `styles.css`, so
+  it always comes first. Its only light/dark difference is the warning
+  note's wash; every size is the same in both modes.
+- `Page` picks the header from `back`: none gives the tab title
+  (`.header.tab-head`), one gives back + heading (`.header.sub-head`). The
+  `large` prop does nothing now; take it off Plan, Timer, Review and
+  Library in the sweep. Icon buttons at either end of a `Page` header sit
+  8 px into the gutter so their icons line up with the page's text.
+- New in `ui.tsx`: `Note` (icon, optional title, `warn`). `SectionTitle`
+  now draws `.section-label`; `.section-title` stays as an alias for
+  Calendar and History, which write it by hand.
+- `.list` leaves out the routine screen's root, whose classes are
+  "session list"; drop that word there in step 3.
+- `.row` (rows in a flush card) now has the list row's measurements, and
+  `.btn` is 52 tall (it was 46), so buttons and rows on most screens grew
+  a few px. `.btn.quiet` is the new name for `.btn.ghost`.
+- `.records-card` (new bests at the end of a session) keeps its own green
+  edge, since `.card` has no border now. Step 3 decides whether it stays.
+- `--radius` (14) is still used by older rules; the sweep replaces it.
+- Measured at 375 px: Plan's title is 28/700 and its labels 12/600, on the
+  scale; what is left off it there is Plan's own pieces (step 4) and the
+  tab bar's 11.2 px labels (step 2). Today uses none of the shared parts
+  yet (its own header, card and strip: step 3).
 
 ### 2. Tab bar: Today, Timer, More
 

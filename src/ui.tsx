@@ -12,27 +12,42 @@ import { useNavigate } from 'react-router-dom';
 
 /* ── Page shell ───────────────────────────────────────────── */
 
+/**
+ * A screen with a header and a body. The header comes in two patterns:
+ *
+ * - **Tab page** (no `back`): the title large (`--text-title`), with an optional action on the
+ *   right. For the pages the tab bar opens: Plan, Timer, Review, Library.
+ * - **Sub-page** (`back` given): a back button, the title (`--text-heading`), then any actions.
+ *   `back` is an address to go to, or `true` to go back one step.
+ *
+ *   <Page title="Plan">…</Page>
+ *   <Page title="Settings" back actions={<button className="icon-btn">…</button>}>…</Page>
+ */
 export function Page({
   title,
   kicker,
   back,
-  large,
   actions,
   children,
 }: {
   title: string;
-  /** Small line above the title, such as today's date. */
+  /** Small line above a sub-page's title, such as the space a programme belongs to. */
   kicker?: string;
   back?: boolean | string;
+  /**
+   * @deprecated No longer needed: a page without `back` gets the tab title. Still accepted so
+   * older screens compile; it is removed in the design review's sweep (step 6).
+   */
   large?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {
   const nav = useNavigate();
+  const sub = Boolean(back);
   return (
     <>
-      <header className={`header${large ? ' large' : ''}`}>
-        {back && (
+      <header className={`header ${sub ? 'sub-head' : 'tab-head'}`}>
+        {sub && (
           <button
             className="icon-btn"
             aria-label="Back"
@@ -52,11 +67,41 @@ export function Page({
   );
 }
 
+/** Small capitals over a card, with an optional link or button on the right. */
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="section-title">
+    <div className="section-label">
       <span>{children}</span>
       {action}
+    </div>
+  );
+}
+
+/**
+ * Information rather than an action: a hint, an empty state, a warning. A quiet panel with
+ * small text, an optional icon on the left and an optional title. `warn` tints it.
+ *
+ *   <Note icon={Icon.info}>Nothing logged yet.</Note>
+ *   <Note warn title="Needs kit">Add a barbell to this space.</Note>
+ */
+export function Note({
+  icon,
+  title,
+  warn,
+  children,
+}: {
+  icon?: ReactNode;
+  title?: ReactNode;
+  warn?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`note${warn ? ' warn' : ''}`}>
+      {icon}
+      <div className="note-text">
+        {title && <b className="note-title">{title}</b>}
+        <div>{children}</div>
+      </div>
     </div>
   );
 }

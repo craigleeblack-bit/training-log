@@ -1,3 +1,6 @@
+/* Sizes (type, spacing, corners) come first, from their own file. */
+@import './tokens.css';
+
 /* ── Colours ──────────────────────────────────────────────
    Every colour in this file comes from one of these tokens; rules never use
    a hex value of their own. The accent is ink: selected chips, today's date
@@ -36,6 +39,8 @@
   --route: #3456d1;
   --route-start: #1f7a55;
   --route-edge: #ffffff;
+  /* Older screens' corner. The shared parts use --r-md / --r-lg from
+     tokens.css; the rest move over screen by screen (design review). */
   --radius: 14px;
   --shadow: 0 1px 2px rgba(20, 23, 28, 0.05);
   --nav-h: 60px;
@@ -94,8 +99,8 @@ body {
   background: var(--bg);
   color: var(--ink);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 16px;
-  line-height: 1.45;
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -135,17 +140,33 @@ button {
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px);
 }
 
-/* ── Page header ─────────────────────────────────────────── */
+/* ── Page header ─────────────────────────────────────────────
+   Two patterns, drawn by Page in src/ui.tsx:
+   - a tab's page (.header.tab-head): the title in --text-title, an optional
+     action on the right;
+   - a sub-page (.header.sub-head): back, the title in --text-heading, actions.
+   Today, Week and Edit routine draw their own header on the same base. */
 .header {
   position: sticky;
   top: 0;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+  gap: var(--sp-2);
+  min-height: calc(env(safe-area-inset-top) + var(--tap) + var(--sp-3) + var(--sp-2));
+  padding: calc(env(safe-area-inset-top) + var(--sp-3)) var(--sp-4) var(--sp-2);
   background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: blur(10px);
+}
+
+/* Icon buttons sit flush with the gutter, so their icon lines up with the page's text. */
+.header.sub-head > .icon-btn:first-child {
+  margin-left: calc(var(--sp-2) * -1);
+}
+
+.header.tab-head > .icon-btn:last-child,
+.header.sub-head > .icon-btn:last-child:not(:first-child) {
+  margin-right: calc(var(--sp-2) * -1);
 }
 
 .header .titles {
@@ -156,8 +177,8 @@ button {
 }
 
 .header .kicker {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -167,86 +188,104 @@ button {
   flex: none;
 }
 
+/* A sub-page's title (and the base for headers drawn elsewhere). */
 .header h1 {
   min-width: 0;
-  font-size: 1.35rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.header.large h1 {
-  font-size: 1.9rem;
-  font-weight: 700;
+/* A tab's title. */
+.header.tab-head h1 {
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
-  line-height: 1.15;
 }
 
+/* ── Icon button ─────────────────────────────────────────────
+   44 px square, the smallest thing a finger presses. Transparent until
+   pressed. */
 .icon-btn.boxed {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   flex: none;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: transparent;
   color: var(--ink);
-  font-size: 1.2rem;
+  font-size: var(--text-heading);
 }
 
 .icon-btn:active {
   background: var(--surface-2);
 }
 
+/* ── Page body ───────────────────────────────────────────────
+   The 16 px gutter, cards 12 apart. */
 .content {
-  padding: 4px 16px 0;
+  padding: var(--sp-1) var(--sp-4) 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--sp-3);
 }
 
+/* ── Section label ───────────────────────────────────────────
+   Small capitals over a card, with an optional link or button on the
+   right. In the page's grid it sits 8 above its card and leaves 24 above
+   itself (the grid gap plus its own margins). .section-title is the older
+   name, still written directly by a couple of screens. */
+.section-label,
 .section-title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin: 10px 2px -4px;
-  font-size: 0.78rem;
-  font-weight: 650;
-  letter-spacing: 0.06em;
+  gap: var(--sp-2);
+  margin: calc(var(--sp-5) - var(--sp-3)) 0 calc(var(--sp-2) - var(--sp-3));
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--muted);
 }
 
+.section-label a,
+.section-label button,
 .section-title a,
 .section-title button {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   text-transform: none;
   color: var(--accent);
   background: none;
   border: 0;
-  padding: 4px 0;
+  padding: var(--sp-1) 0;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-/* ── Cards and rows ──────────────────────────────────────── */
+/* ── Card ────────────────────────────────────────────────────
+   The one box: surface on the ground, 16 corners, 16 padding, no border.
+   A hairline shadow in light mode, none in dark (--shadow). A space's
+   colour shows through its icon tile only, never a stripe. */
 .card {
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border: 0;
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow);
-  padding: 14px;
+  padding: var(--sp-4);
 }
 
 .card.flush {
@@ -254,12 +293,98 @@ button {
   overflow: hidden;
 }
 
+/* ── List card ───────────────────────────────────────────────
+   A card of rows: each row at least 52 tall, 12 × 16 padding, a hairline
+   between rows, a chevron or an action on the right. Rows can be .row
+   elements or any direct child (a link or a button).
+   The routine screen's root is "session list" (a different use of the
+   word), so it is left out until that screen is rebuilt (step 3). */
+.list:not(.session) {
+  display: grid;
+  padding: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow);
+}
+
+.list:not(.session) > * {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+  min-height: var(--row-min);
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: var(--text-body);
+}
+
+.list:not(.session) > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.list:not(.session) > :is(a, button):active {
+  background: var(--surface-2);
+}
+
+/* ── Note ────────────────────────────────────────────────────
+   Information rather than an action: Library notes, warnings, Form lines,
+   empty states, a rest day. A quiet fill, an optional 20 px icon in the
+   muted colour, small text. No border, shadow or tilt. Drawn by Note in
+   src/ui.tsx; .warn gives the warning wash. */
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: var(--text-small);
+  line-height: var(--leading-body);
+}
+
+.note > .ico {
+  width: var(--icon-note);
+  height: var(--icon-note);
+  /* Lines the icon up with the first line of text. */
+  margin-top: 1px;
+  color: var(--muted);
+}
+
+.note-text {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+
+.note-title {
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+}
+
+.note.warn {
+  background: var(--note-warn-fill);
+  color: var(--warn-ink);
+}
+
+.note.warn > .ico {
+  color: var(--warn-ink);
+}
+
+/* ── Rows ────────────────────────────────────────────────────
+   A row inside a flush card: the same measurements as a list card's row. */
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   width: 100%;
-  padding: 13px 14px;
+  min-height: var(--row-min);
+  padding: var(--sp-3) var(--sp-4);
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -280,14 +405,14 @@ button {
 }
 
 .row .title {
-  font-weight: 560;
+  font-weight: var(--weight-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .sub {
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -301,10 +426,10 @@ button {
 }
 
 .empty {
-  padding: 22px 14px;
+  padding: var(--sp-5) var(--sp-4);
   text-align: center;
   color: var(--muted);
-  font-size: 0.93rem;
+  font-size: var(--text-small);
 }
 
 .stack {
@@ -384,18 +509,26 @@ button {
   font-weight: 560;
 }
 
-/* ── Buttons ─────────────────────────────────────────────── */
+/* ── Buttons ─────────────────────────────────────────────────
+   Four kinds:
+   - primary (.btn.primary): ink fill, 52 tall: the one main action;
+   - secondary (.btn): the surface with a hairline edge, the same height,
+     so the two sit side by side;
+   - quiet (.btn.quiet, older name .btn.ghost): text only;
+   - icon button (.icon-btn, above): 44 square.
+   .btn.small is a compact secondary for inside rows and cards. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 18px;
+  gap: var(--sp-2);
+  min-height: var(--btn-h);
+  padding: 0 var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface);
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   text-align: center;
   line-height: 1.2;
 }
@@ -410,6 +543,7 @@ button {
   color: var(--accent-ink);
 }
 
+.btn.quiet,
 .btn.ghost {
   border-color: transparent;
   background: transparent;
@@ -422,9 +556,9 @@ button {
 
 .btn.small {
   min-height: 36px;
-  padding: 0 12px;
-  font-size: 0.9rem;
-  border-radius: 10px;
+  padding: 0 var(--sp-3);
+  font-size: var(--text-small);
+  border-radius: var(--r-sm);
 }
 
 .btn.block {
@@ -1344,8 +1478,10 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* Its own green edge: .card has no border since the design review. Step 3
+   decides whether it stays. */
 .records-card {
-  border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+  border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--line));
 }
 
 /* ── Month calendar ──────────────────────────────────────── */
@@ -1684,19 +1820,23 @@ button {
 /* Links are ink with an underline; there is no separate link colour. */
 .link {
   color: var(--accent);
-  font-weight: 560;
+  font-weight: var(--weight-strong);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 /* Small accent text sits on the page ground, so it uses the darker accent. */
 .link,
+.section-label a,
+.section-label button,
 .section-title a,
 .section-title button,
+.btn.quiet,
 .btn.ghost {
   color: var(--accent-text);
 }
 
+.btn.quiet.danger,
 .btn.ghost.danger {
   color: var(--danger);
 }
@@ -1881,6 +2021,7 @@ button {
   color: var(--danger);
 }
 
+.section-label button.add,
 .section-title button.add {
   display: grid;
   place-items: center;

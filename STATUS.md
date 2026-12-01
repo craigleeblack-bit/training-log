@@ -216,13 +216,17 @@ Nothing half-built. 228 tests pass and the build is clean.
 ## Next
 
 - **Design review** (`docs/plans/design-review.md`, planned 1 December
-  2026): a critique of the published app, then one type scale, spacing
-  scale, card and note as tokens in `src/tokens.css`, applied screen by
-  screen. The owner has tried the published tidy-up on the phone (1 December).
-  Step 1 starts with `src/tokens.css` and rebuilding `.card`, `.list`,
-  `.note` and `Page`'s two headers on it. All four design questions are
-  answered in the plan: phone tabs Today, Timer, More; the routine list is
-  names only; the exercise screen has reps as the large number.
+  2026): one type scale, spacing scale, card and note as tokens, applied
+  screen by screen. All four design questions are answered in the plan.
+  **Step 1 built** on `further-development` (1 December), not published:
+  `src/tokens.css` (sizes, spacing, corners), and the card, list card,
+  note, section label, buttons and `Page`'s two headers rebuilt on it.
+  Screens keep their layout; buttons are 52 px tall (were 46), rows and
+  sub-page titles a touch different. Checked in the preview at 375 px,
+  light and dark (Today, Plan, Timer, Library, Settings); tests and build
+  pass. Not on the phone. **Step 2** (tab bar: Today, Timer, More) starts
+  with a `/more` page listing Plan, Review, Library and Settings as a
+  `.list`, then the phone's tab bar in `src/App.tsx`.
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`, planned
   1 December 2026): swapping, adding or removing an exercise mid-session
