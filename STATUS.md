@@ -191,7 +191,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 228 tests pass and the build is clean.
+Nothing half-built. 251 tests pass and the build is clean.
 
 ## Not yet verified
 
@@ -229,14 +229,24 @@ Nothing half-built. 228 tests pass and the build is clean.
   with a `/more` page listing Plan, Review, Library and Settings as a
   `.list`, then the phone's tab bar in `src/App.tsx`.
 
-- **Routine changed by the day** (`docs/plans/routine-from-day.md`, planned
-  1 December 2026): swapping, adding or removing an exercise mid-session
-  asks straight away, "Today only" or "Routine too". Sets, rest and the note
-  keep saving on their own; reps and weight carry forward as "Last time".
-  No database version. Not built. Build it after the owner's phone check,
-  and not alongside the design review's routine-screen step (same file).
-  Step 1 starts with the pure helpers in `src/lib/logging.ts` and their
-  tests.
+- **Routine changed by the day** (`docs/plans/routine-from-day.md`): built
+  on `further-development` 1 December 2026 (commits `6f7cb3c`, `9f1c6a0`),
+  **not published**. On the routine screen's ⋯ sheet, swapping, adding or
+  removing an exercise mid-session asks "Make this change to the routine?":
+  **Today only** or **Routine too** (closing the sheet cancels; a toast
+  "Routine updated." follows Routine too). Not asked for a quick session, an
+  exercise added just for today, a finished session, or adding to or
+  removing from a single; removing the routine's last exercise is not
+  offered. A single's swap renames it. No database version. Checked in the
+  preview at 375 px (both answers for swap, add and remove, the sets line,
+  closing, a quick session, Edit routine afterwards); 251 tests and the build
+  pass. **Next:** the owner tries it on the phone, then says whether to
+  publish:
+  1. In a routine, swap an exercise and choose "Routine too". Next time the
+     routine is opened, the new exercise is there.
+  2. Swap one "Today only": next time the old one is back.
+  3. Add an exercise mid-session "Routine too", and remove one.
+  4. Does the question feel right at that moment, or is it one tap too many?
 
 - **Single exercise:** published. Next: the owner tries it on the phone
   (checklist in `docs/plans/single-exercise.md`; reopen the app once to pick

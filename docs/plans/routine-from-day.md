@@ -1,7 +1,7 @@
 # Plan: a routine changed by the day's session
 
 Planned 1 December 2026, from the owner's idea in `design-review.md`
-("Ideas noticed"). Not built yet.
+("Ideas noticed"). **Built 1 December 2026** on `further-development` (steps 1 to 3 below); not published.
 
 **Priority.** There is no `docs/prd.md`, so this can't be checked against
 tiers. It is logging behaviour (core), not content. It comes after the owner
@@ -67,7 +67,7 @@ what happens now. The automatic saving of sets, rest and note stays.
 
 ## Steps
 
-1. **The logic, in `src/lib/logging.ts`, with tests.**
+1. [x] **The logic, in `src/lib/logging.ts`, with tests.**
    - Pure helpers on a routine's items: `swapInRoutine(items, itemId,
      exerciseId)`, `addToRoutine(routineItems, sessionItems, newItem)`
      (places it after the nearest earlier session item that the routine
@@ -81,15 +81,31 @@ what happens now. The automatic saving of sets, rest and note stays.
      routine's change through `updateRoutine` in the same transaction.
      For a single, the swap also renames it.
    - Done: `npm test` passes with the new tests below.
-2. **The sheet.** `confirm` in `src/ui.tsx` can take a second action
+2. [x] **The sheet.** `confirm` in `src/ui.tsx` can take a second action
    (it gives back which button, or nothing for cancel). The routine
    screen's swap, add and remove in `SessionFlow.tsx` use it when
    `routineChoice` says so, and keep today's behaviour when not. After
    "Routine too", a toast: "Routine updated."
    Done: the checks in the preview below pass; `npm run build` is clean.
-3. **Words and status.** README's "Routines" line says a swap, add or
+3. [x] **Words and status.** README's "Routines" line says a swap, add or
    remove can change the routine too. STATUS updated. Commit and push to
    `further-development`. Publishing waits for the owner's say-so.
+
+## Decided while building (1 December 2026)
+
+Small choices the build had to make; the owner can overturn them.
+
+- **Only while the session is in progress.** A finished session's exercise list can
+  still be changed from its ⋯ sheet, but that corrects history, so it changes that
+  session only and never asks.
+- **Add is not offered for a single exercise on the week** (as remove isn't): a single
+  keeps its one exercise. "Make it a full routine" is the way to grow it.
+- **The two buttons look alike** (neither is highlighted), so the sheet doesn't push
+  either answer. Today only is on the left.
+- **When it isn't asked, nothing changes from before:** the old "sets will be removed"
+  warning still comes for a swap or removal with sets logged.
+- **The database test** is `src/lib/routineFromDay.test.ts` (fake IndexedDB); the pure
+  helpers' tests are in `src/lib/logging.test.ts`.
 
 ## How it's checked
 

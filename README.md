@@ -3,7 +3,7 @@
 A phone-first training log that installs to the home screen and works offline.
 
 - **Spaces** keep each kind of training apart (home, gym, outdoors, swim, mobility — or your own).
-- **Routines** are logged either set by set (weight × reps, with last time shown) or as a tick-off session (minutes, effort, back response, notes). Sets can be added or removed as you go, exercises reordered, swapped or dropped, and the bar across the top jumps between exercises. Routines handle ladders, left/right sets, supersets and complexes.
+- **Routines** are logged either set by set (weight × reps, with last time shown) or as a tick-off session (minutes, effort, back response, notes). Sets can be added or removed as you go, exercises reordered, swapped, added or dropped (a swap, add or drop asks "Today only" or "Routine too", so the routine can follow what you actually do), and the bar across the top jumps between exercises. Routines handle ladders, left/right sets, supersets and complexes.
 - **Programmes** lay sessions out week by week and put the next one on the Today screen. Weeks can be copied or repeated, days moved, and whole programmes duplicated.
 - **Timer** with saved, editable timers: intervals (rounds, sets of rounds, warm-up, cool-down), EMOM, AMRAP, countdown and a stopwatch, with the screen kept awake.
 - **GPS tracking** for runs, walks and rides: a live map (Leaflet and OpenStreetMap), time, distance, pace and splits, with GPX import and export.
