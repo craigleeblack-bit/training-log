@@ -229,9 +229,9 @@ Nothing half-built. 251 tests pass and the build is clean.
   with a `/more` page listing Plan, Review, Library and Settings as a
   `.list`, then the phone's tab bar in `src/App.tsx`.
 
-- **Routine changed by the day** (`docs/plans/routine-from-day.md`): built
-  on `further-development` 1 December 2026 (commits `6f7cb3c`, `9f1c6a0`),
-  **not published**. On the routine screen's ⋯ sheet, swapping, adding or
+- **Routine changed by the day** (`docs/plans/routine-from-day.md`):
+  **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`
+  to `e5a0735`). Not yet tried on the phone. On the routine screen's ⋯ sheet, swapping, adding or
   removing an exercise mid-session asks "Make this change to the routine?":
   **Today only** or **Routine too** (closing the sheet cancels; a toast
   "Routine updated." follows Routine too). Not asked for a quick session, an
