@@ -286,7 +286,7 @@ whole session on the phone.
   rest 1:00") and Finish exercise under it. Last time, "Same as last
   time", Sets, Rest, the note and the timer (now with Start) are under ⓘ.
   Time and distance make their value the large one.
-- **Fix after publishing (on `further-development`, not published):** an
+- **Fix after publishing (published 2 December 2026, `342d3ff`, with the owner's say-so; the run passed and the live site carries it):** an
   exercise with a timer attached (an EMOM) has its one-tap timer button
   back in the header, beside ⓘ, as the owner asked.
 
