@@ -11,7 +11,8 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    3: with the phone **locked** straight after the tap, did the
    notification show on the lock screen, did tapping it open the app, how
    late did the card say each went off, and the same with "In 3 min".
-2. **One-exercise sessions and the weight (not yet published).** Today's
+2. **One-exercise sessions and the weight (published; reopen the app
+   once, Settings should end "· 0f078d7").** Today's
    card for a single exercise (or a one-exercise routine) opens the
    exercise itself; "Finish exercise" finishes the session and ticks the
    card. Change a set's weight, go back and in again: it stays. Log a set
@@ -29,7 +30,10 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 6. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
-## Fixed 2 December 2026, not yet published: from the owner's phone report
+## Published 2 December 2026 (commit `0f078d7`): fixes from the owner's phone report
+
+Published with the owner's say-so; the publish run passed and the live
+site carries `0f078d7`.
 
 - **A session of one exercise skips the list.** Today's card for a single
   exercise, a one-exercise routine or a one-off with one exercise opens
