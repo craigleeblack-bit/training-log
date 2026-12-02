@@ -5,8 +5,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Try a ladder from the pill (on `further-development`, not yet
-   published: needs the owner's say-so to publish).** A few minutes:
+1. **Try a ladder from the pill (published 2 December 2026 with the
+   owner's say-so, `a19c0b5`; the run passed and the live site carries it;
+   reopen the app once, Settings should end "· a19c0b5").** A few minutes:
    - On a one-arm exercise, tap the line under the name, choose Ladder,
      set High to 3, tick Each side. Does "Ladder · 3→1 each side" and the
      sheet make sense?
