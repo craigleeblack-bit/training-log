@@ -5,21 +5,35 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Three tabs (design review step 2, published).** A couple of
+1. **Rest alarm test (published, about 5 minutes; Android, music on).**
+   Close and reopen the app; Settings' last line should read "… ·
+   3bc4fa9". In Settings → Rest alarm test, with "In 30 s": play music on
+   the phone, tap one button, lock the phone straight away, wait. Do this
+   for all four (Today's beep, New alarm, Notification, Notification + new
+   alarm); allow notifications when asked. Then the two notification
+   buttons again with "In 3 min". For each, report: heard it over the
+   music? Music paused, dipped or carried on? How late the card says it
+   went off? For the notifications: did it show on the lock screen, and
+   did tapping it open the app? Results go in `docs/plans/rest-timer.md`
+   step 1; steps 2 and 3 wait for them.
+2. **Three tabs (design review step 2, published).** A couple of
    minutes (reopen the app once first): the bar shows Today, Timer, More; More
    lists Plan, Review, Library and Settings, and More stays lit on each of
    them; Settings' back arrow returns to More; Today's header is just the
    day and date. Does anything you reach for often now feel too far away?
    Steps 3 onwards build on this, so they wait for this try.
-2. **Routine changed by the day** (published): checklist under Next.
-3. **Design review step 1** (published): Settings, the big titles, cards in
+3. **Routine changed by the day** (published): checklist under Next.
+4. **Version line and no quick session** (published): Settings ends with
+   the version; Today's "+" opens on Single exercise; an old quick session
+   still opens from History.
+5. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
-## Built 2 December 2026, not yet published
+## Published 2 December 2026 (commit `3bc4fa9`): version, quick session, alarm test
 
-On `further-development`, waiting for the owner's say-so to publish
-together (items 1–3 of Next). Once published, the alarm test goes to the
-top of the phone list.
+Items 1–3 of Next, published together with the owner's say-so so he can
+run the alarm test (top of the phone list). The publish run passed and the
+live site carries `3bc4fa9`.
 
 - **Version number** (`docs/plans/version-number.md`): "Version 2 Dec 2026
   · 869a6eb" at the bottom of Settings: the build day and the commit it was
@@ -254,13 +268,11 @@ Nothing half-built. 254 tests pass and the build is clean.
 - **Six changes, planned 2 December 2026** (the owner answered every design
   question; answers are in each plan). Suggested order, small and
   independent first:
-  1. `version-number.md`: "Version 2 Dec 2026 · a6995db" at the bottom of
-     Settings.
-  2. `remove-quick-session.md`: from Today's "+" and a space's page; logged
-     ones stay; the empty-session path stays for GPS and programme days.
-  3. `rest-timer.md` step 1: a 30-second test of alarms with the phone
-     locked (Android, music on). Publish with 1 and 2; the owner reports.
-     Then step 2: clearer sounds, the Log button says "Rest".
+  1. ~~`version-number.md`~~ **done, published** (`3bc4fa9`).
+  2. ~~`remove-quick-session.md`~~ **done, published**.
+  3. `rest-timer.md` step 1: **built and published**; waiting for the
+     owner's alarm test (top of the phone list). Then step 2: clearer
+     sounds, the Log button says "Rest".
   4. `choosing-routine-and-exercise.md` part A: spaces first on Today's "+"
      and Plan's day "+".
   5. Same plan, part B: the exercise picker's chips become Recent, Push,
