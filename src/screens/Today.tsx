@@ -153,17 +153,14 @@ function WeekStrip({ days, today, spaceById }: { days: StripDay[]; today: string
   );
 }
 
-/** What sits on the right of a card: a play button, a tick, a dash (skipped) or the in-progress dot. */
+/**
+ * What sits on the right of a card: a play button, a tick, or a dash (skipped). In progress keeps
+ * the play button with a ring round it in the space's colour (design review, question 4).
+ */
 function CardMark({ state }: { state: WeekCell['state'] }) {
   if (state === 'done') return <span className="tc-mark done">{Icon.check}</span>;
   if (state === 'skipped') return <span className="tc-mark skipped">{Icon.dash}</span>;
-  if (state === 'resume')
-    return (
-      <span className="tc-mark resume">
-        <span className="live" />
-      </span>
-    );
-  return <span className="tc-mark play">{Icon.play}</span>;
+  return <span className={`tc-mark play${state === 'resume' ? ' resume' : ''}`}>{Icon.play}</span>;
 }
 
 /**
@@ -217,7 +214,10 @@ export default function Today() {
       onClick={go && ((e) => (e.preventDefault(), go()))}
     >
       <span className="tc-ico">{ActivityIcon[a]}</span>
-      <b>{name}</b>
+      <span className="tc-text">
+        <b>{name}</b>
+        {state === 'resume' && <small>In progress</small>}
+      </span>
       <CardMark state={state} />
     </Link>
   );

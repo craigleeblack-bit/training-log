@@ -261,7 +261,13 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 262 tests pass and the build is clean.
+**Design review step 3, the doing screens** (`docs/plans/design-review.md`),
+on `further-development`, not published:
+
+- **Today** (built): cards and strip on the tokens, a 48 px "+" slot, and
+  in progress as a ringed play button with "In progress" under the name.
+
+262 tests pass and the build is clean.
 
 ## Not yet verified
 

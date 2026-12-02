@@ -4575,21 +4575,23 @@ button.block:active {
 }
 
 /* ── Today: the front page ──────────────────────────────── */
-/* The weekday large, the date under it, and a quiet Settings icon on the right. */
+/* The weekday large, the date under it, and (wide windows only) a quiet
+   Settings icon on the right. Sizes from src/tokens.css (design review
+   step 3). */
 .today-head {
   align-items: flex-start;
-  padding-top: calc(env(safe-area-inset-top) + 20px);
+  padding-top: calc(env(safe-area-inset-top) + var(--sp-5));
 }
 
 .today-head h1 {
-  font-size: 2.1rem;
-  font-weight: 700;
+  font-size: var(--text-display);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: var(--leading-tight);
 }
 
 .today-date {
-  font-size: 1rem;
+  font-size: var(--text-body);
   color: var(--muted);
 }
 
@@ -4602,9 +4604,9 @@ button.block:active {
 .week-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  margin-bottom: 10px; /* with the page's own 14px gap, 24px above the cards */
-  padding: 12px 8px;
-  border-radius: 20px;
+  margin-bottom: var(--sp-3); /* with the page's own gap, a section's 24 px above the cards */
+  padding: var(--sp-3) var(--sp-2);
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
   color: var(--ink);
@@ -4617,12 +4619,12 @@ button.block:active {
 .ws-day {
   display: grid;
   justify-items: center;
-  gap: 6px;
+  gap: var(--sp-1);
 }
 
 .ws-letter {
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -4632,8 +4634,8 @@ button.block:active {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4643,7 +4645,6 @@ button.block:active {
 }
 
 .ws-day.today .ws-letter {
-  font-weight: 700;
   color: var(--ink);
 }
 
@@ -4654,7 +4655,7 @@ button.block:active {
 
 .ws-dots {
   display: flex;
-  gap: 3px;
+  gap: 3px; /* dots are 6 px; the 4 px grid is too loose for them */
   height: 6px;
 }
 
@@ -4673,16 +4674,16 @@ button.block:active {
 /* The cards: icon in a tinted square, the name, and its mark on the right. */
 .today-cards {
   display: grid;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
 .today-card {
   display: flex;
   align-items: center;
-  gap: 16px;
-  min-height: 104px;
-  padding: 18px;
-  border-radius: 24px;
+  gap: var(--sp-4);
+  min-height: 96px;
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
   color: var(--ink);
@@ -4695,39 +4696,50 @@ button.block:active {
 .today-card .tc-ico {
   display: grid;
   place-items: center;
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   flex: none;
-  border-radius: 18px;
+  border-radius: var(--r-md);
   background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
   color: var(--tone, var(--accent));
 }
 
 .today-card .tc-ico .ico {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
 }
 
-.today-card b {
+/* The name, and under it "In progress" while a session is going. */
+.tc-text {
+  display: grid;
   flex: 1;
   min-width: 0;
-  font-size: 1.25rem;
-  font-weight: 600;
+  gap: var(--sp-1);
+}
+
+.tc-text b {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
-.today-card.done b,
-.today-card.skipped b {
+.tc-text small {
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.today-card.done .tc-text b,
+.today-card.skipped .tc-text b {
   color: var(--muted);
 }
 
 .tc-mark {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   flex: none;
   border-radius: 50%;
 }
@@ -4749,6 +4761,12 @@ button.block:active {
   margin-left: 2px; /* a play triangle looks centred a touch to the right */
 }
 
+/* In progress: the same play button with a ring round it in the space's
+   colour, a little gap between (design question 4). */
+.tc-mark.play.resume {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--tone, var(--accent));
+}
+
 .tc-mark.done {
   background: color-mix(in srgb, var(--ok) 14%, var(--surface));
   color: var(--ok-ink);
@@ -4764,9 +4782,9 @@ button.block:active {
   display: grid;
   place-items: center;
   align-content: center;
-  gap: 12px;
+  gap: var(--sp-3);
   min-height: 220px;
-  border-radius: 24px;
+  border-radius: var(--r-lg);
   background: var(--surface-2);
   color: var(--muted);
 }
@@ -4789,19 +4807,20 @@ button.today-rest {
 }
 
 .today-rest p {
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
 }
 
-/* The dashed "+" slot under the cards: start something else today. */
+/* The dashed "+" slot under the cards: start something else today. 48 px
+   tall, so it reads as a slot rather than a second card. */
 .today-add {
   display: grid;
   place-items: center;
   width: 100%;
-  height: 64px;
+  height: 48px;
   border: 1.5px dashed var(--edge);
-  border-radius: 24px;
+  border-radius: var(--r-lg);
   background: none;
   color: var(--muted);
 }
@@ -4811,8 +4830,8 @@ button.today-rest {
 }
 
 .today-add .ico {
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
 }
 
 /* ── The routine screen: names and pictures, and reordering ─ */

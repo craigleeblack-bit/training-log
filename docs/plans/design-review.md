@@ -188,8 +188,14 @@ preview at 375 px, light and dark, and at 1200 px.
 
 ### 3. The doing screens: Today, the routine, the exercise
 
-- [ ] Today: the card and the strip on the tokens; "+" slot 48 px; a clearer
+- [x] Today: the card and the strip on the tokens; "+" slot 48 px; a clearer
   in-progress state (see question 4).
+  *Built 2 December 2026.* Day in `--text-display`, card names in
+  `--text-heading`, the strip's numbers in `--text-small`; cards and the
+  strip on `--r-lg` and `--sp-4`, icon tiles 56 px on `--r-md`. In
+  progress: the play button stays, ringed in the space's colour, with "In
+  progress" under the name (the old 6 px dot is gone). Checked at 375 px,
+  light and dark.
 - [ ] Routine screen: `--text-heading` title; the chips and Reorder go
   behind "⋯"; stripes gone; rows stay picture and name only, as a `.list`
   (question 2).
