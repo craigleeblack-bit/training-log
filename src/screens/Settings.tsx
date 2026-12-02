@@ -21,6 +21,7 @@ import { download } from '../lib/download';
 import { Field, NumInput, Page, SectionTitle, useFeedback } from '../ui';
 import { BODY_WEIGHT_KEY } from '../lib/stats';
 import { versionLine } from '../lib/version';
+import AlarmTest from './AlarmTest';
 
 const LAST_BACKUP_KEY = 'lastBackup';
 
@@ -337,6 +338,9 @@ export default function Settings() {
           Erase all data
         </button>
       </div>
+
+      {/* Temporary (rest-timer plan, step 1): removed once the owner has reported. */}
+      <AlarmTest />
 
       {/* Which copy of the app this is: the publish date and its commit. */}
       <p className="version-line">{versionLine(__APP_VERSION__, __APP_BUILT__)}</p>

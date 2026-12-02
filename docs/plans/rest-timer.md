@@ -67,13 +67,28 @@ C and D are big enough to be their own decision.
 
 ### 1. The test (publish with the version number)
 
-- [ ] A "Rest alarm test" row at the bottom of Settings (temporary; removed
+- [x] A "Rest alarm test" row at the bottom of Settings (temporary; removed
   in step 4). Four buttons, each "in 30 s": **beep now** (today's sound),
   **new alarm** (step 2's sound), **notification**, **notification + new
   alarm**. Each asks for notification permission first if needed.
-- [ ] A small service-worker addition (`public/sw-alarm.js`, pulled in
+- [x] A small service-worker addition (`public/sw-alarm.js`, pulled in
   through `workbox.importScripts` in `vite.config.ts`) so tapping the
   notification focuses the app and opens the address it carries.
+
+**Built 2 December 2026** (`src/screens/AlarmTest.tsx`, `src/sounds.ts`,
+`public/sw-alarm.js`). Small decisions: a switch above the buttons picks
+**In 30 s** or **In 3 min**, so the 3-minute run needs no second set of
+buttons; only the two notification buttons ask for permission (the beeps
+need none); after each run the card says how late it went off and whether
+the screen was off, which answers "how late?". The notification says "Rest
+over", stays until dismissed, and tapping it opens Settings (step 3 will
+carry the exercise's address). Today's sounds moved unchanged from
+`timerContext.tsx` to `src/sounds.ts`, beside the new alarm on trial.
+Checked in the built preview at 375 px: the card, the blocked-notification
+message (the preview browser blocks notifications), "Today's beep" going
+off after 30 s, the new alarm playing without errors, and `sw.js`
+importing `sw-alarm.js`. **Not tried on a phone**: the notification and
+its tap are untested anywhere until the owner runs it.
 
 Done when the owner has run each button with music playing and the phone
 locked straight after the tap, then again with a 3-minute wait, and

@@ -46,7 +46,8 @@ export default defineConfig(({ command }) => ({
         ],
       },
       // The wasm file is the offline barcode reader used where the browser has none of its own.
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'] },
+      // sw-alarm.js (in public/) handles a tap on a rest alarm notification.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2,wasm}'], importScripts: ['sw-alarm.js'] },
     }),
   ],
   server: { port: 5173, strictPort: true },

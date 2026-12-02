@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/schema';
 import { adjustRounds, positionAt, skipTo, type Phase, type TimerPosition, type TimerSpec } from './lib/timer';
 import { useWakeLock } from './lib/wakeLock';
+import { beep, buzz, finishChime } from './sounds';
 
 interface TimerState {
   name: string;
@@ -77,34 +78,7 @@ export function useTimer(): TimerApi {
   return v;
 }
 
-let audio: AudioContext | undefined;
-
-function beep(freq: number, ms: number, when = 0): void {
-  try {
-    audio ??= new AudioContext();
-    if (audio.state === 'suspended') void audio.resume();
-    const t = audio.currentTime + when;
-    const osc = audio.createOscillator();
-    const gain = audio.createGain();
-    osc.frequency.value = freq;
-    gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
-    osc.connect(gain).connect(audio.destination);
-    osc.start(t);
-    osc.stop(t + ms / 1000 + 0.05);
-  } catch {
-    // No audio available: the vibration and display still work.
-  }
-}
-
-const buzz = (pattern: number | number[]): void => {
-  try {
-    navigator.vibrate?.(pattern);
-  } catch {
-    /* unsupported */
-  }
-};
+// The sounds themselves (beep, buzz, the finish chime) are in src/sounds.ts.
 
 function say(text: string): void {
   try {
@@ -200,10 +174,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     if (position.done) {
       if (lastIndex.current !== -2) {
         lastIndex.current = -2;
-        tone(880, 180);
-        tone(880, 180, 0.25);
-        tone(1175, 420, 0.5);
-        shake([200, 100, 200, 100, 400]);
+        finishChime(prefs.sound, prefs.vibrate);
         if (prefs.voice) say('Done');
       }
       return;

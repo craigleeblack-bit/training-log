@@ -18,7 +18,8 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 ## Built 2 December 2026, not yet published
 
 On `further-development`, waiting for the owner's say-so to publish
-together (items 1–3 of Next):
+together (items 1–3 of Next). Once published, the alarm test goes to the
+top of the phone list.
 
 - **Version number** (`docs/plans/version-number.md`): "Version 2 Dec 2026
   · 869a6eb" at the bottom of Settings: the build day and the commit it was
@@ -29,6 +30,14 @@ together (items 1–3 of Next):
   Logged ones stay in History. GPS recordings and programme days still make
   empty sessions (fallback title now "Session"). Checked in the dev preview
   at 375 px, including a fresh install's first session; not on the phone.
+- **Rest alarm test** (`docs/plans/rest-timer.md` step 1): a temporary
+  "Rest alarm test" card at the bottom of Settings. In 30 s or 3 min, it
+  sounds today's beep, the proposed new alarm, a system notification, or a
+  notification with the new alarm, and then says how late it went off. Tapping the
+  notification opens the app (`public/sw-alarm.js`). Checked in the built
+  preview (the beep after 30 s, the blocked message); the notification
+  itself is untested until the owner runs it on the phone. Steps 2 and 3
+  wait for the result.
 
 ## Published 30 November 2026 (commit `baf456f`): a single exercise
 
