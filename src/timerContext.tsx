@@ -16,6 +16,11 @@ interface TimerState {
   resumedAt?: number;
   /** Elapsed seconds at each tap of the round / lap button. */
   laps: number[];
+  /**
+   * Who started it, when it belongs to something: an EMOM or Intervals run on the exercise screen
+   * tags the timer with its id, so its rounds are saved from this clock (`src/lib/methodRun.ts`).
+   */
+  owner?: string;
 }
 
 /** How the timer behaves, the same for every timer. */
@@ -54,7 +59,9 @@ interface TimerApi {
   /** Seconds the timer has run, pauses excluded. */
   elapsed: number;
   laps: number[];
-  start: (phases: Phase[], name: string, spec?: TimerSpec) => void;
+  /** The tag given at start, if any (see `TimerState.owner`). */
+  owner: string | undefined;
+  start: (phases: Phase[], name: string, spec?: TimerSpec, owner?: string) => void;
   pause: () => void;
   resume: () => void;
   stop: () => void;
@@ -112,6 +119,8 @@ const elapsedOf = (s: TimerState): number => s.banked + (s.resumedAt ? (Date.now
 /* A running timer outlives a reload: it is a start time and a recipe, both easy to keep. */
 const STORE_KEY = 'timer-state';
 const STALE_AFTER = 600;
+/** A timer with an owner is kept for a day, so rounds that ended while the app was closed are still saved. */
+const OWNED_STALE_AFTER = 24 * 3600;
 
 function recall(): TimerState | undefined {
   try {
@@ -120,7 +129,7 @@ function recall(): TimerState | undefined {
     const s = JSON.parse(raw) as TimerState;
     if (!Array.isArray(s.phases) || !s.phases.length) return undefined;
     const total = s.phases.reduce((a, p) => a + p.seconds, 0);
-    return elapsedOf(s) > total + STALE_AFTER ? undefined : { ...s, laps: s.laps ?? [] };
+    return elapsedOf(s) > total + (s.owner ? OWNED_STALE_AFTER : STALE_AFTER) ? undefined : { ...s, laps: s.laps ?? [] };
   } catch {
     return undefined;
   }
@@ -212,14 +221,14 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   useWakeLock(running);
 
   const start = useCallback(
-    (phases: Phase[], name: string, spec?: TimerSpec) => {
+    (phases: Phase[], name: string, spec?: TimerSpec, owner?: string) => {
       if (!phases.length) return;
       lastIndex.current = 0;
       lastSecond.current = -1;
       halfDone.current = -1;
       if (prefs.sound) beep(1047, 200);
       if (prefs.voice) say(spoken(phases[0]));
-      setState({ name, phases, spec, banked: 0, resumedAt: Date.now(), laps: [] });
+      setState({ name, phases, spec, banked: 0, resumedAt: Date.now(), laps: [], ...(owner ? { owner } : {}) });
     },
     [prefs.sound, prefs.voice],
   );
@@ -301,6 +310,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       position,
       elapsed,
       laps: state?.laps ?? [],
+      owner: state?.owner,
       start,
       pause,
       resume,

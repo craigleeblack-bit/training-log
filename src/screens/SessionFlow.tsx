@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Exercise, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
+import { db, type Exercise, type ExerciseMethod, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
 import { describeParts, formatSeconds, hasValue, lastTime, loadNumber, repsNumber, setsLine } from '../db/queries';
 import { isoDate, niceDate } from '../lib/dates';
 import { countdownPhases } from '../lib/timer';
@@ -38,11 +38,11 @@ import {
   type NumKey,
   type SetValues,
 } from '../lib/logging';
-import { deleteWorkout, getSetting, setSetting, useAskClaude } from '../actions';
+import { attachTimer, deleteWorkout, getSetting, setSetting, useAskClaude } from '../actions';
 import { activityLabel, pictureOf, type ActivityKey } from '../lib/activities';
 import { routineFromWorkout } from '../lib/planning';
 import { ExercisePicture } from '../icons';
-import { useTimer } from '../timerContext';
+import { useTimer, useTimerPrefs } from '../timerContext';
 import { Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
 import { ExercisePicker, itemSummary } from './RoutineEdit';
 import { VideoButton } from './Exercises';
@@ -50,7 +50,9 @@ import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, u
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { TickOffExercise } from './TickOffExercise';
 import { FormatPill, FormatSheet } from './FormatSheet';
-import { formatOf } from '../lib/method';
+import { FORMAT_NAME, asTimed, formatFromTimer, formatOf, isTimed, runLength, timerMethod, type Format } from '../lib/method';
+import { clearLogged, clearRound } from '../lib/methodRun';
+import { endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
 import { newRecords } from '../lib/stats';
 import { displayColour } from '../lib/colours';
 
@@ -191,9 +193,22 @@ export function FocusExercise({
   timerRow,
   info,
   onInfo,
+  pin,
+  inGroup,
+  onLeaveTimer,
 }: {
   workout: Workout;
+  /** The exercise's plan as shown: with `pin`, the attached timer's format, not yet saved. */
   item: RoutineItem;
+  /**
+   * The format taken from the exercise's attached EMOM or intervals timer, not yet on the session's
+   * copy: written there (and to the routine) when a round is logged or the sheet is changed.
+   */
+  pin?: ExerciseMethod;
+  /** In a superset or circuit: only Sets and Ladder are offered. */
+  inGroup: boolean;
+  /** Switched away from the attached timer's format: the timer comes off the exercise. */
+  onLeaveTimer: () => void;
   exercise: Exercise;
   entries: SetEntry[];
   /** The ⓘ sheet is open (its button is in the screen's header). */
@@ -232,9 +247,17 @@ export function FocusExercise({
   const [noting, setNoting] = useState(false);
   // The format sheet, opened from the pill under the name.
   const [formatOpen, setFormatOpen] = useState(false);
-  const ladder = formatOf(item) === 'ladder';
-  /** "Set" or, in a ladder, "Rung". */
-  const unit = ladder ? 'Rung' : 'Set';
+  const format = formatOf(item);
+  const ladder = format === 'ladder';
+  /** EMOM or Intervals: rounds run on the timer and save themselves (AMRAP is step 4). */
+  const method = item.method && item.method.kind !== 'amrap' ? item.method : undefined;
+  const timed = !!method;
+  /** "Set", or in a ladder "Rung", or in an EMOM or Intervals "Round". */
+  const unit = ladder ? 'Rung' : timed ? 'Round' : 'Set';
+  const [prefs] = useTimerPrefs();
+  // The run under way, when it is this exercise's and its timer is still going.
+  const run = useMethodRun();
+  const running = !!run && run.workoutId === workout.id && run.itemId === item.id && timer.active && timer.owner === run.id;
   // Only sessions before this one: filling in a past day never shows a later session as "Last time".
   const last = useLiveQuery(
     () => lastTime(db, exercise.id, { workoutId: workout.id, date: workout.date, startedAt: workout.startedAt }),
@@ -319,6 +342,7 @@ export function FocusExercise({
     }
     const fill: SetValues = {};
     for (const c of cols) fill[c.key] = vals[c.key];
+    if (pin) await changePlan(workout.id, item.id, (i) => (i.method ? i : asTimed(i, pin)));
     await saveSet(workout, item, exercise, slot.setNo, fill, slot.side);
     setDraft((d) => {
       const next = { ...d };
@@ -326,13 +350,20 @@ export function FocusExercise({
       return next;
     });
     setPicked(undefined);
-    // An edit changes nothing else; a first side is followed at once by the other.
-    if (editing || !closesSet) return;
+    // An edit changes nothing else; a first side is followed at once by the other. A round logged
+    // by hand in an EMOM or Intervals has no rest after it.
+    if (editing || !closesSet || timed) return;
     onSetDone(slots.some((s) => s.setNo !== slot.setNo && !slotLogged(s)));
   };
 
   /** Take a set out altogether; the sets after it move up. */
   const remove = async (setNo: number) => {
+    if (timed) {
+      // A round keeps its number: only its entry goes, and it shows as a ring again.
+      await clearRound(workout.id, item.id, setNo);
+      setPicked(undefined);
+      return;
+    }
     const entry = sides.map((side) => slotLogged({ setNo, side })).find(Boolean);
     if (entry && setNo !== current) {
       const ok = await confirm({
@@ -433,7 +464,14 @@ export function FocusExercise({
 
   /** Change the format, a ladder or the sides: this session's copy and the routine, never older sessions. */
   const changeFormat = async (change: (i: RoutineItem) => RoutineItem) => {
-    await changePlan(workout.id, item.id, change);
+    let left = false;
+    await changePlan(workout.id, item.id, (i) => {
+      // The attached timer's format, not yet saved, is what the sheet was showing.
+      const next = change(pin && !i.method ? asTimed(i, pin) : i);
+      left = !!pin && !isTimed(formatOf(next));
+      return next;
+    });
+    if (left) onLeaveTimer();
     // A target changed: reps typed for the old one would hide the new one.
     // (Taken out, not set to undefined, which would blank the number.)
     setDraft((d) =>
@@ -447,6 +485,28 @@ export function FocusExercise({
     onPlanChanged();
   };
 
+  /**
+   * Switching to or from EMOM or Intervals with something logged asks first, and clears it:
+   * sets and rounds are saved differently. Sets ↔ Ladder, and EMOM ↔ Intervals, never ask.
+   */
+  const allowSwitch = async (to: Format): Promise<boolean> => {
+    if (isTimed(to) === isTimed(format)) return true;
+    const n = new Set(entries.filter(hasValue).map((e) => e.setNo)).size;
+    if (!n) return true;
+    const what = timed ? 'round' : 'set';
+    const ok = await confirm({
+      title: `Clear ${n} logged ${what}${n === 1 ? '' : 's'}?`,
+      body: `${isTimed(to) ? `${FORMAT_NAME[to]} saves one entry a round` : `${FORMAT_NAME[to]} is logged set by set`}, so what is logged for ${exercise.name} today is removed.`,
+      action: `Clear and switch`,
+      danger: true,
+    });
+    if (!ok) return false;
+    await clearLogged(workout.id, item.id);
+    setDraft({});
+    setPicked(undefined);
+    return true;
+  };
+
   const formatSheet = formatOpen && (
     <FormatSheet
       item={item}
@@ -454,6 +514,8 @@ export function FocusExercise({
       sets={rows}
       rest={rest}
       sidesFixed={entries.some(hasValue)}
+      timedOffered={!inGroup}
+      onSwitch={allowSwitch}
       onClose={() => setFormatOpen(false)}
       onItem={(change) => void changeFormat(change)}
       onAddSet={onAddSet}
@@ -524,7 +586,120 @@ export function FocusExercise({
 
   const hero = heroColumn(cols);
   const lines = cols.filter((c) => c !== hero);
-  const setLine = current != null ? `${unit} ${current} of ${rows}${sideWord ? `, ${sideWord}` : ''}${editing ? ' · editing' : ''}` : '';
+
+  /** What each round is done at, small: "15 reps · 24 kg". */
+  const roundWhat = (v: SetValues) =>
+    [hero, ...lines]
+      .map((c) => {
+        const n = v[c.key];
+        if (n == null) return '';
+        if (c.key === 'seconds') return fmtDuration(n);
+        return `${n} ${c.key === 'reps' ? (exercise.measure === 'rounds' ? 'rounds' : 'reps') : c.unit}`;
+      })
+      .filter(Boolean)
+      .join(' · ');
+
+  // An EMOM or Intervals under way (the owner's answer 3): the clock in a ring is the large thing,
+  // the rounds tick above it, what each round is sits small under it. Rounds save themselves.
+  if (running && run && method && pos) {
+    const phase = pos.phase;
+    const total = phase?.seconds ?? 1;
+    const ring = 2 * Math.PI * 126;
+    // Before the first round (get ready) the round is the first of this run.
+    const round = phase?.round != null ? phase.round + run.firstRound - 1 : run.firstRound + run.ticked;
+    const word = phase?.kind === 'prep' ? 'Get ready' : method.kind === 'intervals' ? (phase?.kind === 'rest' ? 'Rest' : 'Work') : '';
+    const tone = phase?.kind === 'work' ? ' work' : phase?.kind === 'prep' ? ' prep' : '';
+    return (
+      <>
+        <div className="s-body ex-log method-run">
+          <div className="ex-top">
+            <h1 className="ex-name">{exercise.name}</h1>
+            <FormatPill item={item} disabled onOpen={() => undefined} />
+            <div className="set-dots" aria-hidden>
+              {range.map((n) => (
+                <span key={n} className={`set-dot${n === round ? ' now' : ''}${slotLogged({ setNo: n }) ? ' done' : ''}`}>
+                  <i />
+                </span>
+              ))}
+            </div>
+            <span className="run-round">
+              Round {Math.min(round, method.rounds)} of {method.rounds}
+            </span>
+          </div>
+          <div className={`rest-ring${tone}`}>
+            <svg viewBox="0 0 280 280" aria-hidden>
+              <circle className="track" cx="140" cy="140" r="126" />
+              <circle
+                className="arc"
+                cx="140"
+                cy="140"
+                r="126"
+                transform="rotate(-90 140 140)"
+                strokeDasharray={ring}
+                strokeDashoffset={ring * (1 - Math.min(1, pos.remaining / total))}
+              />
+            </svg>
+            <div className="face">
+              {word && <span className="word">{word}</span>}
+              <span className="clock" role="timer" aria-live="off">
+                {formatSeconds(Math.ceil(pos.remaining))}
+              </span>
+              <span className="of">of {formatSeconds(total)}</span>
+            </div>
+          </div>
+          <p className="run-what">{roundWhat(run.values)}</p>
+        </div>
+        <div className="s-foot">
+          {timer.running ? (
+            <button className="btn outline big block" onClick={timer.pause}>
+              {Icon.pause}
+              Pause
+            </button>
+          ) : (
+            <button className="btn primary big block" onClick={timer.resume}>
+              {Icon.play}
+              Resume
+            </button>
+          )}
+          <button className="quiet" onClick={() => void endMethodRun(timer)}>
+            End early
+          </button>
+        </div>
+        {infoSheet}
+      </>
+    );
+  }
+
+  /** Start an EMOM or Intervals from the first round not yet logged, at the numbers shown. */
+  const startRun = () => {
+    if (!method || !firstOpen) return;
+    const fill: SetValues = {};
+    for (const c of cols) fill[c.key] = vals[c.key];
+    if (!cols.some((c) => fill[c.key] != null)) {
+      toast('Enter a value first.');
+      return;
+    }
+    startMethodRun(timer, {
+      workoutId: workout.id,
+      itemId: item.id,
+      name: exercise.name,
+      method,
+      done: firstOpen.setNo - 1,
+      values: fill,
+      pin: !!pin,
+      prep: prefs.prep,
+    });
+  };
+  const roundsLeft = timed && firstOpen && !picked;
+
+  const setLine =
+    current == null
+      ? ''
+      : roundsLeft
+        ? current === 1
+          ? `${method!.rounds} rounds`
+          : `Round ${current} of ${rows} next`
+        : `${unit} ${current} of ${rows}${sideWord ? `, ${sideWord}` : ''}${editing ? ' · editing' : ''}`;
 
   return (
     <>
@@ -549,7 +724,11 @@ export function FocusExercise({
                   className={`set-dot${now ? ' now' : ''}${entry ? ' done' : ''}${half ? ' half' : ''}`}
                   aria-pressed={now}
                   aria-label={`${unit} ${n}${target != null ? `, ${target} rep${target === 1 ? '' : 's'}` : ''}${entry || half ? `, logged ${tileText(n)}` : ''}`}
-                  onClick={() => setPicked(slots.find((s) => s.setNo === n && !slotLogged(s)) ?? { setNo: n, side: sides[0] })}
+                  onClick={() =>
+                    timed && picked?.setNo === n
+                      ? setPicked(undefined)
+                      : setPicked(slots.find((s) => s.setNo === n && !slotLogged(s)) ?? { setNo: n, side: sides[0] })
+                  }
                 >
                   <i />
                   {ladder && <b>{target ?? ''}</b>}
@@ -595,7 +774,7 @@ export function FocusExercise({
           <div className="all-done">
             <span className="bigcheck">{Icon.check}</span>
             <b>
-              All {rows} {ladder ? 'rungs' : 'sets'} logged
+              All {rows} {ladder ? 'rungs' : timed ? 'rounds' : 'sets'} logged
             </b>
           </div>
         )}
@@ -607,6 +786,36 @@ export function FocusExercise({
             Finish exercise
             {Icon.check}
           </button>
+        ) : roundsLeft ? (
+          <>
+            {/* No rest anywhere: the rounds run back to back on the clock. */}
+            <button className="btn primary big block spread" onClick={startRun}>
+              <span>
+                Start {FORMAT_NAME[format]} · {runLength(method!, current - 1)}
+              </span>
+              <span className="then">{Icon.play}</span>
+            </button>
+            <button className="quiet" onClick={onFinish}>
+              Finish exercise
+            </button>
+          </>
+        ) : timed ? (
+          // A round's dot tapped: correct it, log it by hand, or take it out.
+          <>
+            <button className="btn primary big block" onClick={log}>
+              {editing ? `Update round ${current}` : `Log round ${current}`}
+            </button>
+            <div className="quiet-pair">
+              {editing && (
+                <button className="quiet" onClick={() => remove(current)}>
+                  Remove this round
+                </button>
+              )}
+              <button className="quiet" onClick={() => setPicked(undefined)}>
+                {editing ? 'Done' : 'Cancel'}
+              </button>
+            </div>
+          </>
         ) : editing ? (
           <>
             <button className="btn primary big block" onClick={log}>
@@ -1288,6 +1497,7 @@ export function ExerciseFlow({
   // The exercise's ⓘ sheet (logging set by set): everything not needed for the next set.
   const [info, setInfo] = useState(false);
   const presets = usePresets();
+  const run = useMethodRun();
   const live = w.status === 'in_progress';
 
   // A finished rest ends itself, so the next set is simply waiting.
@@ -1318,6 +1528,22 @@ export function ExerciseFlow({
   const group = item.group ? items.filter((i) => i.group === item.group) : [item];
   const groupNote = group.length > 1 ? `${group.length > 2 ? 'Circuit' : 'Superset'}, ${group.indexOf(item) + 1} of ${group.length}` : undefined;
   const restFor = (i: RoutineItem) => i.rest ?? group.find((g) => g.rest)?.rest;
+
+  // An attached EMOM or intervals timer, on an exercise with no format of its own, is its format
+  // (the owner's answer, 2 December 2026); saved only when a round is logged or the sheet changed.
+  const preset = presets && attachedTimer(exercise, presets);
+  const inGroup = group.length > 1;
+  const pin = timerMethod(item, preset, inGroup);
+  const plan = pin ? asTimed(item, pin) : item;
+  // The header's one-tap timer button stays for a countdown or stopwatch (and AMRAP until step 4),
+  // and for any timer that cannot be the format (in a superset, or on a ladder). An EMOM or
+  // intervals timer that is the format runs from the screen's Start instead.
+  const fromTimer = preset && formatFromTimer(preset);
+  const timerIsFormat = !!pin || (!!fromTimer && fromTimer.kind !== 'amrap' && isTimed(formatOf(item)));
+  const leaveTimer = async () => {
+    await attachTimer(exercise.id, undefined);
+    if (preset) toast(`${preset.name} detached from ${exercise.name}.`);
+  };
   const turnNext = group.slice(group.indexOf(item) + 1).find((i) => !complete(i));
 
   const changeRest = async (i: RoutineItem, by: number) => {
@@ -1373,7 +1599,7 @@ export function ExerciseFlow({
           // owner asked on 2 December 2026 that it is not hidden under ⓘ. Adding one stays under ⓘ.
           <>
             <div className="mid">{groupNote && <small>{groupNote}</small>}</div>
-            {presets && attachedTimer(exercise, presets) && (
+            {preset && !timerIsFormat && (
               <ExerciseTimerButton exercise={exercise} presets={presets} onSheet={setTimerSheet} />
             )}
             <button className="icon-btn" aria-label={`About ${exercise.name}`} onClick={() => setInfo(true)}>
@@ -1391,13 +1617,17 @@ export function ExerciseFlow({
         )}
       </header>
 
-      <TimerBar />
+      {/* This exercise's own run shows as the ring, not the bar. */}
+      <TimerBar hideOwner={run?.itemId === item.id && run.workoutId === w.id ? run.id : undefined} />
 
       {w.logStyle === 'sets' ? (
         <FocusExercise
           key={item.id}
           workout={w}
-          item={item}
+          item={plan}
+          pin={pin}
+          inGroup={inGroup}
+          onLeaveTimer={() => void leaveTimer()}
           exercise={exercise}
           entries={entriesFor(item)}
           onFinish={() => void finishExercise()}

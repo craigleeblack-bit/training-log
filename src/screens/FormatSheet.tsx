@@ -1,14 +1,21 @@
 /**
  * The exercise's format: the pill under its name and the sheet it opens
- * (`docs/plans/exercise-methods.md`, step 2). The sheet offers Sets and Ladder for now; EMOM and
- * Intervals join in step 3, AMRAP in step 4. Edit routine is to use the same sheet (step 5), so it
+ * (`docs/plans/exercise-methods.md`, steps 2 and 3). The sheet offers Sets, Ladder, EMOM and
+ * Intervals; AMRAP joins in step 4. Edit routine is to use the same sheet (step 5), so it
  * only reports changes and leaves saving them to the screen that shows it.
  */
-import type { Measure, RoutineItem } from '../db/schema';
+import type { ExerciseMethod, Measure, RoutineItem } from '../db/schema';
 import { formatSeconds } from '../db/queries';
 import {
+  FIRST_METHOD,
   FORMAT_NAME,
   LADDER_MAX,
+  LENGTH_MAX,
+  ROUNDS_MAX,
+  asTimed,
+  isTimed,
+  runLength,
+  type Format,
   asLadder,
   asSets,
   firstLadder,
@@ -40,12 +47,24 @@ function buildOf(reps: number[]): Build {
   return read !== 'custom' ? read : { shape: undefined, low: Math.min(...reps), high: Math.max(...reps) };
 }
 
+/**
+ * A length one tap longer or shorter: 5 seconds at a time under a minute, 15 from a minute up, so
+ * both 0:10 and 1:30 are a few taps away. Never under `min` nor over 10 minutes.
+ */
+export function stepLength(seconds: number, dir: 1 | -1, min = 5): number {
+  const step = dir > 0 ? (seconds >= 60 ? 15 : 5) : seconds > 60 ? 15 : 5;
+  return Math.min(LENGTH_MAX, Math.max(min, seconds + dir * step));
+}
+
+/** A length for the sheet: "0:10", "1:00", or "none" for no rest. */
+const lengthText = (s: number) => (s > 0 ? formatSeconds(s) : 'none');
+
 /** The one line under the exercise's name: "Sets · 3 × 8 · rest 1:30 ⌄". Tapping it opens the sheet. */
-export function FormatPill({ item, rest, onOpen }: { item: RoutineItem; rest?: number; onOpen: () => void }) {
+export function FormatPill({ item, rest, onOpen, disabled }: { item: RoutineItem; rest?: number; onOpen: () => void; disabled?: boolean }) {
   // The rest shown is the one the screen uses, which in a superset may come from the group.
   const label = formatLabel({ ...item, rest });
   return (
-    <button type="button" className="format-pill" aria-label={`Format: ${label}. Change`} onClick={onOpen}>
+    <button type="button" className="format-pill" aria-label={disabled ? `Format: ${label}` : `Format: ${label}. Change`} disabled={disabled} onClick={onOpen}>
       <span>{label}</span>
       {Icon.chevDown}
     </button>
@@ -95,6 +114,8 @@ export function FormatSheet({
   sets,
   rest,
   sidesFixed,
+  timedOffered,
+  onSwitch,
   onClose,
   onItem,
   onAddSet,
@@ -109,6 +130,13 @@ export function FormatSheet({
   rest?: number;
   /** Each side cannot change once a set is logged: those sets were saved per side, or not. */
   sidesFixed: boolean;
+  /** EMOM and Intervals are offered (not inside a superset or circuit). */
+  timedOffered: boolean;
+  /**
+   * Asked before switching format: switching to or from a timed format with something logged
+   * asks to clear it first. Gives back whether to go ahead.
+   */
+  onSwitch: (to: Format) => Promise<boolean>;
   onClose: () => void;
   /** Change the exercise's plan (format, ladder, sides). */
   onItem: (change: (i: RoutineItem) => RoutineItem) => void;
@@ -120,8 +148,15 @@ export function FormatSheet({
 }) {
   const format = formatOf(item);
   const ladder = format === 'ladder';
-  // Only the formats built so far, and Ladder only for exercises counted in reps.
-  const offered = (['sets', 'ladder'] as const).filter((f) => f === 'sets' || ladderFits(measure));
+  // Only the formats built so far (AMRAP is step 4); Ladder only for exercises counted in reps;
+  // EMOM and Intervals not inside a superset or circuit, whose turn-taking a clock would fight.
+  const offered = (['sets', 'ladder', 'emom', 'intervals'] as const).filter(
+    (f) => f === 'sets' || (f === 'ladder' ? ladderFits(measure) : timedOffered || f === format),
+  );
+  const method = item.method;
+  /** Change the timed method's numbers, from the stored one so quick taps all count. */
+  const tune = (kind: ExerciseMethod['kind'], step: (m: ExerciseMethod) => ExerciseMethod) =>
+    onItem((i) => (i.method?.kind === kind ? asTimed(i, step(i.method)) : i));
 
   // The ladder's builder, read back from its targets. A typed ladder the builder could not make
   // (3 5 7 10) is shown as it is, with Low and High from its ends, until the builder is touched.
@@ -141,10 +176,14 @@ export function FormatSheet({
       return high > low ? asLadder(i, ladderReps(low, high, b.shape ?? 'down')) : i;
     });
 
-  const choose = (f: 'sets' | 'ladder') => {
+  const choose = async (f: Format) => {
     if (f === format) return;
-    if (f === 'sets') onItem(asSets);
-    else {
+    if (!(await onSwitch(f))) return;
+    if (f === 'emom' || f === 'intervals') {
+      // From one timed format to the other, the rounds stay.
+      onItem((i) => asTimed(i, { ...FIRST_METHOD[f], ...(i.method && i.method.kind !== 'amrap' ? { rounds: i.method.rounds } : {}) }));
+    } else if (f === 'sets') onItem(asSets);
+    else if (f === 'ladder') {
       const start = firstLadder(item);
       // A one-rung ladder would read back as Sets: start with two rungs at least.
       onItem((i) => asLadder(i, ladderReps(start.low, Math.max(start.high, start.low + 1), start.shape)));
@@ -186,14 +225,16 @@ export function FormatSheet({
       {offered.length > 1 && (
         <div className="seg format-seg" role="group" aria-label="Format">
           {offered.map((f) => (
-            <button key={f} type="button" className={f === format ? 'on' : undefined} aria-pressed={f === format} onClick={() => choose(f)}>
+            <button key={f} type="button" className={f === format ? 'on' : undefined} aria-pressed={f === format} onClick={() => void choose(f)}>
               {FORMAT_NAME[f]}
             </button>
           ))}
         </div>
       )}
 
-      {ladder ? (
+      {method && isTimed(format) ? (
+        <TimedRows method={method} tune={tune} />
+      ) : ladder ? (
         <>
           <div className="plan-row">
             <PlusMinus
@@ -255,5 +296,76 @@ export function FormatSheet({
         </>
       )}
     </Sheet>
+  );
+}
+
+/** EMOM's Rounds and Every; Intervals' Work, Rest and Rounds; and how long it takes in all. */
+function TimedRows({
+  method: m,
+  tune,
+}: {
+  method: ExerciseMethod;
+  tune: (kind: ExerciseMethod['kind'], step: (m: ExerciseMethod) => ExerciseMethod) => void;
+}) {
+  if (m.kind === 'amrap') return null;
+  const rounds = (
+    <PlusMinus
+      name="Rounds"
+      value={String(m.rounds)}
+      less="One round fewer"
+      more="One round more"
+      canLess={m.rounds > 1}
+      canMore={m.rounds < ROUNDS_MAX}
+      onLess={() => tune(m.kind, (x) => (x.kind === 'amrap' ? x : { ...x, rounds: Math.max(1, x.rounds - 1) }))}
+      onMore={() => tune(m.kind, (x) => (x.kind === 'amrap' ? x : { ...x, rounds: Math.min(ROUNDS_MAX, x.rounds + 1) }))}
+    />
+  );
+  return (
+    <>
+      {m.kind === 'emom' ? (
+        <div className="plan-row">
+          {rounds}
+          <PlusMinus
+            name="Every"
+            value={lengthText(m.every)}
+            less="A shorter interval"
+            more="A longer interval"
+            canLess={m.every > 5}
+            canMore={m.every < LENGTH_MAX}
+            onLess={() => tune('emom', (x) => (x.kind === 'emom' ? { ...x, every: stepLength(x.every, -1) } : x))}
+            onMore={() => tune('emom', (x) => (x.kind === 'emom' ? { ...x, every: stepLength(x.every, 1) } : x))}
+          />
+        </div>
+      ) : (
+        <>
+          <div className="plan-row">
+            <PlusMinus
+              name="Work"
+              value={lengthText(m.work)}
+              less="Shorter work"
+              more="Longer work"
+              canLess={m.work > 5}
+              canMore={m.work < LENGTH_MAX}
+              onLess={() => tune('intervals', (x) => (x.kind === 'intervals' ? { ...x, work: stepLength(x.work, -1) } : x))}
+              onMore={() => tune('intervals', (x) => (x.kind === 'intervals' ? { ...x, work: stepLength(x.work, 1) } : x))}
+            />
+            <PlusMinus
+              name="Rest"
+              value={lengthText(m.rest)}
+              less="Shorter rest"
+              more="Longer rest"
+              canLess={m.rest > 0}
+              canMore={m.rest < LENGTH_MAX}
+              onLess={() => tune('intervals', (x) => (x.kind === 'intervals' ? { ...x, rest: stepLength(x.rest, -1, 0) } : x))}
+              onMore={() => tune('intervals', (x) => (x.kind === 'intervals' ? { ...x, rest: stepLength(x.rest, 1, 0) } : x))}
+            />
+          </div>
+          <div className="plan-row">{rounds}</div>
+        </>
+      )}
+      <p className="format-result" aria-live="polite">
+        {m.rounds} round{m.rounds === 1 ? '' : 's'}, {runLength(m)} in all
+      </p>
+    </>
   );
 }

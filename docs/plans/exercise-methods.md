@@ -290,13 +290,85 @@ total is the large number, to correct, and Log saves it as one set.
   `methodSpec`/`roundsDone` from `src/lib/method.ts`, the "Clear logged
   sets?" question when switching to or from a timed format, and the header
   timer button in `ExerciseFlow` (stays only for countdown and stopwatch).
-- [ ] **3. EMOM and Intervals.** In the sheet; before Start (round dots,
+- [x] **3. EMOM and Intervals.** In the sheet; before Start (round dots,
   reps a round, Start); running (the ring, dots ticking, Pause, End early);
   self-ticking and catch-up; tapping a round to correct it; the
   "Clear logged sets?" switch. Attached EMOM/intervals timer opens the
   format; the header button from `342d3ff` stays only for countdown and
   stopwatch timers. Check: tests for saved rounds (on time, after sleep,
   ended early, corrected); preview with every 0:10 × 3.
+  **Built 2 December 2026** on `further-development` (not published).
+  The sheet offers EMOM (Rounds, Every) and Intervals (Work, Rest,
+  Rounds) with "3 rounds, 0:30 in all" under them; before Start the
+  rounds are dots, reps a round the large number, the weight line, and
+  "Start EMOM · 0:30 ▶"; running, the rest screen's ring with the seconds
+  left, "Round 2 of 3" and the dots above, "10 reps · 16 kg" under it,
+  Pause and End early. Code: `src/lib/methodRun.ts` (the run record,
+  `roundsDue`, `saveRounds`, `clearRound`, `clearLogged`),
+  `src/screens/MethodRun.tsx` (`MethodTicker`, mounted once in
+  `App.tsx`; `startMethodRun`, `endMethodRun`), and in
+  `src/lib/method.ts` `asTimed`, `timerMethod`, `runPhases`,
+  `runLength`, `workRoundsDone`. Tests: `src/lib/methodRun.test.ts` (12:
+  on time, exactly on the interval, after sleep, ended early, corrected
+  and removed, carrying on, Intervals, the attached timer written with
+  the first round, the switch clearing logged sets). 306 tests and the
+  build pass. Checked in the preview at 375 px, light and dark: EMOM
+  every 0:10 × 3 set from the pill and run (each round saved as it
+  ended), round 2 corrected to 8 reps, Sets again with the "Clear 3
+  logged rounds?" question; an attached EMOM 10 timer opening the
+  exercise on EMOM (header button gone, routine untouched until the sheet
+  changed), switched to Intervals 0:10 / 0:05 × 2 and run; rounds saved
+  while on another screen, caught up after a reload with the clock wound
+  on a minute, and End early keeping round 1. Small decisions:
+  - **Who saves the rounds:** a ticker mounted once for the whole app,
+    reading the shared timer, so rounds save on any screen. The timer
+    carries a new optional `owner` tag (the run's id); beside it a small
+    run record in localStorage (which exercise, the first round, the
+    values, rounds saved so far). A timer with an owner is kept a day
+    after it ends (others 10 minutes), so a run that ended while the app
+    was closed is still saved when it opens.
+  - **Rounds are counted from the timer's phases** (`workRoundsDone`), not
+    `roundsDone`, so ±15 s or a skip on the Timer tab still lines up; a
+    test shows the two agree for a run left alone.
+  - **A corrected or removed round is never saved over**: the run counts
+    the rounds it has saved and saves each once. Removing a round takes
+    only its entry (rounds keep their numbers), unlike a set.
+  - **What a round is saved as** is what the screen showed at Start
+    (a weight changed before Start counts).
+  - **Carrying on** after End early: Start runs the rounds left, from the
+    first not logged ("Round 5 of 10 next", "Start EMOM · 6 min"); the
+    timer bar elsewhere says "Round 5 of 10".
+  - **Dots during a run are not tappable**; afterwards a dot opens that
+    round in the usual numbers with "Update round 2", "Remove this round"
+    and "Done" (or "Log round 3" and "Cancel" for one not logged). A
+    round logged by hand starts no rest.
+  - **Timed formats drop Each side and per-set targets**, and `sets`
+    follows the rounds, so the routine list ticks the exercise when every
+    round is saved. Back to Sets keeps the rounds as the number of sets.
+  - **The question** comes only when crossing between Sets/Ladder and
+    EMOM/Intervals with something logged ("Clear 3 logged rounds?");
+    EMOM ↔ Intervals keeps the rounds and does not ask.
+  - **New EMOM** is 10 × 1:00 and **new Intervals** 30 s / 30 s × 8;
+    between the two the rounds carry over. Lengths step 5 s under a
+    minute and 15 s from a minute up (0:05 to 10:00); rounds 1 to 60.
+  - **The pill is not tappable while a run goes**; changing the numbers
+    mid-run waits for End early.
+  - **Attached timer:** only an EMOM or intervals timer on a plain Sets
+    exercise outside a superset becomes the format; a ladder or a chosen
+    method wins. Switching that format away to Sets or Ladder **detaches
+    the timer** from the exercise (a toast says so), or it would come back
+    next time. The header button stays for countdown, stopwatch and AMRAP
+    timers (AMRAP until step 4), and for any timer that is not the format
+    (in a superset, on a ladder).
+  - The running ring: "Get ready" in grey first, then EMOM's work in ink
+    with no word, Intervals' "Work" in ink and "Rest" in green.
+  **Step 4 starts with:** `FormatSheet`'s `offered` (add 'amrap' with
+  Time cap; `TimedRows` returns nothing for it now), `timerMethod` in
+  `src/lib/method.ts` (stop excluding AMRAP, then the header button goes
+  for AMRAP timers too), and the running ring in `FocusExercise` with a
+  tap count under it; at the end the total becomes the large number and
+  Log saves one set (no `MethodTicker` rounds: `roundsDue` gives none for
+  AMRAP).
 - [ ] **4. AMRAP.** The cap, the running ring with the tap count, the total
   at the end, one set saved. Check: test for the saved set; preview with a
   0:20 cap.

@@ -64,11 +64,13 @@ export function ExerciseTimerButton({
  * A timer under way (other than the rest between sets), shown inside the session screens,
  * which cover the floating timer pill. Tap it for the Timer tab's full view.
  */
-export function TimerBar() {
+export function TimerBar({ hideOwner }: { hideOwner?: string } = {}) {
   const t = useTimer();
   const nav = useNavigate();
   const pos = t.position;
   if (!t.active || !pos || t.name === REST_TIMER) return null;
+  // The screen showing this timer in full (an EMOM's ring) needs no bar as well.
+  if (hideOwner && t.owner === hideOwner) return null;
   const phase = pos.phase;
   // A stopwatch shows the time so far; everything else, the time left.
   const shown = phase?.open ? phase.seconds - pos.remaining : Math.ceil(pos.remaining);

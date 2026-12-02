@@ -2587,6 +2587,63 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* An EMOM or Intervals under way (exercise-methods step 3): the rest screen's ring, larger than
+   anything else, with the rounds above it and what each round is under it. */
+.s-body.method-run {
+  gap: var(--sp-4);
+}
+
+.method-run .rest-ring {
+  align-self: center;
+  margin-block: auto;
+}
+
+.rest-ring.work .arc {
+  stroke: var(--ink);
+}
+
+.rest-ring.work .word {
+  color: var(--ink);
+}
+
+.rest-ring.prep .arc {
+  stroke: var(--muted);
+}
+
+.rest-ring.prep .word {
+  color: var(--muted);
+}
+
+.run-round {
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.run-what {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two quiet choices side by side under a button: "Remove this round", "Done". */
+.quiet-pair {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-5);
+}
+
+.format-pill:disabled {
+  opacity: 1;
+}
+
+.format-pill:disabled .ico {
+  display: none;
+}
+
 /* Wrap up */
 .s-body.wrap {
   gap: 24px;

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect } from 'react';
 import { formatSeconds } from './db/queries';
 import { FeedbackProvider, Icon } from './ui';
 import { TimerProvider, useTimer } from './timerContext';
+import { MethodTicker } from './screens/MethodRun';
 import { TrackProvider, useDistanceUnit, useTrack } from './trackContext';
 import { formatDistance } from './lib/track';
 import Today from './screens/Today';
@@ -165,6 +166,7 @@ export default function App() {
             </Suspense>
           </div>
           <TimerPill />
+          <MethodTicker />
           <TrackPill />
           <TabBar />
           </TrackProvider>

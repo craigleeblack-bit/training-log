@@ -297,3 +297,89 @@ export function ladderLine(sets: SetEntry[], measure: Measure): string {
   const weight = first.weight != null ? `${formatWeight(first.weight, first.count)} × ` : '';
   return `${weight}${reps.join('-')}${sided ? ' each side' : ''}`;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Timed formats on the exercise screen (step 3: EMOM and Intervals)
+
+/** EMOM, AMRAP and Intervals run on the timer; Sets and Ladder are logged set by set. */
+export const isTimed = (f: Format): boolean => f === 'emom' || f === 'amrap' || f === 'intervals';
+
+/** What a new EMOM or Intervals starts at, picked from the sheet. */
+export const FIRST_METHOD = {
+  emom: { kind: 'emom', every: 60, rounds: 10 },
+  intervals: { kind: 'intervals', work: 30, rest: 30, rounds: 8 },
+} as const satisfies Record<'emom' | 'intervals', ExerciseMethod>;
+
+/** Most rounds a timed format may have, and the longest length: a stuck + stays in check. */
+export const ROUNDS_MAX = 60;
+export const LENGTH_MAX = 600;
+
+/**
+ * The exercise in a timed format: one entry a round, so `sets` follows the rounds (the routine
+ * list then ticks it when every round is saved); no per-set targets and no sides (rounds are not
+ * logged per side).
+ */
+export function asTimed(item: RoutineItem, method: ExerciseMethod): RoutineItem {
+  const next: RoutineItem = { ...item, method };
+  if (method.kind !== 'amrap') next.sets = method.rounds;
+  delete next.repsBySet;
+  delete next.eachSide;
+  return next;
+}
+
+/**
+ * The format an attached saved timer gives an exercise that has none of its own: an EMOM or
+ * intervals timer on a plain Sets exercise outside a superset. A ladder or a method chosen on the
+ * exercise wins; AMRAP waits for step 4 (its timer keeps the header button until then).
+ */
+export function timerMethod(
+  item: Pick<RoutineItem, 'method' | 'repsBySet'>,
+  preset: Pick<TimerPreset, 'spec'> | undefined,
+  inGroup: boolean,
+): ExerciseMethod | undefined {
+  if (!preset || inGroup || formatOf(item) !== 'sets') return undefined;
+  const m = formatFromTimer(preset);
+  return m && m.kind !== 'amrap' ? m : undefined;
+}
+
+/**
+ * The phases for the rounds still to do, after `done` rounds already saved, with an optional
+ * get-ready countdown. Labels keep the real round numbers ("Round 5 of 10" when 4 are done), so
+ * the timer bar elsewhere reads right; `round` stays the run's own count.
+ */
+export function runPhases(method: ExerciseMethod, done: number, prep = 0): Phase[] {
+  if (method.kind === 'amrap') return methodPhases(method, prep);
+  const left = Math.max(0, method.rounds - done);
+  if (!left) return [];
+  const phases = methodPhases({ ...method, rounds: left }, prep);
+  return phases.map((p) => {
+    if (p.round == null) return p;
+    const real = p.round + done;
+    const label = p.kind === 'work' ? `Round ${real} of ${method.rounds}` : 'Rest';
+    return { ...p, label };
+  });
+}
+
+/** How long the rounds still to do take, for the Start button: "10 min", "0:30", "7:30". */
+export function runLength(method: ExerciseMethod, done = 0): string {
+  const phases = runPhases(method, done);
+  const total = phases.reduce((a, p) => a + p.seconds, 0);
+  return total >= 60 && total % 60 === 0 ? `${total / 60} min` : clock(total);
+}
+
+/**
+ * Rounds finished `elapsed` seconds into a run (get-ready included, pauses not): the work phases
+ * fully passed, so a round counts exactly as its minute (or work phase) ends. Counted from the
+ * timer's own phases rather than the method, so a phase lengthened or skipped on the Timer tab
+ * still lines up. Agrees with `roundsDone` for a run left alone (tested).
+ */
+export function workRoundsDone(phases: Phase[], elapsed: number): number {
+  let t = Math.max(0, elapsed);
+  let n = 0;
+  for (const p of phases) {
+    if (t < p.seconds) break;
+    t -= p.seconds;
+    if (p.kind === 'work') n++;
+  }
+  return n;
+}
