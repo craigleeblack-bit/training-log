@@ -207,6 +207,8 @@ preview at 375 px, light and dark, and at 1200 px.
 Done: on a usual visit each screen shows only what to do. Owner tries a
 whole session on the phone.
 
+*Overlaps (2 December 2026):* the Log button says "Rest" (`rest-timer.md`), the weight line "Body weight + 0 kg" (`body-weight.md`), and the screen by method (`exercise-methods.md`, which waits for this step).
+
 ### 4. Week and Plan
 
 - [ ] Week: `--text-title` header; day labels line up with the middle of

@@ -1,0 +1,130 @@
+# Rest timer: a clear alarm, even with the phone locked
+
+Planned 2 December 2026. Not working until the owner has tried it on the
+phone (his words).
+
+**Goal and why.** The rest between sets must end with a sound the owner
+hears over his music, with the phone in a pocket and possibly locked, and
+bring him back to the exercise.
+
+**The owner's phone:** Android, with music playing from it while training
+(answered 2 December 2026).
+
+## What exists already
+
+- Tapping Log on a set starts a rest of that exercise's length
+  (`afterSet` in `src/screens/SessionFlow.tsx`), shown as a ring with
+  "− 15 s / + 15 s" on the exercise screen; a rest bar elsewhere in the
+  session. When it ends, the exercise screen shows the next set. The owner
+  is happy with this flow (2 December 2026).
+- The screen is held awake while any timer runs (`src/lib/wakeLock.ts`).
+- Sounds are short sine beeps made in the page (`beep` in
+  `src/timerContext.tsx`, Web Audio, gain 0.35): three quiet notes at the
+  end, short pips for the last 3 seconds, vibration.
+
+**The owner's decision on the button:** it just says **Rest**, not "Log 12 ×
+6 then rest 1:00". Resting after a set is obvious. (Small decision here:
+with no rest to follow, the last set or no rest set, it says **Log**.)
+
+## What a web app can do on Android with the screen locked
+
+Researched and reasoned, **not yet tried on the phone**:
+
+- **Screen on (as now):** works. The wake lock keeps the screen on during a
+  rest, so it only locks if the power button is pressed or battery saver
+  refuses the lock.
+- **Locked:** Chrome keeps a hidden page's timers running for the first few
+  minutes, slowed to about once a second, then may freeze it. A rest is 1–3
+  minutes, so the page should still be awake when it ends. If it is, it can:
+  - show a **system notification** through the app's service worker: the
+    phone's notification sound and vibration, heard over music (music dips
+    for a moment rather than stopping), shown on the lock screen; tapping it
+    opens the app on the exercise. Needs notification permission once.
+    Nothing leaves the phone, so it is not a new "data leaves the device"
+    case;
+  - play a **beep** in the page: this plays at music volume on the same
+    channel, so it may be lost under the music.
+- **Not possible from a web app:** a notification scheduled in advance that
+  fires even if Chrome has frozen the page (Chrome's "Notification
+  Triggers" never shipped).
+- **iPhone, for the record:** a home-screen web app stops when the screen
+  locks; none of the above works there.
+
+## Options if the test shows locked-screen alarms are unreliable
+
+| Option | Works locked? | Cost |
+|---|---|---|
+| A. Screen stays on during rest (now), plus a dark "pocket" rest screen | Only if not locked by hand | Free; some battery |
+| B. Notification from the page (the plan below) | Probably, for rests of a few minutes | Free; part of this plan |
+| C. Web Push: a small server sends the alarm at the right time | Yes, if the phone has signal | A free-tier server to set up and keep; a fourth "data leaves the device" case (a time and a push address), which needs the owner's say-so; fails in a gym with no signal |
+| D. A real Android app wrapping this one (Capacitor) with exact alarms | Yes | Days of work, Android Studio, installing an APK by hand; updates stop arriving by publishing; two things to maintain |
+| E. The phone's own clock timer or a watch | Yes | Free; a manual step each set |
+
+Recommendation: test B first. If B fails, A is what's left without cost;
+C and D are big enough to be their own decision.
+
+## Steps
+
+### 1. The test (publish with the version number)
+
+- [ ] A "Rest alarm test" row at the bottom of Settings (temporary; removed
+  in step 4). Four buttons, each "in 30 s": **beep now** (today's sound),
+  **new alarm** (step 2's sound), **notification**, **notification + new
+  alarm**. Each asks for notification permission first if needed.
+- [ ] A small service-worker addition (`public/sw-alarm.js`, pulled in
+  through `workbox.importScripts` in `vite.config.ts`) so tapping the
+  notification focuses the app and opens the address it carries.
+
+Done when the owner has run each button with music playing and the phone
+locked straight after the tap, then again with a 3-minute wait, and
+reported: heard it? music paused or dipped? how late? Results go here.
+
+### 2. Clearer sounds and the Rest button
+
+- [ ] A new end-of-rest alarm: three rising bursts, repeated twice (about
+  2 seconds), a tone with more bite than a sine (square or triangle,
+  filtered), near full volume; the 3-2-1 pips lower and distinct; a longer
+  vibration. Same for every timer's finish, so Timer tab timers gain too.
+- [ ] The Log button reads **Rest** when a rest follows (else **Log**). If
+  design review step 3 is built first, this goes in its new Log button.
+
+### 3. The locked-screen alarm (after step 1's results)
+
+- [ ] With option B confirmed: when a rest starts, a timer in the page
+  shows the notification at the end if the page is hidden (when visible,
+  the sound plays as now). The notification carries the exercise's
+  address. First use asks for permission with one line of why.
+- [ ] The running timer remembers which exercise started the rest (an
+  `owner` address stored with it in `timerContext.tsx`). When the rest
+  ends and the app is elsewhere (another tab, the routine list), it goes
+  back to that exercise. The choice is a pure function in `src/lib` with a
+  test.
+- [ ] With option B failing: stop and ask the owner which option to take.
+
+### 4. Tidy
+
+- [ ] Remove the test row; README "Limits worth knowing" gets one line on
+  rest alarms with the phone locked; STATUS.
+
+## How it's checked
+
+- Automated: the "go back to the exercise?" function, and the cue timings
+  if they become a pure function. Sound and notifications can't be tested
+  automatically.
+- Preview: the Rest label; the notification on a desktop browser (hidden
+  tab); returning to the exercise from another tab.
+- **On the phone (the real check):** a whole session with music on and the
+  phone locked between sets. Is the alarm clear over the music? Does tapping
+  the notification land on the exercise? Any rest missed or late?
+
+## Out of scope
+
+- Options C and D (each its own decision).
+- Rest on tick-off exercises (the owner didn't ask for it).
+
+## Overlap with design review step 3
+
+Step 3 rebuilds the exercise screen ("reps hero": one Log button at the
+bottom, rest under ⓘ). Steps 1 and 3 here don't touch its layout (sounds,
+service worker, timer state). Step 2's button label overlaps: whichever is
+built second follows the other.

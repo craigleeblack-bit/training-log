@@ -1,6 +1,6 @@
 # Status
 
-Last updated 1 December 2026. Work happens on `further-development`;
+Last updated 2 December 2026. Work happens on `further-development`;
 pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
@@ -226,6 +226,29 @@ Nothing half-built. 251 tests pass and the build is clean.
   routes while a second device is still syncing its sessions in.
 
 ## Next
+
+- **Six changes, planned 2 December 2026** (the owner answered every design
+  question; answers are in each plan). Suggested order, small and
+  independent first:
+  1. `version-number.md`: "Version 2 Dec 2026 · a6995db" at the bottom of
+     Settings.
+  2. `remove-quick-session.md`: from Today's "+" and a space's page; logged
+     ones stay; the empty-session path stays for GPS and programme days.
+  3. `rest-timer.md` step 1: a 30-second test of alarms with the phone
+     locked (Android, music on). Publish with 1 and 2; the owner reports.
+     Then step 2: clearer sounds, the Log button says "Rest".
+  4. `choosing-routine-and-exercise.md` part A: spaces first on Today's "+"
+     and Plan's day "+".
+  5. Same plan, part B: the exercise picker's chips become Recent, Push,
+     Pull, Legs, Core, Mobility, Other.
+  6. `body-weight.md` steps 1–2 (logic, edit switch); step 3 (the logging
+     line) inside or after design review step 3.
+  7. `rest-timer.md` step 3: the locked-screen alarm, once the test shows
+     what works. Not "working" until tried on the phone.
+  8. `exercise-methods.md`: logic and Edit routine any time; the exercise
+     screen after design review step 3 is played.
+  Design review step 3 still waits for the three-tabs try; items 1–5 don't
+  touch it. Each plan has an "Overlap" section.
 
 - **Design review** (`docs/plans/design-review.md`, planned 1 December
   2026): one type scale, spacing scale, card and note as tokens, applied
