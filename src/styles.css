@@ -297,9 +297,9 @@ button {
    A card of rows: each row at least 52 tall, 12 × 16 padding, a hairline
    between rows, a chevron or an action on the right. Rows can be .row
    elements or any direct child (a link or a button).
-   The routine screen's root is "session list" (a different use of the
-   word), so it is left out until that screen is rebuilt (step 3). */
-.list:not(.session) {
+   The routine screen's exercises are list cards too (design review
+   step 3). */
+.list {
   display: grid;
   padding: 0;
   overflow: hidden;
@@ -308,7 +308,7 @@ button {
   box-shadow: var(--shadow);
 }
 
-.list:not(.session) > * {
+.list > * {
   display: flex;
   align-items: center;
   gap: var(--sp-3);
@@ -321,11 +321,11 @@ button {
   font-size: var(--text-body);
 }
 
-.list:not(.session) > * + * {
+.list > * + * {
   border-top: 1px solid var(--line);
 }
 
-.list:not(.session) > :is(a, button):active {
+.list > :is(a, button):active {
   background: var(--surface-2);
 }
 
@@ -1929,7 +1929,7 @@ button {
   align-items: center;
   gap: 4px;
   min-height: 54px;
-  padding: calc(env(safe-area-inset-top) + 10px) 12px 0;
+  padding: calc(env(safe-area-inset-top) + var(--sp-3)) var(--sp-2) 0; /* icon buttons sit 8 px into the 16 px gutter */
 }
 
 .s-head .mid {
@@ -2084,8 +2084,8 @@ button {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 24px;
-  padding: 26px 20px 8px;
+  gap: var(--sp-5);
+  padding: var(--sp-5) var(--sp-4) var(--sp-2);
 }
 
 .s-body.top {
@@ -2101,7 +2101,7 @@ button {
   bottom: 0;
   display: grid;
   gap: 4px;
-  padding: 14px 20px calc(env(safe-area-inset-bottom) + 16px);
+  padding: var(--sp-3) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-4));
   background: var(--bg);
 }
 
@@ -2610,30 +2610,6 @@ button {
   font-size: 0.94rem;
 }
 
-/* The sheet a day opens. */
-.day-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.day-act {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px 4px 6px;
-  border-radius: 999px;
-  background: var(--surface-2);
-  font-size: 0.84rem;
-  font-weight: 600;
-}
-
-.day-act .ico {
-  width: 20px;
-  height: 20px;
-  color: var(--tone-text, var(--accent-text));
-}
-
 .lasttime {
   display: grid;
   gap: 4px;
@@ -2780,12 +2756,6 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.day-act.plain {
-  padding-left: 10px;
-  font-weight: 500;
-  color: var(--muted);
 }
 
 /* The labelled "+ Set" and the rest adjuster in the live session. */
@@ -3419,62 +3389,6 @@ button {
   height: 18px;
 }
 
-/* ── Blocks: one thing to do, a name and one short line ──── */
-.blocks {
-  display: grid;
-  gap: 10px;
-}
-
-.block {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 68px;
-  padding: 14px 16px 14px 18px;
-  border: 0;
-  border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: inset 4px 0 0 var(--tone, var(--edge)), var(--shadow);
-  color: var(--ink);
-  text-align: left;
-}
-
-button.block:active {
-  background: var(--surface-2);
-}
-
-.block-text {
-  display: grid;
-  flex: 1;
-  min-width: 0;
-  gap: 2px;
-}
-
-.block-text b {
-  font-size: 1.06rem;
-  font-weight: 650;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.block-text small {
-  font-size: 0.86rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.block.done .block-text b {
-  color: var(--muted);
-}
-
-.block.now {
-  box-shadow: inset 4px 0 0 var(--tone, var(--accent)), inset 0 0 0 2px var(--tone, var(--accent));
-}
-
 .block-mark {
   display: grid;
   place-items: center;
@@ -3489,43 +3403,6 @@ button.block:active {
 .block-mark .ico {
   width: 17px;
   height: 17px;
-}
-
-.pips {
-  display: flex;
-  gap: 4px;
-  flex: none;
-}
-
-.pips i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
-  background: var(--line);
-}
-
-.pips i.on {
-  background: var(--tone, var(--accent));
-}
-
-/* Exercises done in turn sit together in one outline. */
-.block-group {
-  display: grid;
-  gap: 2px;
-  border-radius: var(--radius);
-  outline: 1.5px solid color-mix(in srgb, var(--tone, var(--accent)) 50%, transparent);
-  outline-offset: 3px;
-  margin-block: 4px;
-}
-
-.block-group .block:not(:first-child) {
-  border-top-left-radius: 4px;
-  border-top-right-radius: 4px;
-}
-
-.block-group .block:not(:last-child) {
-  border-bottom-left-radius: 4px;
-  border-bottom-right-radius: 4px;
 }
 
 /* A rest under way, while the session's blocks are showing. */
@@ -3995,17 +3872,65 @@ button.block:active {
 }
 
 /* ── The routine and exercise screens ─────────────────────── */
-.session.list .s-body {
-  gap: 16px;
+/* The routine screen: the exercises as list cards, a superset or circuit
+   in a card of its own under a small label. */
+.session.routine .s-body {
+  gap: var(--sp-3);
 }
 
-.day-act.ok {
+.ex-group {
+  display: grid;
+  gap: var(--sp-2);
+}
+
+/* A section sits 24 px from the cards round it (12 from the gap, 12 here). */
+.ex-group:not(:first-child),
+.ex-group + .list {
+  margin-top: var(--sp-3);
+}
+
+.list > .ex-row {
+  color: var(--ink);
+}
+
+.ex-row b {
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
+}
+
+.ex-row.done b {
+  color: var(--muted);
+}
+
+.ex-row > .ico {
+  color: var(--faint);
+}
+
+/* A session screen's title: a sub-page's heading, with a short status
+   line under it. */
+.s-head .mid h1 {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s-head .mid small.ok {
   color: var(--ok-ink);
 }
 
-.s-target {
-  font-size: 1rem;
-  color: var(--muted);
+/* "Done" in the header while reordering. */
+.s-head .s-done {
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  color: var(--accent-text);
 }
 
 /* One tap repeats last time's sets. */
@@ -4841,7 +4766,7 @@ button.today-rest {
   width: 40px;
   height: 40px;
   flex: none;
-  border-radius: 11px;
+  border-radius: var(--r-md);
   background: color-mix(in srgb, var(--tone, var(--accent)) 12%, var(--surface-2));
   color: color-mix(in srgb, var(--tone, var(--accent)) 75%, var(--ink));
 }
@@ -4849,29 +4774,6 @@ button.today-rest {
 .block-pic .ico {
   width: 28px;
   height: 28px;
-}
-
-.block.done .block-pic {
-  opacity: 0.55;
-}
-
-.day-meta .reorder-toggle {
-  margin-left: auto;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  font: inherit;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.day-meta .reorder-toggle.on {
-  border-color: transparent;
-  background: var(--ink);
-  color: var(--bg);
 }
 
 .reorder-list {
@@ -4885,16 +4787,16 @@ button.today-rest {
   align-items: center;
   gap: 10px;
   min-height: 60px;
-  padding: 8px 6px 8px 4px;
-  border-radius: var(--radius);
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-1);
+  border-radius: var(--r-md);
   background: var(--surface);
-  box-shadow: inset 4px 0 0 var(--tone, var(--edge)), var(--shadow);
+  box-shadow: var(--shadow);
 }
 
 .reorder-row b {
   flex: 1;
   min-width: 0;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
@@ -4921,7 +4823,7 @@ button.today-rest {
 
 .reorder-row.moving {
   z-index: 2;
-  box-shadow: inset 4px 0 0 var(--tone, var(--accent)), 0 10px 24px -8px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35);
 }
 
 .reorder-row.drop-before::before,

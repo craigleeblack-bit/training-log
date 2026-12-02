@@ -38,11 +38,11 @@ import {
   type SetValues,
 } from '../lib/logging';
 import { deleteWorkout, getSetting, setSetting, useAskClaude } from '../actions';
-import { activityLabel, pictureOf, spaceIconOf, type ActivityKey } from '../lib/activities';
+import { activityLabel, pictureOf, type ActivityKey } from '../lib/activities';
 import { routineFromWorkout } from '../lib/planning';
-import { ActivityIcon, ExercisePicture, SpaceIcon } from '../icons';
+import { ExercisePicture } from '../icons';
 import { useTimer } from '../timerContext';
-import { Block, Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
+import { Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
 import { ExercisePicker, itemSummary } from './RoutineEdit';
 import { VideoButton } from './Exercises';
 import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, usePresets, type TimerSheet } from './ExerciseTimer';
@@ -847,65 +847,68 @@ export function RoutineList({
     }
   };
 
-  // Only the name and its picture: sets, weights and last time are on the exercise's own screen.
-  const blockFor = (i: RoutineItem) => {
+  // Only the name and its picture: sets, weights and last time are on the exercise's own screen
+  // (design review, question 2). A finished one is ticked; a day still to come cannot be opened.
+  const rowFor = (i: RoutineItem) => {
     const ex = exerciseById.get(i.exerciseId)!;
     const done = !!w && itemFinished(w, i, entriesFor(i));
-    return (
-      <Block
-        key={i.id}
-        title={ex.name}
-        icon={ExercisePicture[pictureOf(ex)]}
-        done={done}
-        ariaLabel={`${ex.name}${done ? ', finished' : ''}`}
-        onClick={locked ? undefined : () => void open(i)}
-      />
+    const body = (
+      <>
+        <span className="block-pic">{ExercisePicture[pictureOf(ex)]}</span>
+        <b className="grow">{ex.name}</b>
+        {done ? <span className="block-mark">{Icon.check}</span> : !locked && Icon.chevRight}
+      </>
+    );
+    const label = `${ex.name}${done ? ', finished' : ''}`;
+    return locked ? (
+      <div key={i.id} className={`ex-row${done ? ' done' : ''}`} aria-label={label}>
+        {body}
+      </div>
+    ) : (
+      <button key={i.id} type="button" className={`ex-row${done ? ' done' : ''}`} aria-label={label} onClick={() => void open(i)}>
+        {body}
+      </button>
     );
   };
 
+  // Exercises on their own share one list card; a superset or circuit gets a card of its own
+  // under a small label, so the ones done in turn stay together.
+  const runs = runsOf(items);
+  const chunks: RoutineItem[][][] = [];
+  for (const run of runs) {
+    const prev = chunks[chunks.length - 1];
+    if (run.length === 1 && prev && prev[0].length === 1) prev.push(run);
+    else chunks.push([run]);
+  }
+
+  // Set-up (what it is, where, the order) lives behind "⋯"; the screen is the list to pick from.
+  const status = w && w.status !== 'in_progress' ? `${w.status === 'done' ? 'Done' : 'Skipped'} ${niceDate(w.date)}` : locked ? 'Coming up' : '';
+  const about = [activity && activityLabel(activity), space?.name].filter(Boolean).join(' · ');
+
   return (
-    <div className="session list" style={{ ['--space' as string]: displayColour(space?.color) }}>
+    <div className="session routine" style={{ ['--space' as string]: displayColour(space?.color) }}>
       <header className="s-head">
         <button className="icon-btn" aria-label="Back" onClick={back}>
           {Icon.back}
         </button>
         <div className="mid">
-          <b>{title}</b>
+          <h1>{title}</h1>
+          {status && <small className={w?.status === 'done' ? 'ok' : undefined}>{status}</small>}
         </div>
-        {w && (
-          <button className="icon-btn" aria-label="Session details" onClick={() => setSheet('details')}>
-            {Icon.more}
+        {ordering ? (
+          <button type="button" className="s-done" onClick={() => setOrdering(false)}>
+            Done
           </button>
+        ) : (
+          (w || canOrder) && (
+            <button className="icon-btn" aria-label={w ? 'Session details' : 'Routine options'} onClick={() => setSheet('details')}>
+              {Icon.more}
+            </button>
+          )
         )}
       </header>
 
       <div className="s-body top">
-        <div className="day-meta">
-          {activity && (
-            <span className="day-act">
-              {ActivityIcon[activity]}
-              {activityLabel(activity)}
-            </span>
-          )}
-          {space && (
-            <span className="day-act">
-              {SpaceIcon[spaceIconOf(space)]}
-              {space.name}
-            </span>
-          )}
-          {w && w.status !== 'in_progress' && (
-            <span className={`day-act plain${w.status === 'done' ? ' ok' : ''}`}>
-              {w.status === 'done' ? 'Done' : 'Skipped'} {niceDate(w.date)}
-            </span>
-          )}
-          {locked && <span className="day-act plain">Coming up</span>}
-          {canOrder && (
-            <button type="button" className={`reorder-toggle${ordering ? ' on' : ''}`} aria-pressed={ordering} onClick={() => setOrdering((v) => !v)}>
-              {ordering ? 'Done' : 'Reorder'}
-            </button>
-          )}
-        </div>
-
         <RestBar />
         <TimerBar />
 
@@ -918,18 +921,19 @@ export function RoutineList({
             pictureFor={(i) => ExercisePicture[pictureOf(exerciseById.get(i.exerciseId)!)]}
             onMove={reorder}
           />
-        ) : items.length > 0 && (
-          <div className="blocks">
-            {runsOf(items).map((run) =>
-              run.length > 1 ? (
-                <div key={run[0].id} className="block-group">
-                  {run.map(blockFor)}
-                </div>
-              ) : (
-                blockFor(run[0])
-              ),
-            )}
-          </div>
+        ) : (
+          chunks.map((chunk) =>
+            chunk[0].length > 1 ? (
+              <section key={chunk[0][0].id} className="ex-group">
+                <div className="section-label">{chunk[0].length > 2 ? 'Circuit' : 'Superset'}</div>
+                <div className="list">{chunk[0].map(rowFor)}</div>
+              </section>
+            ) : (
+              <div key={chunk[0][0].id} className="list">
+                {chunk.map((run) => rowFor(run[0]))}
+              </div>
+            ),
+          )
         )}
 
         {w && <TrackSummary workout={w} />}
@@ -985,6 +989,24 @@ export function RoutineList({
         </Sheet>
       )}
 
+      {/* Before a session has started, "⋯" offers only what it is and the order. */}
+      {sheet === 'details' && !w && (
+        <Sheet title={title} onClose={() => setSheet(undefined)}>
+          {about && <p className="sub">{about}</p>}
+          {canOrder && (
+            <button
+              className="btn"
+              onClick={() => {
+                setSheet(undefined);
+                setOrdering(true);
+              }}
+            >
+              Reorder exercises
+            </button>
+          )}
+        </Sheet>
+      )}
+
       {sheet === 'details' && w && (
         <Sheet
           title={w.title}
@@ -993,6 +1015,7 @@ export function RoutineList({
             setEditList(false);
           }}
         >
+          {about && <p className="sub">{about}</p>}
           {items.length > 0 && w.prescription && <p className="prescription">{w.prescription}</p>}
 
           {w.status !== 'in_progress' && (
@@ -1081,6 +1104,18 @@ export function RoutineList({
             <button className="btn" onClick={() => setSheet('pick')}>
               Add exercise
             </button>
+            {canOrder && (
+              <button
+                className="btn"
+                onClick={() => {
+                  setSheet(undefined);
+                  setEditList(false);
+                  setOrdering(true);
+                }}
+              >
+                Reorder
+              </button>
+            )}
             {items.length > 0 && (
               <button className="btn" onClick={() => void patch({ logStyle: w.logStyle === 'sets' ? 'session' : 'sets' })}>
                 {w.logStyle === 'sets' ? 'Tick-off list' : 'Log set by set'}

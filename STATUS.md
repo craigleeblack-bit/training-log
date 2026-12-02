@@ -266,6 +266,9 @@ on `further-development`, not published:
 
 - **Today** (built): cards and strip on the tokens, a 48 px "+" slot, and
   in progress as a ringed play button with "In progress" under the name.
+- **Routine screen** (built): the title as a heading, the exercises as
+  list cards (picture and name; a superset in its own card), no stripes;
+  what it is, where, and Reorder are behind "⋯".
 
 262 tests pass and the build is clean.
 

@@ -196,9 +196,20 @@ preview at 375 px, light and dark, and at 1200 px.
   progress: the play button stays, ringed in the space's colour, with "In
   progress" under the name (the old 6 px dot is gone). Checked at 375 px,
   light and dark.
-- [ ] Routine screen: `--text-heading` title; the chips and Reorder go
+- [x] Routine screen: `--text-heading` title; the chips and Reorder go
   behind "⋯"; stripes gone; rows stay picture and name only, as a `.list`
   (question 2).
+  *Built 2 December 2026.* Small decisions: the "⋯" now shows before a
+  session has started too (what it is and where, and "Reorder
+  exercises"); with a session it adds that line and a Reorder button.
+  While reordering, "Done" takes the "⋯" place in the header. A finished
+  session's "Done Wed 2 Dec" (or "Coming up" for a later day) stays on
+  screen as a small line under the title, since it is not set-up.
+  Exercises on their own share one list card; a superset or circuit gets
+  its own card under a "Superset"/"Circuit" label. `Block` and `Pips`
+  (`ui.tsx`) and the `.block*`, `.day-act` rules are gone; the root class
+  is `session routine`, so `.list` no longer needs `:not(.session)`. The
+  session screens' gutters are now the page's 16 px.
 - [ ] Exercise screen, "reps hero" (question 3), top to bottom: back and ⓘ;
   the name in `--text-display`; the sets as dots (done filled, to do as
   rings); reps as the one large number (`--text-number` or bigger) with
