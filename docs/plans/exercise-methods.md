@@ -237,7 +237,7 @@ total is the large number, to correct, and Log saves it as one set.
   the pill under the name shows `formatLabel(item)`; its sheet offers
   Sets and Ladder, building with `ladderReps` and reading back with
   `ladderShape`; written back through `changePlan`/`writeBack`.
-- [ ] **2. The pill and the sheet on the exercise screen: Sets and Ladder.**
+- [x] **2. The pill and the sheet on the exercise screen: Sets and Ladder.**
   The pill under the name and its sheet, listing Sets and Ladder only (no
   half-built choices; EMOM and Intervals join in step 3, AMRAP in step 4).
   Sets ± and Rest ± move from ⓘ into the Sets and Ladder sheets. Ladder's
@@ -247,6 +247,49 @@ total is the large number, to correct, and Log saves it as one set.
   L/R per rung with the rest after the pair; preview at 375 px, light and
   dark; then **ask the owner to try a ladder on the phone** (a few
   minutes), while step 3 goes on.
+  **Built 2 December 2026** on `further-development`: `FormatPill` and
+  `FormatSheet` in `src/screens/FormatSheet.tsx` (the sheet only reports
+  changes, so Edit routine can reuse it in step 5); `asSets`, `asLadder`,
+  `firstLadder`, `ladderFits` added to `src/lib/method.ts`; tests in
+  `method.test.ts` and `src/lib/formatSave.test.ts` (write-back to the
+  routine and the open session, never an older one; switching with sets
+  logged; two quick taps both counting; a 3→1 ladder each side saving L
+  and R per rung, a rung done only after the pair). Checked in the preview
+  at 375 px, light and dark: the pill on a plain exercise, Sets and Rest
+  changed from the sheet (written back), a 3→1 ladder each side logged
+  through (half dot, "Rung 2 of 3, right", "Log, left · then right", rest
+  after the pair), switched back to Sets with every rung logged. Small
+  decisions:
+  - **A new ladder** starts Down to 1 from the exercise's reps, no higher
+    than 5 (5 4 3 2 1; reps 3 gives 3 2 1), and always has two rungs at
+    least: one rung would read back as Sets. Low stays below High; High
+    goes up to 30.
+  - **Back to Sets** from a ladder with no reps of its own keeps the first
+    rung as its reps, so the pill reads "Sets · 3 × 3", not "3 sets".
+  - **Each side is fixed once a set is logged** (greyed, "Fixed once a set
+    is logged"): logged sets were saved per side or not, and flipping it
+    would hide them.
+  - **Half dots and "then right" apply to Sets each side too**, not only to
+    ladders: it is the same dot row and button. The first side's button
+    reads "Log, left" with "then right" on its right (`logLabel` is
+    unchanged).
+  - **In a ladder** the dots carry their rung's reps under them, the line
+    moves under the dots, and the words say rung: "Rung 2 of 3, right",
+    "Start rung 2 now", "All 3 rungs logged".
+  - **A format change drops reps typed but not logged** (the weight typed
+    stays), so the new target shows.
+  - **Plan changes queue** (`changePlan` in `src/lib/logging.ts`): two quick
+    taps on High − each start from what the one before saved. Without it
+    the second tap was lost (found in the preview). `method` joined the
+    fields `writeBack` copies to the routine.
+  - The sheet's title is "Format"; Rest sits alone in its row under a
+    ladder.
+  **Step 3 starts with:** `FormatSheet` (add EMOM and Intervals to
+  `offered`, with Rounds, Every, Work, Rest; not in a superset), the
+  running ring in `FocusExercise` (reuse the rest screen's `.rest-ring`),
+  `methodSpec`/`roundsDone` from `src/lib/method.ts`, the "Clear logged
+  sets?" question when switching to or from a timed format, and the header
+  timer button in `ExerciseFlow` (stays only for countdown and stopwatch).
 - [ ] **3. EMOM and Intervals.** In the sheet; before Start (round dots,
   reps a round, Start); running (the ring, dots ticking, Pause, End early);
   self-ticking and catch-up; tapping a round to correct it; the

@@ -292,10 +292,10 @@ export async function setItemRest(workoutId: string, itemId: string, seconds: nu
 }
 
 /** What of a session's exercise is the plan, and so carries on into the routine. */
-const PLAN_FIELDS = ['sets', 'reps', 'load', 'rest', 'repsBySet', 'note', 'eachSide'] as const;
+const PLAN_FIELDS = ['sets', 'reps', 'load', 'rest', 'repsBySet', 'note', 'eachSide', 'method'] as const;
 
 /**
- * Copy an exercise's plan (sets, reps, load, rest, per-set reps, note, sides) from this session
+ * Copy an exercise's plan (sets, reps, load, rest, per-set reps, note, sides, format) from this session
  * to the routine it came from, so the routine itself moves on. Gives back whether there was one to update.
  */
 export async function writeBack(workoutId: string, itemId: string): Promise<boolean> {
@@ -319,10 +319,19 @@ export async function writeBack(workoutId: string, itemId: string): Promise<bool
 }
 
 /** Change an exercise's plan in this session and in its routine. Gives back whether the routine took it. */
-export async function changePlan(workoutId: string, itemId: string, change: (i: RoutineItem) => RoutineItem): Promise<boolean> {
-  await patchItem(workoutId, itemId, change);
-  return writeBack(workoutId, itemId);
+export function changePlan(workoutId: string, itemId: string, change: (i: RoutineItem) => RoutineItem): Promise<boolean> {
+  // Changes wait their turn, so two quick taps (High −, High −) each start from the stored item
+  // the one before left, and neither is lost. A failed change does not hold up the next.
+  const run = planQueue.then(async () => {
+    await patchItem(workoutId, itemId, change);
+    return writeBack(workoutId, itemId);
+  });
+  planQueue = run.catch(() => undefined);
+  return run;
 }
+
+/** The last plan change still running (see `changePlan`). */
+let planQueue: Promise<unknown> = Promise.resolve();
 
 /** Give an exercise one more set in this session. */
 export async function addSet(workoutId: string, itemId: string): Promise<void> {

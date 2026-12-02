@@ -49,6 +49,8 @@ import { VideoButton } from './Exercises';
 import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, usePresets, type TimerSheet } from './ExerciseTimer';
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { TickOffExercise } from './TickOffExercise';
+import { FormatPill, FormatSheet } from './FormatSheet';
+import { formatOf } from '../lib/method';
 import { newRecords } from '../lib/stats';
 import { displayColour } from '../lib/colours';
 
@@ -228,6 +230,11 @@ export function FocusExercise({
   }, [draftKey, draft]);
   const setInfo = onInfo;
   const [noting, setNoting] = useState(false);
+  // The format sheet, opened from the pill under the name.
+  const [formatOpen, setFormatOpen] = useState(false);
+  const ladder = formatOf(item) === 'ladder';
+  /** "Set" or, in a ladder, "Rung". */
+  const unit = ladder ? 'Rung' : 'Set';
   // Only sessions before this one: filling in a past day never shows a later session as "Last time".
   const last = useLiveQuery(
     () => lastTime(db, exercise.id, { workoutId: workout.id, date: workout.date, startedAt: workout.startedAt }),
@@ -288,6 +295,8 @@ export function FocusExercise({
   /** With sides, the rest comes after the second one. */
   const closesSet = !!slot && sides.every((side) => side === slot.side || slotLogged({ setNo: slot.setNo, side }));
   const sideWord = slot?.side === 'L' ? 'left' : slot?.side === 'R' ? 'right' : '';
+  /** On the first side of a pair, the other one: the Log button says "then right". */
+  const otherSide = slot?.side === 'L' ? 'right' : 'left';
 
   /** What a set tile shows: one value, or left / right. */
   const tileText = (setNo: number): string => {
@@ -360,8 +369,8 @@ export function FocusExercise({
   const summary = itemSummary(item) || exercise.equipment;
 
   const infoSheet = info && (
-    // Everything that is not needed to log the next set: last time, the plan (sets, rest,
-    // the note), the timer, and what the exercise is.
+    // Everything that is not needed to log the next set: last time, the note, the timer, and
+    // what the exercise is. Sets and rest are in the format sheet (the pill under the name).
     <Sheet title={exercise.name} onClose={() => setInfo(false)}>
       {(summary || groupNote) && <p className="sub">{[summary, groupNote].filter(Boolean).join(' · ')}</p>}
 
@@ -377,35 +386,6 @@ export function FocusExercise({
           <span>Same as last time, every set</span>
         </button>
       )}
-
-      <div className="plan-row">
-        <div className="rest-row">
-          <span>
-            Sets <b>{rows}</b>
-          </span>
-          <div className="mini-pm">
-            <button type="button" aria-label="Remove the last set" disabled={rows <= 1} onClick={() => remove(rows)}>
-              {Icon.minus}
-            </button>
-            <button type="button" aria-label="Add a set" onClick={onAddSet}>
-              {Icon.plus}
-            </button>
-          </div>
-        </div>
-        <div className="rest-row">
-          <span>
-            Rest <b>{rest ? formatSeconds(rest) : 'none'}</b>
-          </span>
-          <div className="mini-pm">
-            <button type="button" aria-label="15 seconds less rest" disabled={!rest} onClick={() => onRest(-15)}>
-              {Icon.minus}
-            </button>
-            <button type="button" aria-label="15 seconds more rest" onClick={() => onRest(15)}>
-              {Icon.plus}
-            </button>
-          </div>
-        </div>
-      </div>
 
       {noting || item.note ? (
         <label className="ex-note">
@@ -451,6 +431,37 @@ export function FocusExercise({
     </Sheet>
   );
 
+  /** Change the format, a ladder or the sides: this session's copy and the routine, never older sessions. */
+  const changeFormat = async (change: (i: RoutineItem) => RoutineItem) => {
+    await changePlan(workout.id, item.id, change);
+    // A target changed: reps typed for the old one would hide the new one.
+    // (Taken out, not set to undefined, which would blank the number.)
+    setDraft((d) =>
+      Object.fromEntries(
+        Object.entries(d).map(([k, v]) => {
+          const { reps: _typed, ...others } = v;
+          return [k, others];
+        }),
+      ),
+    );
+    onPlanChanged();
+  };
+
+  const formatSheet = formatOpen && (
+    <FormatSheet
+      item={item}
+      measure={exercise.measure}
+      sets={rows}
+      rest={rest}
+      sidesFixed={entries.some(hasValue)}
+      onClose={() => setFormatOpen(false)}
+      onItem={(change) => void changeFormat(change)}
+      onAddSet={onAddSet}
+      onRemoveSet={() => void remove(rows)}
+      onRest={onRest}
+    />
+  );
+
   if (resting && pos) {
     const total = pos.phase?.seconds ?? 1;
     const ring = 2 * Math.PI * 126;
@@ -494,48 +505,54 @@ export function FocusExercise({
           <div className="up-next">
             <div>
               <small>Up next</small>
-              <b>{current != null ? `${exercise.name}, set ${current} of ${rows}` : exercise.name}</b>
+              <b>{current != null ? `${exercise.name}, ${unit.toLowerCase()} ${current} of ${rows}` : exercise.name}</b>
             </div>
             {current != null && <b className="amount">{compactSet(vals, exercise.measure)}</b>}
           </div>
         </div>
         <div className="s-foot">
           <button className="btn outline big block" onClick={timer.stop}>
-            {current != null ? `Start set ${current} now` : 'Skip rest'}
+            {current != null ? `Start ${unit.toLowerCase()} ${current} now` : 'Skip rest'}
             {Icon.arrow}
           </button>
         </div>
         {infoSheet}
+        {formatSheet}
       </>
     );
   }
 
   const hero = heroColumn(cols);
   const lines = cols.filter((c) => c !== hero);
-  const setLine = current != null ? `Set ${current} of ${rows}${sideWord ? `, ${sideWord}` : ''}${editing ? ' · editing' : ''}` : '';
+  const setLine = current != null ? `${unit} ${current} of ${rows}${sideWord ? `, ${sideWord}` : ''}${editing ? ' · editing' : ''}` : '';
 
   return (
     <>
       <div className="s-body ex-log">
         <div className="ex-top">
           <h1 className="ex-name">{exercise.name}</h1>
+          <FormatPill item={item} rest={rest} onOpen={() => setFormatOpen(true)} />
 
           {/* The sets as dots: done filled, still to do as rings, the one being logged larger.
-              Tap a dot to log or change that set. */}
-          <div className="set-dots">
+              With each side, a dot is half filled once one side is logged. In a ladder each dot
+              carries its rung's reps. Tap a dot to log or change that set. */}
+          <div className={`set-dots${ladder ? ' rungs' : ''}`}>
             {range.map((n) => {
               const entry = logged(n);
+              const half = !entry && sides.length > 1 && sides.some((side) => slotLogged({ setNo: n, side }));
               const now = n === current;
+              const target = ladder ? item.repsBySet?.[n - 1] : undefined;
               return (
                 <button
                   key={n}
                   type="button"
-                  className={`set-dot${now ? ' now' : ''}${entry ? ' done' : ''}`}
+                  className={`set-dot${now ? ' now' : ''}${entry ? ' done' : ''}${half ? ' half' : ''}`}
                   aria-pressed={now}
-                  aria-label={`Set ${n}${entry ? `, logged ${tileText(n)}` : ''}`}
+                  aria-label={`${unit} ${n}${target != null ? `, ${target} rep${target === 1 ? '' : 's'}` : ''}${entry || half ? `, logged ${tileText(n)}` : ''}`}
                   onClick={() => setPicked(slots.find((s) => s.setNo === n && !slotLogged(s)) ?? { setNo: n, side: sides[0] })}
                 >
                   <i />
+                  {ladder && <b>{target ?? ''}</b>}
                 </button>
               );
             })}
@@ -577,7 +594,9 @@ export function FocusExercise({
         ) : (
           <div className="all-done">
             <span className="bigcheck">{Icon.check}</span>
-            <b>All {rows} sets logged</b>
+            <b>
+              All {rows} {ladder ? 'rungs' : 'sets'} logged
+            </b>
           </div>
         )}
       </div>
@@ -603,7 +622,7 @@ export function FocusExercise({
             <button className="btn primary big block spread" onClick={log}>
               <span>{logLabel({ editing, setNo: current, side: sideWord })}</span>
               <span className="then">
-                {closesSet ? nextNote : 'then the other side'}
+                {closesSet ? nextNote : `then ${otherSide}`}
                 {Icon.arrow}
               </span>
             </button>
@@ -615,6 +634,7 @@ export function FocusExercise({
       </div>
 
       {infoSheet}
+      {formatSheet}
     </>
   );
 }

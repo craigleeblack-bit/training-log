@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { ExerciseMethod, RoutineItem, SetEntry, Side, TimerPreset } from '../db/schema';
-import { formatFromTimer, formatLabel, formatOf, ladderLine, ladderReps, ladderShape, methodPhases, roundsDone } from './method';
+import {
+  asLadder,
+  asSets,
+  firstLadder,
+  formatFromTimer,
+  formatLabel,
+  formatOf,
+  ladderFits,
+  ladderLine,
+  ladderReps,
+  ladderShape,
+  methodPhases,
+  roundsDone,
+} from './method';
 
 // Made-up examples only: this repository is public.
 const plain: RoutineItem = { id: 'i1', exerciseId: 'squat', sets: 3, reps: '8', rest: 90 };
@@ -208,5 +221,39 @@ describe('ladderLine', () => {
     expect(ladderLine([entry(1, 3, 20), entry(2, 2, 22), entry(3, 1, 24)], 'weight_reps')).toBe('20 kg × 3, 22 kg × 2, 24 kg × 1');
     expect(ladderLine([entry(1, 8, 16), entry(2, 8, 16), entry(3, 8, 16)], 'weight_reps')).toBe('3 × 8 @ 16 kg');
     expect(ladderLine([entry(1, 3, 16), entry(2, 5, 16), entry(3, 7, 16)], 'weight_reps')).toBe('16 kg × 3, 5, 7');
+  });
+});
+
+describe('switching format', () => {
+  it('Sets to Ladder: one set per rung, no timed method', () => {
+    const item: RoutineItem = { ...plain, method: emom };
+    const out = asLadder(item, [3, 2, 1]);
+    expect(out).toMatchObject({ sets: 3, repsBySet: [3, 2, 1], reps: '8', rest: 90 });
+    expect(out.method).toBeUndefined();
+    expect(item.method).toEqual(emom); // the item given is not changed
+  });
+
+  it('Ladder to Sets: drops the targets, keeps the set count and the reps', () => {
+    const out = asSets({ ...plain, sets: 5, repsBySet: [5, 4, 3, 2, 1] });
+    expect(out).toMatchObject({ sets: 5, reps: '8' });
+    expect('repsBySet' in out).toBe(false);
+  });
+
+  it('a ladder with no reps of its own keeps the first rung as its reps', () => {
+    expect(asSets({ id: 'i', exerciseId: 'e', sets: 3, repsBySet: [3, 2, 1] })).toMatchObject({ sets: 3, reps: '3' });
+  });
+
+  it('starts a new ladder down to 1, from the reps but no higher than 5', () => {
+    expect(firstLadder({ reps: '8' })).toEqual({ shape: 'down', low: 1, high: 5 });
+    expect(firstLadder({ reps: '3' })).toEqual({ shape: 'down', low: 1, high: 3 });
+    expect(firstLadder({})).toEqual({ shape: 'down', low: 1, high: 5 });
+  });
+
+  it('offers a ladder only for exercises counted in reps', () => {
+    expect(ladderFits('weight_reps')).toBe(true);
+    expect(ladderFits('reps')).toBe(true);
+    expect(ladderFits('rounds')).toBe(true);
+    expect(ladderFits('time')).toBe(false);
+    expect(ladderFits('distance')).toBe(false);
   });
 });

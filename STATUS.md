@@ -5,7 +5,18 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Design review step 3, the doing screens (published; reopen the app
+1. **Try a ladder from the pill (on `further-development`, not yet
+   published: needs the owner's say-so to publish).** A few minutes:
+   - On a one-arm exercise, tap the line under the name, choose Ladder,
+     set High to 3, tick Each side. Does "Ladder · 3→1 each side" and the
+     sheet make sense?
+   - Log it through: after the left, is the half dot and "Rung 1 of 3,
+     right" clear? Does the rest start only after the right?
+   - Switch back to Sets from the pill. Next time the routine opens, is
+     it still Sets?
+   - Change sets and rest from the pill on a plain exercise. Missed
+     having them under ⓘ?
+2. **Design review step 3, the doing screens (published; reopen the app
    once, Settings should end "· 7bf3717").** A whole
    session: Today's card (start one, come back: ringed play button and
    "In progress"); the routine list and its "⋯"; on the exercise screen,
@@ -13,23 +24,23 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    weight with the small ones, and find Sets, Rest, the note and Last time
    under ⓘ. Does anything you need feel too far away? This unblocks
    `exercise-methods.md`'s screen step.
-2. **Rest alarm test, the rest of it (published).** First results are in
+3. **Rest alarm test, the rest of it (published).** First results are in
    `docs/plans/rest-timer.md` (music never dipped; the beep is barely
    heard; the new alarm is clearer but a bit much). Still needed for step
    3: with the phone **locked** straight after the tap, did the
    notification show on the lock screen, did tapping it open the app, how
    late did the card say each went off, and the same with "In 3 min".
-3. **One-exercise sessions and the weight (published; reopen the app
+4. **One-exercise sessions and the weight (published; reopen the app
    once, Settings should end "· 0f078d7").** Today's
    card for a single exercise (or a one-exercise routine) opens the
    exercise itself; "Finish exercise" finishes the session and ticks the
    card. Change a set's weight, go back and in again: it stays. Log a set
    at a new weight: the next set offers that weight.
-4. **Routine changed by the day** (published): checklist under Next.
-5. **Version line and no quick session** (published): Settings ends with
+5. **Routine changed by the day** (published): checklist under Next.
+6. **Version line and no quick session** (published): Settings ends with
    the version; Today's "+" opens on Single exercise; an old quick session
    still opens from History.
-6. **Design review step 1** (published): Settings, the big titles, cards in
+7. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
 ## Published 2 December 2026 (commit `0f078d7`): fixes from the owner's phone report
@@ -337,7 +348,12 @@ pass and the build is clean. Not on the phone.
      EMOM's ring clock), ahead of items 3–7. **Step 1 built** 2 December
      on `further-development`: `src/lib/method.ts` with its test
      (`RoutineItem.method?` added, no database version), nothing on screen
-     yet. **Next: step 2**, the pill and its sheet for Sets and Ladder.
+     yet. **Step 2 built** 2 December on `further-development` (not
+     published): the format pill under the exercise's name and its sheet,
+     Sets and Ladder (Low, High, Down / Up / Up and down, Each side, Rest);
+     Sets and Rest left ⓘ; a ladder's dots carry their reps, a half dot
+     for one side done. Checked in the preview at 375 px, light and dark;
+     294 tests and the build pass. **Next: step 3**, EMOM and Intervals.
   Design review step 3 is built and published (2 December); items
   1–5 don't touch it. Each plan has an "Overlap" section.
 

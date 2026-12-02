@@ -10,7 +10,7 @@
  * Everything here is pure: the screens call these and never repeat the sums.
  */
 import type { ExerciseMethod, Measure, RoutineItem, SetEntry, TimerPreset } from '../db/schema';
-import { formatWeight, hasValue, setsLine } from '../db/queries';
+import { formatWeight, hasValue, repsNumber, setsLine } from '../db/queries';
 import { buildPhases, clock, type Phase, type TimerSpec } from './timer';
 
 export type Format = 'sets' | 'ladder' | ExerciseMethod['kind'];
@@ -95,6 +95,45 @@ export function ladderText(reps: number[]): string {
   if (s.shape === 'down') return `${s.high}→${s.low}`;
   if (s.shape === 'up') return `${s.low}→${s.high}`;
   return `${s.low}→${s.high}→${s.low}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Switching format (the pill's sheet)
+
+/** The most reps a built ladder may reach: far beyond any real ladder, but keeps a stuck + in check. */
+export const LADDER_MAX = 30;
+
+/** Ladders are offered only for exercises counted in reps (weight and reps, reps, rounds). */
+export const ladderFits = (measure: Measure): boolean => measure === 'weight_reps' || measure === 'reps' || measure === 'rounds';
+
+/**
+ * The ladder the sheet starts from when an exercise is switched to Ladder: down to 1 from its reps,
+ * but no higher than 5 (5 4 3 2 1), since a long ladder is easy to make from there.
+ */
+export function firstLadder(item: Pick<RoutineItem, 'reps'>): LadderBuild {
+  const reps = repsNumber(item.reps);
+  return { shape: 'down', low: 1, high: Math.min(5, Math.max(1, reps ?? 5)) };
+}
+
+/**
+ * The exercise as plain Sets: no per-set targets and no timed method, the same number of sets.
+ * Coming from a ladder with no reps of its own, it keeps the first rung as its reps, so the pill
+ * still reads "Sets · 5 × 5" rather than "5 sets".
+ */
+export function asSets(item: RoutineItem): RoutineItem {
+  const rungs = item.repsBySet ?? [];
+  const next: RoutineItem = { ...item, sets: Math.max(1, rungs.length || item.sets || 1) };
+  if (!item.reps?.trim() && rungs.length) next.reps = String(rungs[0]);
+  delete next.repsBySet;
+  delete next.method;
+  return next;
+}
+
+/** The exercise as a Ladder with these targets: one set per rung, and no timed method. */
+export function asLadder(item: RoutineItem, reps: number[]): RoutineItem {
+  const next: RoutineItem = { ...item, repsBySet: reps, sets: reps.length };
+  delete next.method;
+  return next;
 }
 
 // ---------------------------------------------------------------------------------------------

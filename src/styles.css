@@ -2195,6 +2195,104 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* One side of the pair logged: the dot half filled, left half first. */
+.set-dot.half i {
+  border-color: var(--tone, var(--ink));
+  background: linear-gradient(90deg, var(--tone, var(--ink)) 50%, transparent 50%);
+}
+
+.set-dot.now.half i {
+  border-color: var(--ink);
+  background: linear-gradient(90deg, var(--ink) 50%, transparent 50%);
+}
+
+/* A ladder: each dot carries its rung's reps under it. The line moves under the dots, since a
+   long ladder fills the row. */
+.set-dots.rungs .set-dot {
+  grid-template-rows: 22px auto;
+  gap: 2px;
+  height: auto;
+  min-height: var(--tap);
+  padding: var(--sp-1) 0;
+}
+
+.set-dot b {
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.set-dot.done b,
+.set-dot.now b {
+  color: var(--ink);
+}
+
+.set-dots.rungs .set-line {
+  flex-basis: 100%;
+  margin-top: var(--sp-1);
+}
+
+/* The format pill under the exercise's name: one line saying how it is done. */
+.format-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--sp-1);
+  max-width: 100%;
+  min-height: 36px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.format-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.format-pill .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+/* The format sheet: the switch spreads across the sheet. */
+.seg.format-seg button {
+  flex: 1;
+  padding: 0 var(--sp-2);
+}
+
+.format-result {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.format-sides {
+  min-height: var(--tap);
+  flex-wrap: nowrap;
+}
+
+.format-sides span {
+  display: grid;
+}
+
+.format-sides small {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
 .ex-values {
   display: grid;
   justify-items: center;
