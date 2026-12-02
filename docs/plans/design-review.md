@@ -227,6 +227,10 @@ preview at 375 px, light and dark, and at 1200 px.
     sits in the middle of the free space, nearer the thumb.
   - The header is back and ⓘ only; a superset's "Superset, 1 of 2" is a
     small line in it. The session's name is no longer shown there.
+    *Changed 2 December 2026, the owner's word after publishing:* an
+    attached timer (an EMOM) must not be hidden under ⓘ, so an exercise
+    with one keeps its one-tap timer button in the header, beside ⓘ.
+    Choosing a format on the screen itself is for `exercise-methods.md`.
   - Beside the dots, "Set 2 of 3" in `--text-small` (", left" with
     sides, "· editing" for a logged set), since dots alone don't say
     which set is next. Tapping a dot picks that set, as the tiles did.

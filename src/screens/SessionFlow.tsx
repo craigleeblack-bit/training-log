@@ -6,6 +6,7 @@ import { describeParts, formatSeconds, hasValue, lastTime, loadNumber, repsNumbe
 import { isoDate, niceDate } from '../lib/dates';
 import { countdownPhases } from '../lib/timer';
 import { expectedWeight, lastTimeSet } from '../lib/nextSet';
+import { attachedTimer } from '../lib/exerciseTimer';
 import { buildWorkoutContext } from '../lib/claude';
 import {
   BACK_OPTIONS,
@@ -1347,9 +1348,14 @@ export function ExerciseFlow({
           {Icon.back}
         </button>
         {w.logStyle === 'sets' ? (
-          // Logging set by set: back and ⓘ only (design review step 3); the name is on the page.
+          // Logging set by set: back and ⓘ (design review step 3); the name is on the page. An
+          // exercise with a timer attached (an EMOM, say) keeps its one-tap timer button here: the
+          // owner asked on 2 December 2026 that it is not hidden under ⓘ. Adding one stays under ⓘ.
           <>
             <div className="mid">{groupNote && <small>{groupNote}</small>}</div>
+            {presets && attachedTimer(exercise, presets) && (
+              <ExerciseTimerButton exercise={exercise} presets={presets} onSheet={setTimerSheet} />
+            )}
             <button className="icon-btn" aria-label={`About ${exercise.name}`} onClick={() => setInfo(true)}>
               {Icon.info}
             </button>

@@ -286,6 +286,9 @@ whole session on the phone.
   rest 1:00") and Finish exercise under it. Last time, "Same as last
   time", Sets, Rest, the note and the timer (now with Start) are under ⓘ.
   Time and distance make their value the large one.
+- **Fix after publishing (on `further-development`, not published):** an
+  exercise with a timer attached (an EMOM) has its one-tap timer button
+  back in the header, beside ⓘ, as the owner asked.
 
 Checked in the dev preview at 375 px, light and dark, every kind of
 exercise; the one-exercise path and the kept weight still work. 262 tests
