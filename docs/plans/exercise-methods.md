@@ -1,113 +1,301 @@
-# A method for any exercise: Sets, EMOM, AMRAP, Intervals
+# The exercise format: Sets, Ladder, EMOM, AMRAP, Intervals
 
-Planned 2 December 2026. The owner chose the four methods and that rounds
-tick themselves (2 December 2026).
+Planned 2 December 2026. The owner chose the four timed and untimed methods
+and that rounds tick themselves (2 December 2026). **Revised the same day**
+after he tried design review step 3 on the phone: the format is picked on
+the exercise screen itself and decides its layout, the timer is part of
+that layout, and ladders (including one side at a time) get their own
+format. His answers to the three design questions are below.
 
-**Goal and why.** Any exercise in a routine can be done as EMOM or another
-method, not just the one complex that has an EMOM timer attached today.
-The method decides what the exercise screen asks for in place of sets,
-reps and rest.
+**Goal and why.** On the exercise screen, pick how the exercise is done:
+plain sets of reps with rest, a ladder, an EMOM, an AMRAP or intervals.
+The format decides what the screen shows. The owner's words: an EMOM alarm
+"shouldn't be hidden in the info button. The structure doesn't make
+sense", and ladders such as 5 left, 5 right, 4 left, 4 right … 1 left,
+1 right should be easy to record.
+
+**Priority.** There is no `docs/prd.md`. This is core logging, not content,
+and it is the owner's own report after playing step 3. It jumps ahead of
+STATUS "Next" items 3–7 (rest timer step 2, choosing a routine and an
+exercise parts A and B, body weight, the locked-screen alarm); the rest
+alarm test on the phone list is not affected.
 
 ## What exists already
 
 - Saved timers of every kind (`src/lib/timer.ts`: intervals, EMOM, AMRAP,
-  countdown, stopwatch) and a running timer with sounds and a wake lock
-  (`src/timerContext.tsx`).
-- An exercise can have a saved timer attached (`Exercise.timerId`); its
-  button starts it, and tick-off exercises show it as a card labelled
-  "EMOM · 10 rounds" (`timerLabel`, `src/lib/prescription.ts`). That is how
-  the complex has EMOM now. Nothing about rounds is saved: the later pass
-  "rounds done" in `exercise-screen.md` was left open. This plan settles it.
+  countdown, stopwatch) and one running timer with sounds and a wake lock
+  (`src/timerContext.tsx`). The rest between sets uses it too
+  (`REST_TIMER`).
+- An exercise can have a saved timer attached (`Exercise.timerId`). Since
+  commit `342d3ff` its one-tap button sits in the exercise screen's header
+  beside ⓘ (a stop-gap after the owner's report); attaching or changing one
+  is under ⓘ. Nothing about rounds is saved.
+- **Ladders today:** "Different reps each set" in Edit routine, typed as
+  `5, 4, 3, 2, 1` (`parseLadder`), saved as `RoutineItem.repsBySet` with
+  `sets` set to its length. The exercise screen offers each set's target
+  (`expected` in `FocusExercise`).
+- **Sides today:** "Log left and right separately" (`RoutineItem.eachSide`,
+  set by default for an exercise marked `unilateral`). `sidesOf` makes two
+  slots per set; the screen shows Left / Right chips and "Set 3 of 5,
+  left"; the rest starts only after the second side. History reads
+  "12 kg × 5/5, 4/4, 3/3 (L/R)" (`summariseSets`).
+- So a one-arm 5→1 ladder **can** be logged now, but only by typing the
+  ladder in Edit routine and ticking a box there. What is missing: setting
+  it up from the exercise screen, Up / Down / Up and down without typing,
+  dots that show each rung's reps and which side is done, and a History
+  line that reads as a ladder.
+- The exercise screen, "reps hero" (`FocusExercise` in
+  `src/screens/SessionFlow.tsx`): dots (`.set-dots`), one large number
+  (`HeroStepper`, chosen by `heroColumn`), small lines (`LineStepper`), one
+  Log button (`logLabel`), and the ⓘ sheet (`infoSheet`: Last time, Same as
+  last time, Sets ±, Rest ±, note, timer, details).
 
-## The decisions
+## The owner's answers (2 December 2026)
 
-- **The method belongs to the exercise in a routine** (`RoutineItem`), so
-  pull-ups can be EMOM in one routine and plain sets in another. A session
-  keeps a copy, as it does for sets and reps, so history never changes.
-- **What each method shows:**
+1. **Where the format is picked: a pill under the name.** One line always
+   says the format, e.g. "EMOM · 10 × 1:00 ⌄". Tapping it opens a sheet of
+   the five formats with their few numbers; the layout under the pill
+   follows the choice.
+2. **Ladder is its own format** in that sheet, beside Sets and EMOM, set up
+   with Low, High and Down / Up / Up and down, plus Each side. Ladders
+   inside an EMOM wait for later.
+3. **While an EMOM or Intervals runs, the clock in a ring is the large
+   thing** (like the rest screen): the ring empties over the minute with
+   the seconds left large inside; the round dots tick above; reps and
+   weight sit small under it.
 
-| Method | Set up with | On the exercise screen | Saved as |
-|---|---|---|---|
-| Sets (default) | sets, reps, load, rest | as now | one set per set |
-| EMOM | rounds (10), every 1:00 (changeable), reps per round, load | round dots, reps per round, Start; **no rest** | one set per round |
-| AMRAP | time cap (5:00), load | the cap, Start; one number at the end: total reps | one set: total reps |
-| Intervals | work and rest seconds, rounds (30 s / 30 s × 8), reps per round | round dots, Start | one set per round |
+## What this overturns in the earlier version
 
-**Confirmed on the phone, 2 December 2026:** the owner tried kettlebell
-swings as a single exercise and wanted to choose EMOM on the exercise
-screen itself, shown properly there (not only as a timer under ⓘ), with
-**no rest option**: an EMOM is the round's length, and the rest is whatever
-is left of the minute after the reps. This plan already covers it; the
-exercise screen part still follows design review step 3.
+- "The Method choice also sits under ⓘ": **overturned.** It is the pill on
+  the screen. Sets ± and Rest ± also move from ⓘ into the pill's sheet,
+  since they are the Sets format's numbers.
+- Four methods become **five formats**: Ladder is added. It needs no new
+  field (it is `repsBySet`, which exists).
+- "An exercise with an attached timer and no method behaves as now":
+  **changed.** An attached EMOM, AMRAP or intervals timer opens the screen
+  on that format with the timer's numbers. The header button from
+  `342d3ff` goes for those; it stays only for an attached countdown or
+  stopwatch.
+- "Logic and Edit routine first, the screen later": **reordered.** The
+  screen is the point now; Edit routine reuses the same sheet afterwards.
 
-- **Rounds tick themselves** (the owner's choice): while the timer runs,
-  each round is saved at the target reps as its minute (or work phase)
-  ends. Afterwards, tap a round to correct or remove it. If the phone was
-  asleep, rounds passed are caught up from the clock when it wakes.
-- For an exercise measured in **rounds** (a complex), an EMOM round saves
-  as one round, with the load.
-- Changing the method mid-session is written back to the routine without
-  asking, like sets and reps (only swap, add and remove ask:
-  `routine-from-day.md`). Small decision, recorded here.
-- An exercise with an attached timer and no method behaves as now. Once a
-  method is set, the method's timer is used and the attached one is
-  ignored for that routine.
+Kept as decided: the method lives on the exercise in a routine
+(`RoutineItem`) and the session keeps a copy; rounds tick themselves; a
+change on the exercise screen is written back to the routine without
+asking; optional fields need no new database version.
 
-**Data:** `RoutineItem.method?` holding `{ kind: 'emom', every, rounds }`,
-`{ kind: 'amrap', seconds }` or `{ kind: 'intervals', work, rest, rounds }`;
-missing means Sets. Optional and not indexed: no new database version.
+## How each format looks
 
-## Steps
+All formats keep step 3's frame: back and ⓘ at the top, the name large,
+then **the pill**, then the dots, the large number, the weight line, and
+the button at the bottom. ⓘ keeps Last time, Same as last time, the note,
+attaching a timer, cues and details.
 
-- [ ] `src/lib/method.ts` with tests: the types and defaults; the timer
-  phases for a method (reusing `emomPhases`, `intervalPhases`); `roundsDone`
-  (rounds finished by a given elapsed time, for the self-ticking and the
-  catch-up); a label ("EMOM · 10 × 5"); what fields a method shows.
-- [ ] Edit routine's exercise sheet (`ItemForm` in `RoutineEdit.tsx`): a
-  Method choice (Sets, EMOM, AMRAP, Intervals) and only that method's
-  fields; the wide workspace's routine table shows the label.
-- [ ] **After design review step 3:** the exercise screen by method, in
-  the "reps hero" layout (EMOM: rounds as the dots, reps per round as the
-  large number). The Method choice also sits under ⓘ there.
-  *Design review step 3 is built (2 December 2026; waits for the owner to
-  play it before this starts):* the screen is `FocusExercise` in
-  `src/screens/SessionFlow.tsx`: dots (`.set-dots`), the large number
-  (`HeroStepper`, chosen by `heroColumn`), small lines (`LineStepper`),
-  the ⓘ sheet (`infoSheet`, which holds Sets and Rest).
-- [ ] Self-ticking rounds and correcting them; AMRAP's end-of-cap total.
-- [ ] History, "Last time" and the Claude context show the method's label;
-  tick-off exercises with a method show its timer card.
+**Sets** (the default; pill "Sets · 3 × 8 · rest 1:30 ⌄"): as step 3 built
+it. Sheet: Sets − 3 +, Rest − 1:30 +, Each side (left then right).
 
-Done: an exercise set to EMOM in a routine runs, ticks its rounds, and
-shows in History; tests and build pass.
+```
+ Goblet squat
+ [ Sets · 3 × 8 · rest 1:30 ⌄ ]
+ ● ◉ ○        Set 2 of 3
+      −     8     +
+           reps
+        − 16 kg +
+ [ Log · then rest 1:30  → ]
+        Finish exercise
+```
+
+**Ladder** (pill "Ladder · 5→1 each side ⌄"): sheet has Low − 1 +,
+High − 5 +, Down | Up | Up and down, Each side, Rest, and a line showing
+the result ("5 4 3 2 1, each side, 10 sets of work"). Up and down does not
+repeat the top: 1 2 3 2 1. Each dot carries its rung's reps; with sides,
+a dot is half-filled when the left is done. The large number is this
+rung's target.
+
+```
+ Single-arm press
+ [ Ladder · 5→1 each side ⌄ ]
+  ●5  ●4  ◐3  ○2  ○1
+  Rung 3 of 5, right
+      −     3     +
+           reps
+        − 12 kg +
+ [ Log right · then rest 1:00 → ]
+```
+
+**EMOM** (pill "EMOM · 10 × 1:00 ⌄"): sheet has Rounds − 10 +, Every
+− 1:00 +. No rest anywhere. Before Start: the dots are rounds, reps a round
+is the large number, the weight line, and "Start EMOM · 10 min ▶".
+Running (owner's answer 3):
+
+```
+ Kettlebell swing
+ [ EMOM · 10 × 1:00 ⌄ ]
+ ● ● ◉ ○ ○ ○ ○ ○ ○ ○
+       Round 3 of 10
+        .-------.
+       /  0:42   \
+       \ of 1:00 /
+        '-------'
+     15 reps · 24 kg
+ [ Pause ]      End early
+```
+
+**Intervals** (pill "Intervals · 30 s / 30 s × 8 ⌄"): sheet has Work,
+Rest, Rounds. Looks like EMOM; the ring says "Work" or "Rest" above the
+seconds. A round is saved as its work phase ends.
+
+**AMRAP** (pill "AMRAP · 5:00 ⌄"): sheet has Time cap − 5:00 +. Before
+Start: the cap as the large value, the weight line, "Start AMRAP ▶".
+Running: the cap counting down in the ring, and under it the reps so far
+with a large + to tap as you go (optional). At the end (or End early) the
+total is the large number, to correct, and Log saves it as one set.
+
+## Small decisions (made here)
+
+- **Edit routine gets the same choice**, as the same sheet component, so
+  the two never differ. The wide workspace's routine table shows the
+  pill's label in place of sets × reps.
+- **Data.** `RoutineItem.method?`: `{ kind: 'emom', every, rounds }`,
+  `{ kind: 'amrap', seconds }` or `{ kind: 'intervals', work, rest,
+  rounds }`. Ladder has no `method`: it is `repsBySet` (exists). Sets is
+  neither. One function, `formatOf(item)`, reads this: method if set, else
+  Ladder if `repsBySet` has two or more, else Sets. So old routines with a
+  typed ladder show as Ladder with no change. Optional, not indexed: no
+  new database version.
+- **Switching formats.** Choosing Sets clears `repsBySet` (keeps the set
+  count); choosing a timed format clears `repsBySet`; choosing Ladder
+  clears `method`. Sets ↔ Ladder can change at any time (both save one
+  entry per set). Switching to or from a timed format once something is
+  logged for this exercise today asks "Clear 2 logged sets?" first.
+- **Ladder shape from numbers:** `ladderShape(repsBySet)` reads back Down,
+  Up or Up and down with Low and High; anything else (a typed 3 5 7 10)
+  shows as "Custom: 3 5 7 10" in the sheet, kept until the builder is
+  touched. Typing a custom ladder stays in Edit routine. Step is 1.
+- **Ladders only for exercises with reps** (weight and reps, reps,
+  rounds); time and distance exercises are offered Sets, EMOM, AMRAP and
+  Intervals.
+- **Sides in a ladder:** as now, left then right, the rest only after the
+  pair; the Log button on the first side says "then right". Each side is
+  offered in Sets and Ladder only. EMOM, AMRAP and Intervals save one entry
+  per round (alternating-side EMOMs are later).
+- **Adding or removing a rung** is done in the sheet, so Sets ± is not
+  offered for a ladder.
+- **In a superset or circuit**, only Sets and Ladder are offered: the
+  group's turn-taking and a running clock clash. A whole-routine EMOM stays
+  later.
+- **Rounds tick themselves** while the timer runs: each round is saved at
+  the target reps and weight as its minute (or work phase) ends. If the
+  phone slept or the screen was left, rounds passed are caught up from the
+  start time when the screen is next open. Afterwards, tap a round's dot
+  to correct or remove it. End early keeps the rounds done; the rest stay
+  as rings.
+- **The method's timer** runs on the one shared timer under its own name
+  (not `REST_TIMER`), so the bar shows it elsewhere in the session. Its
+  sounds when the phone is locked follow `rest-timer.md` step 3; the saved
+  rounds do not depend on them (catch-up).
+- **Attached timer → format:** an attached EMOM, AMRAP or intervals timer
+  with no `method` opens the screen on that format with its numbers. It is
+  written to the routine only when a round is logged or the sheet is
+  changed.
+- **Tick-off sessions** (`logStyle: 'session'`) get no pill; an exercise
+  with a method shows its timer card there (as the attached timer does
+  now).
+
+## Steps (build order)
+
+- [ ] **1. Logic, `src/lib/method.ts`, with tests.** Types; `formatOf`;
+  `ladderReps(low, high, shape)` and `ladderShape(reps)`; the pill label
+  (`formatLabel`: "Ladder · 5→1 each side", "EMOM · 10 × 1:00"); the timer
+  phases for a method (reusing `emomPhases`, `intervalPhases`);
+  `roundsDone(method, elapsed)` for self-ticking and catch-up;
+  `formatFromTimer(preset)`; `ladderLine(rows)` for History ("12 kg ×
+  5-4-3-2-1 each side", falling back to today's line when a rung differs).
+  Check: `npm test`.
+- [ ] **2. The pill and the sheet on the exercise screen: Sets and Ladder.**
+  The pill under the name and its sheet, listing Sets and Ladder only (no
+  half-built choices; EMOM and Intervals join in step 3, AMRAP in step 4).
+  Sets ± and Rest ± move from ⓘ into the Sets and Ladder sheets. Ladder's
+  numbered dots, half dots for sides, "Rung 3 of 5, right". Written back to
+  the routine (`changePlan`/`writeBack`). Check: tests for the write-back,
+  switching Sets ↔ Ladder with sets logged, and a ladder each side saving
+  L/R per rung with the rest after the pair; preview at 375 px, light and
+  dark; then **ask the owner to try a ladder on the phone** (a few
+  minutes), while step 3 goes on.
+- [ ] **3. EMOM and Intervals.** In the sheet; before Start (round dots,
+  reps a round, Start); running (the ring, dots ticking, Pause, End early);
+  self-ticking and catch-up; tapping a round to correct it; the
+  "Clear logged sets?" switch. Attached EMOM/intervals timer opens the
+  format; the header button from `342d3ff` stays only for countdown and
+  stopwatch timers. Check: tests for saved rounds (on time, after sleep,
+  ended early, corrected); preview with every 0:10 × 3.
+- [ ] **4. AMRAP.** The cap, the running ring with the tap count, the total
+  at the end, one set saved. Check: test for the saved set; preview with a
+  0:20 cap.
+- [ ] **5. Everywhere else.** Edit routine's exercise sheet uses the same
+  format sheet (replacing the Sets, Rest, "Different reps each set" and
+  "left and right" fields there; the typed custom ladder stays as a field
+  under Ladder); the wide routine table shows the label; History, "Last
+  time" and the Claude context use `formatLabel` and `ladderLine`;
+  tick-off exercises with a method show its timer card. Check: `npm test`,
+  `npm run build`, preview of Edit routine and History.
+
+After step 5: the full suite and build, STATUS updated, and the publish
+question put to the owner (publishing is his say-so).
+
+Done: on the exercise screen the pill picks any of the five formats and
+the layout follows; a 5→1 ladder each side logs rung by rung and reads as
+a ladder in History; an EMOM runs with the ring, ticks its rounds and shows
+in History; tests and build pass.
 
 ## How it's checked
 
-- Automated (saved data that fails silently): `roundsDone` at the edges
-  (exactly on a minute, paused, caught up after sleep); the saved sets for
-  an EMOM, an AMRAP and an Intervals run; a routine item without a method
-  still behaves as Sets; an old session's copy is never changed.
-- Preview: set each method on an exercise; run a short EMOM (every 0:10 × 3)
-  and watch the rounds tick; correct one.
-- **On the phone:** set pull-ups to EMOM, 5 rounds, in a routine; run it
-  with the phone in a pocket; afterwards the 5 rounds are there and one can
-  be fixed. Then set the complex to EMOM and compare with its old timer.
+- **Automated** (saved data that fails silently): `formatOf` for an old
+  item with a typed ladder, a plain item, an EMOM; `ladderReps` and
+  `ladderShape` (down, up, up and down, low = high, a custom one kept);
+  `roundsDone` at the edges (exactly on the minute, paused, caught up after
+  sleep); the saved sets for an EMOM, an AMRAP and an Intervals run, ended
+  early and corrected; a ladder each side saves L and R per rung; switching
+  format writes back to the routine and never changes an older session's
+  copy; `ladderLine` for a ladder each side and one with a missed rung;
+  `formatFromTimer` for each timer kind.
+- **Preview** at 375 px, light and dark (`training-log-alt`, port 5174;
+  the app's addresses need `/#/`): each format from the pill; a 3→1 ladder
+  each side logged through; an EMOM every 0:10 × 3 ticking its rounds, one
+  corrected; an AMRAP with a 0:20 cap.
+- **On the phone** (the owner):
+  1. Set a one-arm exercise to Ladder 5→1, each side, from the pill. Log
+     it through: does "Rung 3 of 5, right" and the half dot make sense?
+     How does History read it?
+  2. Set swings to EMOM 10 × 1:00 from the pill and run it with the phone
+     on the floor: is the ring readable, did all 10 rounds save, can one be
+     fixed?
+  3. A short AMRAP: tap the reps as you go, correct the total, log it.
+  4. The complex with its old EMOM timer: does it open on EMOM by itself?
+
+## Overlap
+
+- **`rest-timer.md` step 2** (`logLabel` says "Rest"): Sets and Ladder keep
+  `logLabel`; EMOM, AMRAP and Intervals have no Log button while running.
+  Either can go first.
+- **`rest-timer.md` step 3** (locked-screen alarm): EMOM and Intervals
+  sounds when locked depend on it; saved rounds do not.
+- **`body-weight.md` step 3** (`LineStepper`'s words): the weight line is
+  the same component in every format. Either can go first.
+- **`design-review.md` step 3**: built and played; this plan changes the
+  exercise screen it built. Step 4 (Week and Plan) does not touch it.
 
 ## Out of scope
 
 - "For time" (later, if missed).
-- Methods for a whole routine (a circuit as one EMOM); supersets keep
-  their own rest as now.
-- The running EMOM dial (`exercise-screen.md`, later pass).
-
-## Overlap with design review step 3
-
-Heavy. Step 3 rebuilds the exercise screen around sets, reps and weight;
-this plan changes what that screen shows per method. The first two steps
-here (logic, Edit routine) can be built any time. The screen steps wait
-until step 3 is built and the owner has played it.
+- A whole routine as one EMOM or circuit; timed formats inside a superset.
+- Ladders inside an EMOM; alternating-side EMOMs.
+- The running EMOM dial in tick-off sessions (`exercise-screen.md`, later
+  pass).
 
 ## Ideas noticed
 
-- **Later:** "For time" as a fifth method.
+- **Later:** "For time" as a sixth format.
+- **Later:** EMOM ladder (minute 1: 1 rep, minute 2: 2 reps …), using
+  `repsBySet` with an EMOM.
 - **Later:** a whole routine as one EMOM or circuit.
