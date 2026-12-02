@@ -90,6 +90,17 @@ off after 30 s, the new alarm playing without errors, and `sw.js`
 importing `sw-alarm.js`. **Not tried on a phone**: the notification and
 its tap are untested anywhere until the owner runs it.
 
+**First results (owner, 2 December 2026, Android, music on):**
+- The music never dipped. He could only just hear the alarm over it.
+- The **new alarm** was easier to hear but a little obnoxious: step 2
+  should land **in between** (for example a triangle wave rather than
+  square, a little quieter than 0.9, the bursts kept).
+- He doesn't always hear the spoken round-to-round voice on timers (maybe
+  distraction); worth checking its volume in step 2.
+- Still to report: did the notification show on the lock screen, did
+  tapping it open the app, how late did each go off, and the 3-minute
+  run. Step 3 waits for these.
+
 Done when the owner has run each button with music playing and the phone
 locked straight after the tap, then again with a 3-minute wait, and
 reported: heard it? music paused or dipped? how late? Results go here.

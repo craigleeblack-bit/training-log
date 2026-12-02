@@ -123,3 +123,12 @@ export function watchDay(onDay: (iso: string) => void, env: DayWatchEnv = browse
     stop();
   };
 }
+
+/**
+ * Where a session's card on Today goes: straight to its exercise when it has exactly one (a single
+ * exercise, a one-exercise routine), since a list of one is a wasted step; else to its list.
+ * The owner's rule, 2 December 2026: only a routine with more than one exercise shows the list.
+ */
+export function sessionPath(w: Pick<Workout, 'id' | 'items'>): string {
+  return w.items.length === 1 ? `/workout/${w.id}/exercise/${w.items[0].id}` : `/workout/${w.id}`;
+}

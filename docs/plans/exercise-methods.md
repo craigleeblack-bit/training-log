@@ -33,6 +33,13 @@ reps and rest.
 | AMRAP | time cap (5:00), load | the cap, Start; one number at the end: total reps | one set: total reps |
 | Intervals | work and rest seconds, rounds (30 s / 30 s × 8), reps per round | round dots, Start | one set per round |
 
+**Confirmed on the phone, 2 December 2026:** the owner tried kettlebell
+swings as a single exercise and wanted to choose EMOM on the exercise
+screen itself, shown properly there (not only as a timer under ⓘ), with
+**no rest option**: an EMOM is the round's length, and the rest is whatever
+is left of the minute after the reps. This plan already covers it; the
+exercise screen part still follows design review step 3.
+
 - **Rounds tick themselves** (the owner's choice): while the timer runs,
   each round is saved at the target reps as its minute (or work phase)
   ends. Afterwards, tap a round to correct or remove it. If the phone was

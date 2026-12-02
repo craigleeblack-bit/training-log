@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Routine, Workout } from '../db/schema';
-import { msToMidnight, oneOffs, todaysCells, watchDay, weekStrip, type DayWatchEnv } from './today';
+import { msToMidnight, oneOffs, sessionPath, todaysCells, watchDay, weekStrip, type DayWatchEnv } from './today';
 
 // 28 November 2026 is a Saturday (weekday 5).
 const SAT = '2026-11-28';
@@ -234,5 +234,16 @@ describe('the week strip', () => {
     const strip = weekStrip(routines, workouts, MON);
     expect(strip[0].dots[0].done).toBe(true);
     expect(strip[3].dots[0].done).toBe(false);
+  });
+});
+
+describe('sessionPath', () => {
+  const item = (id: string) => ({ id, exerciseId: 'e-' + id, sets: 3 });
+  it('goes straight to the exercise of a one-exercise session', () => {
+    expect(sessionPath({ id: 'w1', items: [item('a')] })).toBe('/workout/w1/exercise/a');
+  });
+  it('shows the list for more than one exercise, or none', () => {
+    expect(sessionPath({ id: 'w1', items: [item('a'), item('b')] })).toBe('/workout/w1');
+    expect(sessionPath({ id: 'w1', items: [] })).toBe('/workout/w1');
   });
 });

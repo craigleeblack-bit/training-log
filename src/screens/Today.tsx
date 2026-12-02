@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type Routine, type Space } from '../db/schema';
 import type { WeekCell } from '../db/queries';
-import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayLong } from '../lib/dates';
+import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayIndex, weekdayLong } from '../lib/dates';
 import { activityLabel, activityOf, knownActivity, spaceIconOf, type ActivityKey as Activity } from '../lib/activities';
-import { oneOffs, todaysCells, weekStrip, type StripDay } from '../lib/today';
+import { oneOffs, sessionPath, todaysCells, weekStrip, type StripDay } from '../lib/today';
 import { startWorkout } from '../actions';
 import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
@@ -177,6 +177,10 @@ export default function Today() {
   const wide = useWide();
   const { recording } = useTrack();
   const [adding, setAdding] = useState(false);
+  const nav = useNavigate();
+  // One session per tap on a one-exercise card, however fast the taps.
+  const { run } = useBusy();
+  const startOnce = run(async (start: () => Promise<void>) => start());
 
   const data = useLiveQuery(async () => {
     const [spaces, routines, workouts] = await Promise.all([db.spaces.orderBy('order').toArray(), db.routines.toArray(), db.workouts.toArray()]);
@@ -193,9 +197,25 @@ export default function Today() {
   // A fresh install: nothing planned and nothing ever logged.
   const firstRun = !routines.length && !workouts.length;
 
-  /** One card: the icon in a tinted square, the name, and its mark on the right. */
-  const card = (key: string, to: string, name: string, a: Activity, state: WeekCell['state'], color: string | undefined, label: string) => (
-    <Link key={key} to={to} className={`today-card ${state}`} style={{ ['--space' as string]: displayColour(color) }} aria-label={label}>
+  /** One card: the icon in a tinted square, the name, and its mark on the right. `go` replaces the link. */
+  const card = (
+    key: string,
+    to: string,
+    name: string,
+    a: Activity,
+    state: WeekCell['state'],
+    color: string | undefined,
+    label: string,
+    go?: () => void,
+  ) => (
+    <Link
+      key={key}
+      to={to}
+      className={`today-card ${state}`}
+      style={{ ['--space' as string]: displayColour(color) }}
+      aria-label={label}
+      onClick={go && ((e) => (e.preventDefault(), go()))}
+    >
       <span className="tc-ico">{ActivityIcon[a]}</span>
       <b>{name}</b>
       <CardMark state={state} />
@@ -222,7 +242,19 @@ export default function Today() {
           {cells.map((c) => {
             const space = spaceById.get(c.routine.spaceId);
             const a = activityOf(undefined, c.routine, { space: space?.name });
-            return card(c.routine.id, `/day/${today}/${c.routine.id}`, c.routine.name, a, c.state, space?.color, `${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`);
+            // A session already going opens like a one-off; a one-exercise routine not started yet
+            // starts on the tap and opens its exercise; anything else shows the routine's list.
+            const to = c.workout ? sessionPath(c.workout) : `/day/${today}/${c.routine.id}`;
+            const startSole =
+              !c.workout && c.routine.items.length === 1
+                ? () =>
+                    void startOnce(async () => {
+                      const id = await startWorkout({ spaceId: c.routine.spaceId, routine: c.routine, activity: a, scheduleDay: weekdayIndex(today) });
+                      const w = await db.workouts.get(id);
+                      if (w) nav(sessionPath(w));
+                    })
+                : undefined;
+            return card(c.routine.id, to, c.routine.name, a, c.state, space?.color, `${c.routine.name}, ${activityLabel(a)}${STATE_WORD[c.state]}`, startSole);
           })}
 
           {/* Today's one-offs look the same; a run still being recorded opens its recording. */}
@@ -230,7 +262,7 @@ export default function Today() {
             const space = spaceById.get(w.spaceId);
             const a = knownActivity(w.activity) ?? activityOf({ title: w.title }, routineById.get(w.routineId ?? ''), { space: space?.name });
             const state = w.status === 'done' ? 'done' : 'resume';
-            const to = recording?.workoutId === w.id ? `/track/${w.id}` : `/workout/${w.id}`;
+            const to = recording?.workoutId === w.id ? `/track/${w.id}` : sessionPath(w);
             return card(w.id, to, w.title, a, state, space?.color, `One-off: ${w.title}, ${activityLabel(a)}${STATE_WORD[state]}`);
           })}
 

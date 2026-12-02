@@ -5,29 +5,51 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Rest alarm test (published, about 5 minutes; Android, music on).**
-   Close and reopen the app; Settings' last line should read "… ·
-   3bc4fa9". In Settings → Rest alarm test, with "In 30 s": play music on
-   the phone, tap one button, lock the phone straight away, wait. Do this
-   for all four (Today's beep, New alarm, Notification, Notification + new
-   alarm); allow notifications when asked. Then the two notification
-   buttons again with "In 3 min". For each, report: heard it over the
-   music? Music paused, dipped or carried on? How late the card says it
-   went off? For the notifications: did it show on the lock screen, and
-   did tapping it open the app? Results go in `docs/plans/rest-timer.md`
-   step 1; steps 2 and 3 wait for them.
-2. **Three tabs (design review step 2, published).** A couple of
+1. **Rest alarm test, the rest of it (published).** First results are in
+   `docs/plans/rest-timer.md` (music never dipped; the beep is barely
+   heard; the new alarm is clearer but a bit much). Still needed for step
+   3: with the phone **locked** straight after the tap, did the
+   notification show on the lock screen, did tapping it open the app, how
+   late did the card say each went off, and the same with "In 3 min".
+2. **One-exercise sessions and the weight (not yet published).** Today's
+   card for a single exercise (or a one-exercise routine) opens the
+   exercise itself; "Finish exercise" finishes the session and ticks the
+   card. Change a set's weight, go back and in again: it stays. Log a set
+   at a new weight: the next set offers that weight.
+3. **Three tabs (design review step 2, published).** A couple of
    minutes (reopen the app once first): the bar shows Today, Timer, More; More
    lists Plan, Review, Library and Settings, and More stays lit on each of
    them; Settings' back arrow returns to More; Today's header is just the
    day and date. Does anything you reach for often now feel too far away?
    Steps 3 onwards build on this, so they wait for this try.
-3. **Routine changed by the day** (published): checklist under Next.
-4. **Version line and no quick session** (published): Settings ends with
+4. **Routine changed by the day** (published): checklist under Next.
+5. **Version line and no quick session** (published): Settings ends with
    the version; Today's "+" opens on Single exercise; an old quick session
    still opens from History.
-5. **Design review step 1** (published): Settings, the big titles, cards in
+6. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
+
+## Fixed 2 December 2026, not yet published: from the owner's phone report
+
+- **A session of one exercise skips the list.** Today's card for a single
+  exercise, a one-exercise routine or a one-off with one exercise opens
+  the exercise (`sessionPath`, `src/lib/today.ts`); a scheduled one not yet
+  started starts on the tap. "Finish exercise" there finishes the session
+  too (minutes as on the list) and goes back to Today. History still opens
+  the list, with its details. Routines of two or more are unchanged.
+- **A changed weight stays.** An unlogged change on the exercise screen
+  survives going back and in again while the app is open (not a reload).
+  A set logged at a different weight from the one suggested makes the sets
+  after it offer that weight; a pyramid repeated as it was still follows
+  last time (`expectedWeight`, `src/lib/nextSet.ts`, with a test).
+- **EMOM on the exercise screen, no rest option:** already planned in
+  `docs/plans/exercise-methods.md` (report noted there); waits for design
+  review step 3.
+
+Checked in the dev preview at 375 px: the one-off card and a scheduled
+single open the exercise; 19 kg kept after going out and back; set 2
+offers set 1's changed weight; Finish exercise ticks the card. 262 tests
+and the build pass. Not on the phone.
 
 ## Published 2 December 2026 (commit `3bc4fa9`): version, quick session, alarm test
 
@@ -241,7 +263,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 254 tests pass and the build is clean.
+Nothing half-built. 262 tests pass and the build is clean.
 
 ## Not yet verified
 

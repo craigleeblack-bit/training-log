@@ -5,6 +5,7 @@ import { db, type Exercise, type Routine, type RoutineItem, type SetEntry, type 
 import { describeParts, formatSeconds, hasValue, lastTime, loadNumber, repsNumber, setsLine } from '../db/queries';
 import { isoDate, niceDate } from '../lib/dates';
 import { countdownPhases } from '../lib/timer';
+import { expectedWeight, lastTimeSet } from '../lib/nextSet';
 import { buildWorkoutContext } from '../lib/claude';
 import {
   BACK_OPTIONS,
@@ -110,6 +111,12 @@ function Stepper({
 
 /* ── One exercise at a time: log a set, rest, repeat ──────── */
 
+/**
+ * Unlogged changes on each exercise screen, by session and exercise, while the app stays open.
+ * Not saved to the database: closing the app forgets them, as before; a logged set is saved.
+ */
+const keptDrafts = new Map<string, Record<string, SetValues>>();
+
 export function FocusExercise({
   workout,
   item,
@@ -150,7 +157,14 @@ export function FocusExercise({
   const timer = useTimer();
   const { toast, confirm } = useFeedback();
   const [picked, setPicked] = useState<Slot>();
-  const [draft, setDraft] = useState<Record<string, SetValues>>({});
+  // Values changed but not yet logged. Kept outside the screen too (`keptDrafts`), so going to the
+  // routine list and back does not lose a weight just changed.
+  const draftKey = `${workout.id}:${item.id}`;
+  const [draft, setDraft] = useState<Record<string, SetValues>>(() => keptDrafts.get(draftKey) ?? {});
+  useEffect(() => {
+    if (Object.keys(draft).length) keptDrafts.set(draftKey, draft);
+    else keptDrafts.delete(draftKey);
+  }, [draftKey, draft]);
   const [info, setInfo] = useState(false);
   const [noting, setNoting] = useState(false);
   // Only sessions before this one: filling in a past day never shows a later session as "Last time".
@@ -176,14 +190,12 @@ export function FocusExercise({
   const slotKey = slot ? keyOf(slot) : '';
 
   // What a set is expected to be: the plan's own target for that set if it has one (a ladder),
-  // else the same set last time, else last time's final set, else the plan.
+  // else the same set last time, else last time's final set, else the plan. A weight changed
+  // earlier today carries into the sets after it (`expectedWeight`, src/lib/nextSet.ts).
   const expected = (s: Slot): SetValues => {
-    const prev =
-      last?.sets.find((p) => p.setNo === s.setNo && p.side === s.side) ??
-      last?.sets.find((p) => p.setNo === s.setNo) ??
-      last?.sets[last.sets.length - 1];
+    const prev = lastTimeSet(last?.sets, s.setNo, s.side);
     return {
-      weight: prev?.weight ?? loadNumber(item.load),
+      weight: expectedWeight(s.setNo, s.side, last?.sets, entries.filter(hasValue), loadNumber(item.load)),
       reps: item.repsBySet?.[s.setNo - 1] ?? prev?.reps ?? repsNumber(item.reps),
       seconds: prev?.seconds,
       metres: prev?.metres,
@@ -1159,7 +1171,8 @@ export function ExerciseFlow({
   const timer = useTimer();
   const { toast } = useFeedback();
   const savedHint = useSavedHint();
-  const back = useBack(`/workout/${w.id}`);
+  // A one-exercise session has no list to go back to (Today opens the exercise directly).
+  const back = useBack(w.items.length === 1 ? '/' : `/workout/${w.id}`);
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
   const items = w.items.filter((i) => exerciseById.has(i.exerciseId));
   const entriesFor = (item: RoutineItem) => sets.filter((s) => s.itemId === item.id);
@@ -1224,6 +1237,15 @@ export function ExerciseFlow({
     const ticked = new Set(fresh?.checked ?? []);
     for (const g of group) ticked.add(g.id);
     await db.workouts.update(w.id, { checked: [...ticked] });
+    // A session of one exercise has no list to finish it from (Today opens the exercise
+    // directly), so finishing the exercise finishes the session, with its minutes as on the list.
+    if (live && w.items.length === 1) {
+      const minutes = Math.round((Date.now() - w.startedAt) / 60000);
+      await db.workouts.update(w.id, { status: 'done', minutes: fresh?.minutes ?? (minutes >= 1 && minutes <= 240 ? minutes : undefined) });
+      if (timer.active && timer.name === REST_TIMER) timer.stop();
+      back();
+      return;
+    }
     const rest = restFor(item);
     const othersLeft = items.some((i) => !group.includes(i) && !ticked.has(i.id) && !complete(i));
     if (rest && live && othersLeft && !(timer.active && timer.name === REST_TIMER)) timer.start(countdownPhases(rest), REST_TIMER);
@@ -1233,7 +1255,7 @@ export function ExerciseFlow({
   return (
     <div className="session" style={{ ['--space' as string]: displayColour(space?.color) }}>
       <header className="s-head">
-        <button className="icon-btn" aria-label={`Back to ${w.title}`} onClick={back}>
+        <button className="icon-btn" aria-label={w.items.length === 1 ? 'Back' : `Back to ${w.title}`} onClick={back}>
           {Icon.back}
         </button>
         <div className="mid">
