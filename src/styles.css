@@ -5243,3 +5243,11 @@ button.today-rest {
   width: calc(100% - 32px);
   margin: 0 auto 4px;
 }
+
+/* Settings' last line: which copy of the app this is (date and commit). */
+.version-line {
+  margin: var(--sp-5) 0 var(--sp-4);
+  text-align: center;
+  font-size: var(--text-small);
+  color: var(--muted);
+}

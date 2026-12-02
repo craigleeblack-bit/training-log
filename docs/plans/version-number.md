@@ -18,14 +18,16 @@ Nothing to tap.
 
 ## Steps
 
-- [ ] `vite.config.ts`: a `define` of `__APP_VERSION__` (short commit) and
+- [x] `vite.config.ts`: a `define` of `__APP_VERSION__` (short commit) and
   `__APP_BUILT__` (ISO date) at build time. The commit comes from
   `GITHUB_SHA` (set by GitHub Actions, so `deploy.yml` needs no change),
   else from `git rev-parse --short HEAD`, else `dev`. Declare both in a
   new `src/globals.d.ts` (the project has no `.d.ts` file yet).
-- [ ] `src/lib/version.ts`: `versionLine(commit, isoDate)` gives the text
+- [x] `src/lib/version.ts`: `versionLine(commit, isoDate)` gives the text
   ("Version 2 Dec 2026 · a6995db"), with a test beside it.
-- [ ] `src/screens/Settings.tsx`: the line under "Erase all data".
+- [x] `src/screens/Settings.tsx`: the line under "Erase all data".
+
+**Built 2 December 2026.** The dev server reads "Version <today> · dev" (the date comes first, as in a build). Checked: the test (3 cases), 254 tests, the build, and the built preview at 375 px showing "Version 2 Dec 2026 · 869a6eb", the commit it was built from. Not yet on the phone.
 
 Done: the built app (`training-log-built` preview) shows the commit it was
 built from; tests and build pass.

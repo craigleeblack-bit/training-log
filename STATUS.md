@@ -15,6 +15,16 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 3. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
+## Built 2 December 2026, not yet published
+
+On `further-development`, waiting for the owner's say-so to publish
+together (items 1–3 of Next):
+
+- **Version number** (`docs/plans/version-number.md`): "Version 2 Dec 2026
+  · 869a6eb" at the bottom of Settings: the build day and the commit it was
+  built from (`GITHUB_SHA` when GitHub publishes). Checked in the built
+  preview at 375 px; not on the phone.
+
 ## Published 30 November 2026 (commit `baf456f`): a single exercise
 
 All of `docs/plans/single-exercise.md`, published with the owner's say-so. Today's "+" has a "Single exercise"
@@ -203,7 +213,7 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-Nothing half-built. 251 tests pass and the build is clean.
+Nothing half-built. 254 tests pass and the build is clean.
 
 ## Not yet verified
 
