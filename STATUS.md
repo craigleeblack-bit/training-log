@@ -5,7 +5,8 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Design review step 3, the doing screens (once published).** A whole
+1. **Design review step 3, the doing screens (published; reopen the app
+   once, Settings should end "· 7bf3717").** A whole
    session: Today's card (start one, come back: ringed play button and
    "In progress"); the routine list and its "⋯"; on the exercise screen,
    log sets with one tap on Log, change reps with the big − and +, the
@@ -269,9 +270,10 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 ## In progress
 
 **Design review step 3, the doing screens** (`docs/plans/design-review.md`):
-all three parts built on `further-development` (commits `90a6bcf`,
-`2ade3b2` and the exercise screen's), **not published**; waiting for the
-owner's say-so.
+all three parts built (commits `90a6bcf`, `2ade3b2`, `7bf3717`) and
+**published** 2 December 2026 with the owner's say-so; the publish run
+passed and the live site carries `7bf3717`. Waiting for him to play a
+whole session on the phone.
 
 - **Today:** cards and strip on the tokens, a 48 px "+" slot, and in
   progress as a ringed play button with "In progress" under the name.
@@ -329,7 +331,7 @@ pass and the build is clean. Not on the phone.
      what works. Not "working" until tried on the phone.
   8. `exercise-methods.md`: logic and Edit routine any time; the exercise
      screen after design review step 3 is played.
-  Design review step 3 is built (2 December, not yet published); items
+  Design review step 3 is built and published (2 December); items
   1–5 don't touch it. Each plan has an "Overlap" section.
 
 - **Design review** (`docs/plans/design-review.md`, planned 1 December
@@ -355,9 +357,9 @@ pass and the build is clean. Not on the phone.
   their tab titles without a back arrow (More stays lit; small decision).
   **Tried on the phone** 2 December 2026: the tabs are fine, nothing feels
   too far away. **Step 3** (the doing screens) built 2 December 2026 on
-  `further-development`, not yet published (see "In progress").
-  **Next:** publish with the owner's say-so, he plays a whole session,
-  then step 4 (Week and Plan).
+  `further-development` and published the same day (`7bf3717`, see "In
+  progress"). **Next:** he plays a whole session on the phone, then
+  step 4 (Week and Plan).
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`):
   **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`
