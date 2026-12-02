@@ -24,6 +24,11 @@ together (items 1–3 of Next):
   · 869a6eb" at the bottom of Settings: the build day and the commit it was
   built from (`GITHUB_SHA` when GitHub publishes). Checked in the built
   preview at 375 px; not on the phone.
+- **Quick session removed** (`docs/plans/remove-quick-session.md`): gone
+  from Today's "+" (it opens on Single exercise) and a space's page.
+  Logged ones stay in History. GPS recordings and programme days still make
+  empty sessions (fallback title now "Session"). Checked in the dev preview
+  at 375 px, including a fresh install's first session; not on the phone.
 
 ## Published 30 November 2026 (commit `baf456f`): a single exercise
 

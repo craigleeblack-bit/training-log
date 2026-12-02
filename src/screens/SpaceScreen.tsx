@@ -142,24 +142,16 @@ export default function SpaceScreen() {
           {!routines.length && <div className="empty">No routines yet.</div>}
         </div>
 
-        <div className="grid-2">
-          <button
-            className="btn"
-            disabled={busy}
-            onClick={run(async () => nav(`/workout/${await startWorkout({ spaceId: id })}`))}
-          >
-            Quick session
+        {/* "Quick session" sat beside this until 2 December 2026; now it has the row to itself. */}
+        {programmes.length === 0 ? (
+          <button className="btn block" onClick={addProgramme}>
+            + Programme
           </button>
-          {programmes.length === 0 ? (
-            <button className="btn" onClick={addProgramme}>
-              + Programme
-            </button>
-          ) : (
-            <Link className="btn" to={`/history?space=${id}`}>
-              All history
-            </Link>
-          )}
-        </div>
+        ) : (
+          <Link className="btn block" to={`/history?space=${id}`}>
+            All history
+          </Link>
+        )}
 
         <SectionTitle>History</SectionTitle>
         <div className="card flush">

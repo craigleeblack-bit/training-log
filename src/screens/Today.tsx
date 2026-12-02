@@ -10,7 +10,7 @@ import { startWorkout } from '../actions';
 import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
 import { ActivityIcon, SpaceIcon } from '../icons';
-import { Field, Icon, Sheet, useBusy } from '../ui';
+import { Icon, Sheet, useBusy } from '../ui';
 import { displayColour } from '../lib/colours';
 import { ExercisePicker } from './RoutineEdit';
 import { useWide } from '../useWide';
@@ -18,14 +18,13 @@ import { useWide } from '../useWide';
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
 /**
- * The "+" sheet: everything off the schedule. Any routine, run once, or an empty quick session by
- * name, or a single exercise; none touches the routine or the weekly schedule (that is Plan's job),
+ * The "+" sheet: everything off the schedule. A single exercise, or any routine, run once; neither
+ * touches the routine or the weekly schedule (that is Plan's job),
  * and a routine on today's schedule counts for today's card (`startWorkout`). Then the gym pass,
  * tracking a route, and each space, which used to be on the Week page.
  */
 function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines: Routine[]; onClose: () => void }) {
   const nav = useNavigate();
-  const [name, setName] = useState('');
   const [picking, setPicking] = useState(false);
   const spaceById = new Map(spaces.map((s) => [s.id, s]));
   const spaceOrder = new Map(spaces.map((s, i) => [s.id, i]));
@@ -55,15 +54,8 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   return (
     <Sheet title="Something else" onClose={onClose}>
       <p className="sub">Just for today; your plan is unchanged.</p>
-      {/* Goes in the first space, or a new "Home" on a fresh install (startWorkout). */}
-      <div className="card stack">
-        <Field label="Quick session">
-          <input value={name} placeholder="Quick session" onChange={(e) => setName(e.target.value)} />
-        </Field>
-        <button className="btn primary block" disabled={busy} onClick={() => void go(() => startWorkout({ title: name.trim() || undefined }))}>
-          Start
-        </button>
-      </div>
+      {/* A single exercise goes in the first space, or a new "Home" on a fresh install (startWorkout).
+          "Quick session" (an empty session by name) was here until 2 December 2026. */}
       <div className="card flush">
         <button className="row" disabled={busy} onClick={() => setPicking(true)}>
           {Icon.plus}

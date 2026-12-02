@@ -561,7 +561,7 @@ export async function addExercise(workoutId: string, exerciseId: string, routine
     if (!w) return { routine: false };
     const item: RoutineItem = { id: uid(), exerciseId, sets: 3 };
     const items = [...w.items, item];
-    // The first exercise of an empty quick session makes it set by set.
+    // The first exercise added to an empty session (a GPS recording, a programme day) makes it set by set.
     await db.workouts.update(workoutId, { items, logStyle: w.items.length ? w.logStyle : 'sets' });
     const r = routineToo ? await routineHaving(w) : undefined;
     if (!r || r.single) return { itemId: item.id, routine: false };

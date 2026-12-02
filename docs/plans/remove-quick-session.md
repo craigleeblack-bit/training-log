@@ -29,12 +29,21 @@ No data changes and no database version.
 
 ## Steps
 
-- [ ] Take the "Quick session" card out of `OneOffSheet` and the button out
+- [x] Take the "Quick session" card out of `OneOffSheet` and the button out
   of `SpaceScreen`; tidy the sheet's comment and the `sub` line.
-- [ ] "Quick session" fallback title → "Session" in `startWorkout`; update the
+- [x] "Quick session" fallback title → "Session" in `startWorkout`; update the
   comment in `addExercise` ("an empty session", not "quick").
-- [ ] README: nothing names it; check the word sweep in `docs/plans` needs
+- [x] README: nothing names it; check the word sweep in `docs/plans` needs
   nothing.
+
+**Built 2 December 2026.** README names nothing; `word-sweep.md` mentions
+it only as a past cut, left as history. On a space's page "+ Programme" (or
+"All history") now has the row to itself. Checked in the dev preview at
+375 px: an old made-up quick session still opens from History and shows on
+its space's page; the "+" sheet starts with Single exercise; the space page;
+Erase all data, then "Log your first session" → Single exercise → a new
+name → a set logged, which survives a reload (in a new "Home" space). 254
+tests and the build pass. Not yet on the phone.
 
 Done: neither place shows it; a fresh install can still log a first session.
 

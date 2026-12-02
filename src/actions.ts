@@ -108,7 +108,7 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
       programmeId: programme?.id,
       slotKey: key,
       scheduleDay,
-      title: slot?.title ?? routine?.name ?? (single && exercise?.name) ?? title ?? 'Quick session',
+      title: slot?.title ?? routine?.name ?? (single && exercise?.name) ?? title ?? 'Session',
       activity:
         activity ??
         (slot || routine
@@ -120,7 +120,7 @@ export async function startWorkout({ spaceId, routine, programme, slot, title, a
         [slot?.prescription ?? routine?.description, target && `Target: ${target}`].filter(Boolean).join('\n\n') ||
         undefined,
       status: 'in_progress',
-      // A single exercise is logged set by set, like an exercise added to a quick session.
+      // A single exercise is logged set by set, like an exercise added to an empty session.
       logStyle: routine?.logStyle ?? (single ? 'sets' : 'session'),
       items: routine ? routine.items.map((i) => ({ ...i })) : single ? [single] : [],
       checked: [],
