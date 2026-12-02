@@ -97,9 +97,15 @@ its tap are untested anywhere until the owner runs it.
   square, a little quieter than 0.9, the bursts kept).
 - He doesn't always hear the spoken round-to-round voice on timers (maybe
   distraction); worth checking its volume in step 2.
-- Still to report: did the notification show on the lock screen, did
-  tapping it open the app, how late did each go off, and the 3-minute
-  run. Step 3 waits for these.
+- Lock screen: he saw no notification there, but his phone may be set to
+  hide notifications on the lock screen. Ran "In 30 s" only, not "In 3
+  min".
+- Still to report: after unlocking, was "Rest over" in the notification
+  shade; did the phone sound or buzz for it; what the card said ("went off
+  N s late, screen off"); and one 3-minute run of "Notification + new
+  alarm" (rests can be 2–3 minutes, and Chrome may freeze a hidden page
+  after a few minutes, so 30 s alone doesn't show those rests are safe).
+  Step 3 waits for these.
 
 Done when the owner has run each button with music playing and the phone
 locked straight after the tap, then again with a 3-minute wait, and
