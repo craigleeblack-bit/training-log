@@ -1,0 +1,260 @@
+/**
+ * The exercise format: how one exercise in a routine is done. Five formats, picked from the pill
+ * on the exercise screen (`docs/plans/exercise-methods.md`):
+ *
+ * - Sets: plain sets of reps with rest (the default).
+ * - Ladder: a different target each set, such as 5 4 3 2 1. Stored as `repsBySet`, which already
+ *   existed, so typed ladders from before show as Ladder with no change.
+ * - EMOM, AMRAP and Intervals: stored as `RoutineItem.method`, and run on the shared timer.
+ *
+ * Everything here is pure: the screens call these and never repeat the sums.
+ */
+import type { ExerciseMethod, Measure, RoutineItem, SetEntry, TimerPreset } from '../db/schema';
+import { formatWeight, hasValue, setsLine } from '../db/queries';
+import { buildPhases, clock, type Phase, type TimerSpec } from './timer';
+
+export type Format = 'sets' | 'ladder' | ExerciseMethod['kind'];
+
+/** The five formats in the order the sheet lists them, with their names on screen. */
+export const FORMATS: readonly Format[] = ['sets', 'ladder', 'emom', 'amrap', 'intervals'];
+
+export const FORMAT_NAME: Record<Format, string> = {
+  sets: 'Sets',
+  ladder: 'Ladder',
+  emom: 'EMOM',
+  amrap: 'AMRAP',
+  intervals: 'Intervals',
+};
+
+/**
+ * Which format an exercise is done in: its method if it has one, else Ladder when it has two or
+ * more targets in `repsBySet`, else Sets.
+ */
+export function formatOf(item: Pick<RoutineItem, 'method' | 'repsBySet'>): Format {
+  if (item.method) return item.method.kind;
+  if ((item.repsBySet?.length ?? 0) >= 2) return 'ladder';
+  return 'sets';
+}
+
+// ---------------------------------------------------------------------------------------------
+// Ladders
+
+/** Down: 5 4 3 2 1. Up: 1 2 3 4 5. Up and down: 1 2 3 2 1 (the top is not repeated). */
+export type LadderShape = 'down' | 'up' | 'upDown';
+
+export interface LadderBuild {
+  shape: LadderShape;
+  low: number;
+  high: number;
+}
+
+/**
+ * The targets of a ladder built from Low, High and a shape, a step of 1 rep. Low and High are
+ * rounded, kept at 1 rep or more, and swapped if given the wrong way round. Low = High gives a
+ * single rung.
+ */
+export function ladderReps(low: number, high: number, shape: LadderShape): number[] {
+  let a = Math.max(1, Math.round(low));
+  let b = Math.max(1, Math.round(high));
+  if (a > b) [a, b] = [b, a];
+  const up = Array.from({ length: b - a + 1 }, (_, i) => a + i);
+  if (shape === 'up') return up;
+  const down = [...up].reverse();
+  if (shape === 'down') return down;
+  // Up and down: climb to the top, then come back without repeating it.
+  return [...up, ...down.slice(1)];
+}
+
+/** True when each number is one more (by = 1) or one fewer (by = -1) than the one before. */
+const steps = (reps: number[], by: 1 | -1): boolean => reps.every((r, i) => i === 0 || r === reps[i - 1] + by);
+
+/**
+ * Read a ladder's shape back from its targets, so the sheet can show Low, High and the shape.
+ * Anything the builder could not have made (3 5 7 10, or 8 8 8) is 'custom'.
+ * A single rung reads as Down, since every shape makes the same one rung.
+ */
+export function ladderShape(reps: number[]): LadderBuild | 'custom' {
+  if (!reps.length || reps.some((r) => !Number.isInteger(r) || r < 1)) return 'custom';
+  const low = Math.min(...reps);
+  const high = Math.max(...reps);
+  if (steps(reps, -1)) return { shape: 'down', low, high };
+  if (steps(reps, 1)) return { shape: 'up', low, high };
+  // Up and down: an odd number of rungs, climbing by 1 to the middle and down by 1 after it.
+  const mid = (reps.length - 1) / 2;
+  if (reps.length >= 3 && Number.isInteger(mid) && steps(reps.slice(0, mid + 1), 1) && steps(reps.slice(mid), -1)) {
+    return { shape: 'upDown', low, high };
+  }
+  return 'custom';
+}
+
+/** A ladder in a few characters: "5→1", "1→5", "1→3→1", or "3-5-7-10" for a custom one. */
+export function ladderText(reps: number[]): string {
+  const s = ladderShape(reps);
+  if (s === 'custom') return reps.join('-');
+  if (s.low === s.high) return String(s.low);
+  if (s.shape === 'down') return `${s.high}→${s.low}`;
+  if (s.shape === 'up') return `${s.low}→${s.high}`;
+  return `${s.low}→${s.high}→${s.low}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The pill's label
+
+/** A length for the pill: "30 s" under a minute, otherwise a clock ("1:00", "1:30"). */
+function shortLength(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return s < 60 ? `${s} s` : clock(s);
+}
+
+/**
+ * The pill's one line, which always says the format and its few numbers:
+ * "Sets · 3 × 8 · rest 1:30", "Ladder · 5→1 each side", "Ladder · 3-5-7-10",
+ * "EMOM · 10 × 1:00", "AMRAP · 5:00", "Intervals · 30 s / 30 s × 8".
+ *
+ * Missing values (decided in the plan): sets default to 1; no reps reads "3 sets" in place of
+ * "3 × 8"; no rest (or 0) leaves the rest out; intervals with no rest read "· no rest".
+ */
+export function formatLabel(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'sets' | 'reps' | 'rest' | 'eachSide'>): string {
+  const m = item.method;
+  if (m) {
+    switch (m.kind) {
+      case 'emom':
+        return `EMOM · ${m.rounds} × ${clock(m.every)}`;
+      case 'amrap':
+        return `AMRAP · ${clock(m.seconds)}`;
+      case 'intervals':
+        return m.rest > 0
+          ? `Intervals · ${shortLength(m.work)} / ${shortLength(m.rest)} × ${m.rounds}`
+          : `Intervals · ${shortLength(m.work)} × ${m.rounds} · no rest`;
+    }
+  }
+  const sides = item.eachSide ? ' each side' : '';
+  if (formatOf(item) === 'ladder') return `Ladder · ${ladderText(item.repsBySet!)}${sides}`;
+  const sets = Math.max(1, item.sets ?? 1);
+  const reps = item.reps?.trim();
+  // Free-text reps may already say "each side" ("5 each side"): do not say it twice.
+  const ownSides = reps && /side/i.test(reps) ? '' : sides;
+  const work = reps ? `${sets} × ${reps}${ownSides}` : `${sets} set${sets === 1 ? '' : 's'}${ownSides}`;
+  const rest = item.rest && item.rest > 0 ? ` · rest ${clock(item.rest)}` : '';
+  return `Sets · ${work}${rest}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The timer for a method
+
+/** The saved-timer recipe a method runs as, so it uses the same timer as the Timer tab. */
+export function methodSpec(method: ExerciseMethod): TimerSpec {
+  switch (method.kind) {
+    case 'emom':
+      return { mode: 'emom', every: method.every, rounds: method.rounds };
+    case 'amrap':
+      return { mode: 'amrap', seconds: method.seconds };
+    case 'intervals':
+      return { mode: 'intervals', work: method.work, rest: method.rest, rounds: method.rounds };
+  }
+}
+
+/**
+ * The phases a method's timer runs through, with an optional get-ready countdown first. Built by
+ * `buildPhases`, so an EMOM uses `emomPhases`, intervals `intervalPhases` (no rest after the last
+ * round), and an AMRAP one work phase as long as its cap.
+ */
+export function methodPhases(method: ExerciseMethod, prep = 0): Phase[] {
+  return buildPhases(methodSpec(method), prep);
+}
+
+/**
+ * How many rounds are finished `elapsed` seconds after the first round began (not counting any
+ * get-ready countdown, nor time spent paused). Used to save rounds as they end and to catch up on
+ * rounds that passed while the phone slept.
+ *
+ * - EMOM: a round is done when its interval ends; exactly on the minute counts it.
+ * - Intervals: a round is done when its work phase ends (its rest does not matter).
+ * - AMRAP: no rounds, always 0 (the total is logged at the end).
+ *
+ * Never more than the method's rounds, never less than 0.
+ */
+export function roundsDone(method: ExerciseMethod, elapsed: number): number {
+  const t = Math.max(0, elapsed);
+  switch (method.kind) {
+    case 'amrap':
+      return 0;
+    case 'emom': {
+      if (method.every <= 0) return 0;
+      return Math.min(Math.max(0, method.rounds), Math.floor(t / method.every));
+    }
+    case 'intervals': {
+      if (method.work <= 0 || t < method.work) return 0;
+      // Round k's work ends at (k − 1) × (work + rest) + work.
+      const cycle = method.work + Math.max(0, method.rest);
+      return Math.min(Math.max(0, method.rounds), Math.floor((t - method.work) / cycle) + 1);
+    }
+  }
+}
+
+/**
+ * The method an attached saved timer stands for: an EMOM, AMRAP or intervals timer becomes that
+ * format with its numbers. Countdown and stopwatch give undefined (they stay a header button), as
+ * does a timer whose numbers could not run (no length, no rounds).
+ *
+ * An intervals timer in several sets becomes one run of rounds × sets; its warm-up, cool-down and
+ * longer rest between sets are left out, since they are not rounds of the exercise.
+ */
+export function formatFromTimer(preset: Pick<TimerPreset, 'spec'>): ExerciseMethod | undefined {
+  const s = preset.spec;
+  switch (s.mode) {
+    case 'emom':
+      return s.every > 0 && s.rounds >= 1 ? { kind: 'emom', every: s.every, rounds: s.rounds } : undefined;
+    case 'amrap':
+      return s.seconds > 0 ? { kind: 'amrap', seconds: s.seconds } : undefined;
+    case 'intervals': {
+      const rounds = s.rounds * Math.max(1, Math.round(s.sets ?? 1));
+      return s.work > 0 && rounds >= 1 ? { kind: 'intervals', work: s.work, rest: Math.max(0, s.rest), rounds } : undefined;
+    }
+    case 'countdown':
+    case 'stopwatch':
+      return undefined;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// History
+
+/**
+ * A logged ladder in one line: "12 kg × 5-4-3-2-1 each side", or "5-4-3-2-1" with no weight.
+ * It reads as a ladder only when the rungs are sets 1, 2, 3 … with none missed, every rung has
+ * reps (and, logged left and right, both sides with the same reps), the weight is the same
+ * throughout, and the reps make a Down, Up or Up and down ladder. Anything else gets History's
+ * usual line (`setsLine`, which is `summariseSets` for sets that differ), so nothing is hidden.
+ */
+export function ladderLine(sets: SetEntry[], measure: Measure): string {
+  const rows = sets.filter(hasValue);
+  const fallback = () => setsLine(rows, measure);
+  if (measure !== 'weight_reps' && measure !== 'reps') return fallback();
+  if (!rows.length || rows.some((r) => r.reps == null)) return fallback();
+
+  const sided = rows.some((r) => r.side);
+  const nos = [...new Set(rows.map((r) => r.setNo))].sort((a, b) => a - b);
+  if (nos.some((n, i) => n !== i + 1)) return fallback();
+
+  const reps: number[] = [];
+  for (const n of nos) {
+    const rung = rows.filter((r) => r.setNo === n);
+    if (sided) {
+      const left = rung.filter((r) => r.side === 'L');
+      const right = rung.filter((r) => r.side === 'R');
+      if (rung.length !== 2 || left.length !== 1 || right.length !== 1 || left[0].reps !== right[0].reps) return fallback();
+    } else if (rung.length !== 1) {
+      return fallback();
+    }
+    reps.push(rung[0].reps!);
+  }
+  if (reps.length < 2 || ladderShape(reps) === 'custom') return fallback();
+
+  const first = rows[0];
+  const sameWeight = rows.every((r) => r.weight === first.weight && (r.count ?? 1) === (first.count ?? 1));
+  if (!sameWeight) return fallback();
+
+  const weight = first.weight != null ? `${formatWeight(first.weight, first.count)} × ` : '';
+  return `${weight}${reps.join('-')}${sided ? ' each side' : ''}`;
+}

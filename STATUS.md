@@ -334,7 +334,10 @@ pass and the build is clean. Not on the phone.
      what works. Not "working" until tried on the phone.
   8. `exercise-methods.md`, **revised 2 December after the owner played
      step 3** (format pill on the exercise screen; Ladder its own format;
-     EMOM's ring clock): ready to build from step 1, ahead of items 3–7.
+     EMOM's ring clock), ahead of items 3–7. **Step 1 built** 2 December
+     on `further-development`: `src/lib/method.ts` with its test
+     (`RoutineItem.method?` added, no database version), nothing on screen
+     yet. **Next: step 2**, the pill and its sheet for Sets and Ladder.
   Design review step 3 is built and published (2 December); items
   1–5 don't touch it. Each plan has an "Overlap" section.
 

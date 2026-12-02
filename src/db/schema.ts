@@ -76,6 +76,17 @@ export interface Exercise {
   links: Link[];
 }
 
+/**
+ * How a timed exercise is done, all lengths in seconds: an EMOM (a round every `every` seconds),
+ * an AMRAP (as many as possible in `seconds`) or intervals (work, rest, repeated). Plain sets and
+ * ladders are not here: a ladder is `repsBySet`, and plain sets are neither (see `formatOf` in
+ * `src/lib/method.ts`).
+ */
+export type ExerciseMethod =
+  | { kind: 'emom'; every: number; rounds: number }
+  | { kind: 'amrap'; seconds: number }
+  | { kind: 'intervals'; work: number; rest: number; rounds: number };
+
 export interface RoutineItem {
   id: string;
   exerciseId: string;
@@ -93,6 +104,11 @@ export interface RoutineItem {
   eachSide?: boolean;
   /** Items sharing a group are done as a superset or circuit: one set of each, then rest. */
   group?: string;
+  /**
+   * Done as an EMOM, AMRAP or intervals rather than sets. Optional and not indexed, so it needed
+   * no new database version (house rule, 28 November 2026); older items simply lack it.
+   */
+  method?: ExerciseMethod;
 }
 
 export type LogStyle = 'sets' | 'session';

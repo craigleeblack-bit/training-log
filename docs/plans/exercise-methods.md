@@ -204,7 +204,7 @@ total is the large number, to correct, and Log saves it as one set.
 
 ## Steps (build order)
 
-- [ ] **1. Logic, `src/lib/method.ts`, with tests.** Types; `formatOf`;
+- [x] **1. Logic, `src/lib/method.ts`, with tests.** Types; `formatOf`;
   `ladderReps(low, high, shape)` and `ladderShape(reps)`; the pill label
   (`formatLabel`: "Ladder · 5→1 each side", "EMOM · 10 × 1:00"); the timer
   phases for a method (reusing `emomPhases`, `intervalPhases`);
@@ -212,6 +212,31 @@ total is the large number, to correct, and Log saves it as one set.
   `formatFromTimer(preset)`; `ladderLine(rows)` for History ("12 kg ×
   5-4-3-2-1 each side", falling back to today's line when a rung differs).
   Check: `npm test`.
+  **Built 2 December 2026** (`src/lib/method.ts`, `method.test.ts`, 23
+  tests; the type is `ExerciseMethod` in `schema.ts`). Small decisions:
+  - The phases are `methodPhases(method, prep)` through `buildPhases`, and
+    `methodSpec(method)` gives the `TimerSpec` the shared timer takes.
+  - `ladderReps` keeps Low and High at 1 or more and swaps them if given
+    the wrong way round. `ladderShape` reads a single rung as Down, and
+    `ladderText` gives "5→1", "1→3→1" or "3-5-7-10" for other screens.
+  - Pill with missing values: no reps reads "Sets · 3 sets"; sets default
+    to 1; no rest leaves "· rest" out; "each side" is added to Sets too,
+    unless the free-text reps already say "side"; intervals with no rest
+    read "Intervals · 1:30 × 4 · no rest"; lengths of a minute or more are
+    a clock ("1:30"), shorter ones "30 s". Ladder's label has no rest.
+  - `roundsDone` takes seconds from the first round's start, not counting
+    the get-ready or time paused (the screen works that out); AMRAP is 0.
+  - `formatFromTimer`: an intervals timer in sets becomes rounds × sets;
+    warm-up, cool-down and the rest between sets are left out. A timer
+    that could not run (no length, no rounds) gives undefined too.
+  - `ladderLine` takes the measure as well, reads ladders only for weight
+    and reps or reps exercises, needs sets 1, 2, 3 … with none missed, and
+    falls back to `setsLine` (History's own line, which is `summariseSets`
+    for sets that differ), so plain 3 × 8 keeps "3 × 8 @ 16 kg".
+  **Step 2 starts with:** `FocusExercise` in `src/screens/SessionFlow.tsx`;
+  the pill under the name shows `formatLabel(item)`; its sheet offers
+  Sets and Ladder, building with `ladderReps` and reading back with
+  `ladderShape`; written back through `changePlan`/`writeBack`.
 - [ ] **2. The pill and the sheet on the exercise screen: Sets and Ladder.**
   The pill under the name and its sheet, listing Sets and Ladder only (no
   half-built choices; EMOM and Intervals join in step 3, AMRAP in step 4).
