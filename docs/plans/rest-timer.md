@@ -105,11 +105,13 @@ its tap are untested anywhere until the owner runs it.
   off late. Chrome froze the hidden page and only ran the alarm when the
   phone was unlocked. So **option B is not reliable** for rests of a few
   minutes with the phone locked; 30 seconds worked.
-- **Step 3 decision:** per the plan, stop and ask the owner which option
-  to take (A, C, D or E in the table above). Recommended: **A**, as the
-  rest screen already holds the screen on, so the alarm works unless the
-  power button is pressed; add a dark "pocket" rest screen to save
-  battery, and the louder in-between alarm from step 2.
+- **Decided (owner, 2 December 2026): option A for now.** He leaves the
+  phone unlocked between sets, so the screen held on during a rest is
+  enough at home. **But in the gym he will need it to work with the phone
+  locked**: that is a later decision between C and D. A gym may have no
+  signal, which rules out C (Web Push), so D (a real Android app wrapping
+  this one) is the likely answer. Not planned yet; raise it when he starts
+  training in a gym.
 
 Done when the owner has run each button with music playing and the phone
 locked straight after the tap, then again with a 3-minute wait, and
@@ -128,18 +130,25 @@ reported: heard it? music paused or dipped? how late? Results go here.
   what follows ("then rest 1:00") is `nextNote`, shown on the button's
   right. Relabel there, and drop the right-hand note if "Rest" says it.
 
-### 3. The locked-screen alarm (after step 1's results)
+### 3. The rest screen held on (option A, chosen 2 December 2026)
 
-- [ ] With option B confirmed: when a rest starts, a timer in the page
-  shows the notification at the end if the page is hidden (when visible,
-  the sound plays as now). The notification carries the exercise's
-  address. First use asks for permission with one line of why.
+Option B failed the 3-minute locked test, so the notification step is
+dropped. Instead:
+
+- [ ] A dark "pocket" rest screen: during a rest the exercise screen
+  dims to a near-black face with the countdown in large, dim figures, so
+  the screen held on by the wake lock costs little battery. A tap anywhere
+  brings back the normal screen. Small decision for the build: whether it
+  ignores stray pocket touches (for example needs a long press).
+- [ ] If the wake lock is refused (battery saver), one quiet line on the
+  rest screen says the alarm may not sound if the phone locks.
 - [ ] The running timer remembers which exercise started the rest (an
   `owner` address stored with it in `timerContext.tsx`). When the rest
   ends and the app is elsewhere (another tab, the routine list), it goes
   back to that exercise. The choice is a pure function in `src/lib` with a
   test.
-- [ ] With option B failing: stop and ask the owner which option to take.
+- [x] With option B failing: stop and ask the owner which option to take
+  (asked; option A chosen, above).
 
 ### 4. Tidy
 
