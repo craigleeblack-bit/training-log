@@ -17,17 +17,11 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    exercise itself; "Finish exercise" finishes the session and ticks the
    card. Change a set's weight, go back and in again: it stays. Log a set
    at a new weight: the next set offers that weight.
-3. **Three tabs (design review step 2, published).** A couple of
-   minutes (reopen the app once first): the bar shows Today, Timer, More; More
-   lists Plan, Review, Library and Settings, and More stays lit on each of
-   them; Settings' back arrow returns to More; Today's header is just the
-   day and date. Does anything you reach for often now feel too far away?
-   Steps 3 onwards build on this, so they wait for this try.
-4. **Routine changed by the day** (published): checklist under Next.
-5. **Version line and no quick session** (published): Settings ends with
+3. **Routine changed by the day** (published): checklist under Next.
+4. **Version line and no quick session** (published): Settings ends with
    the version; Today's "+" opens on Single exercise; an old quick session
    still opens from History.
-6. **Design review step 1** (published): Settings, the big titles, cards in
+5. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
 ## Published 2 December 2026 (commit `0f078d7`): fixes from the owner's phone report
@@ -309,8 +303,8 @@ Nothing half-built. 262 tests pass and the build is clean.
      what works. Not "working" until tried on the phone.
   8. `exercise-methods.md`: logic and Edit routine any time; the exercise
      screen after design review step 3 is played.
-  Design review step 3 still waits for the three-tabs try; items 1–5 don't
-  touch it. Each plan has an "Overlap" section.
+  Design review step 3 is unblocked (three tabs tried 2 December); items
+  1–5 don't touch it. Each plan has an "Overlap" section.
 
 - **Design review** (`docs/plans/design-review.md`, planned 1 December
   2026): one type scale, spacing scale, card and note as tokens, applied
@@ -333,9 +327,9 @@ Nothing half-built. 262 tests pass and the build is clean.
   375 px, light and dark, every route's lit tab, back from Settings, and
   at 1200 px; 251 tests and the build pass. Plan, Review and Library keep
   their tab titles without a back arrow (More stays lit; small decision).
-  **Next:** the owner tries it (top of the phone list), then
-  **step 3** (the doing screens) starts with Today's card and strip on the
-  tokens.
+  **Tried on the phone** 2 December 2026: the tabs are fine, nothing feels
+  too far away. **Next: step 3** (the doing screens) is unblocked; it
+  starts with Today's card and strip on the tokens.
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`):
   **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`
