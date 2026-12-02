@@ -5,23 +5,30 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
 
 ## To try on the phone (most important first)
 
-1. **Rest alarm test, the rest of it (published).** First results are in
+1. **Design review step 3, the doing screens (once published).** A whole
+   session: Today's card (start one, come back: ringed play button and
+   "In progress"); the routine list and its "⋯"; on the exercise screen,
+   log sets with one tap on Log, change reps with the big − and +, the
+   weight with the small ones, and find Sets, Rest, the note and Last time
+   under ⓘ. Does anything you need feel too far away? This unblocks
+   `exercise-methods.md`'s screen step.
+2. **Rest alarm test, the rest of it (published).** First results are in
    `docs/plans/rest-timer.md` (music never dipped; the beep is barely
    heard; the new alarm is clearer but a bit much). Still needed for step
    3: with the phone **locked** straight after the tap, did the
    notification show on the lock screen, did tapping it open the app, how
    late did the card say each went off, and the same with "In 3 min".
-2. **One-exercise sessions and the weight (published; reopen the app
+3. **One-exercise sessions and the weight (published; reopen the app
    once, Settings should end "· 0f078d7").** Today's
    card for a single exercise (or a one-exercise routine) opens the
    exercise itself; "Finish exercise" finishes the session and ticks the
    card. Change a set's weight, go back and in again: it stays. Log a set
    at a new weight: the next set offers that weight.
-3. **Routine changed by the day** (published): checklist under Next.
-4. **Version line and no quick session** (published): Settings ends with
+4. **Routine changed by the day** (published): checklist under Next.
+5. **Version line and no quick session** (published): Settings ends with
    the version; Today's "+" opens on Single exercise; an old quick session
    still opens from History.
-5. **Design review step 1** (published): Settings, the big titles, cards in
+6. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
 ## Published 2 December 2026 (commit `0f078d7`): fixes from the owner's phone report
@@ -261,16 +268,26 @@ One-off sessions (`docs/plans/one-off-sessions.md`):
 
 ## In progress
 
-**Design review step 3, the doing screens** (`docs/plans/design-review.md`),
-on `further-development`, not published:
+**Design review step 3, the doing screens** (`docs/plans/design-review.md`):
+all three parts built on `further-development` (commits `90a6bcf`,
+`2ade3b2` and the exercise screen's), **not published**; waiting for the
+owner's say-so.
 
-- **Today** (built): cards and strip on the tokens, a 48 px "+" slot, and
-  in progress as a ringed play button with "In progress" under the name.
-- **Routine screen** (built): the title as a heading, the exercises as
-  list cards (picture and name; a superset in its own card), no stripes;
-  what it is, where, and Reorder are behind "⋯".
+- **Today:** cards and strip on the tokens, a 48 px "+" slot, and in
+  progress as a ringed play button with "In progress" under the name.
+- **Routine screen:** the title as a heading, the exercises as list cards
+  (picture and name; a superset in its own card), no stripes; what it
+  is, where, and Reorder are behind "⋯".
+- **Exercise screen, "reps hero":** back and ⓘ; the name large; the sets
+  as dots with "Set 2 of 3"; reps as one large number with large − and +;
+  the weight as a small "− 12 kg +" line; one Log button ("Log · then
+  rest 1:00") and Finish exercise under it. Last time, "Same as last
+  time", Sets, Rest, the note and the timer (now with Start) are under ⓘ.
+  Time and distance make their value the large one.
 
-262 tests pass and the build is clean.
+Checked in the dev preview at 375 px, light and dark, every kind of
+exercise; the one-exercise path and the kept weight still work. 262 tests
+pass and the build is clean. Not on the phone.
 
 ## Not yet verified
 
@@ -312,7 +329,7 @@ on `further-development`, not published:
      what works. Not "working" until tried on the phone.
   8. `exercise-methods.md`: logic and Edit routine any time; the exercise
      screen after design review step 3 is played.
-  Design review step 3 is unblocked (three tabs tried 2 December); items
+  Design review step 3 is built (2 December, not yet published); items
   1–5 don't touch it. Each plan has an "Overlap" section.
 
 - **Design review** (`docs/plans/design-review.md`, planned 1 December
@@ -337,8 +354,10 @@ on `further-development`, not published:
   at 1200 px; 251 tests and the build pass. Plan, Review and Library keep
   their tab titles without a back arrow (More stays lit; small decision).
   **Tried on the phone** 2 December 2026: the tabs are fine, nothing feels
-  too far away. **Next: step 3** (the doing screens) is unblocked; it
-  starts with Today's card and strip on the tokens.
+  too far away. **Step 3** (the doing screens) built 2 December 2026 on
+  `further-development`, not yet published (see "In progress").
+  **Next:** publish with the owner's say-so, he plays a whole session,
+  then step 4 (Week and Plan).
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`):
   **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`

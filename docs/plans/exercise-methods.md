@@ -69,6 +69,11 @@ missing means Sets. Optional and not indexed: no new database version.
 - [ ] **After design review step 3:** the exercise screen by method, in
   the "reps hero" layout (EMOM: rounds as the dots, reps per round as the
   large number). The Method choice also sits under ⓘ there.
+  *Design review step 3 is built (2 December 2026; waits for the owner to
+  play it before this starts):* the screen is `FocusExercise` in
+  `src/screens/SessionFlow.tsx`: dots (`.set-dots`), the large number
+  (`HeroStepper`, chosen by `heroColumn`), small lines (`LineStepper`),
+  the ⓘ sheet (`infoSheet`, which holds Sets and Rest).
 - [ ] Self-ticking rounds and correcting them; AMRAP's end-of-cap total.
 - [ ] History, "Last time" and the Claude context show the method's label;
   tick-off exercises with a method show its timer card.

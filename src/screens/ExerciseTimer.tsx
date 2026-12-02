@@ -91,8 +91,27 @@ export function TimerBar() {
 }
 
 /** "Timer: Tabata · Change", for the exercise's details. */
-export function ExerciseTimerRow({ exercise, presets, onChange }: { exercise: Exercise; presets: TimerPreset[]; onChange: () => void }) {
+export function ExerciseTimerRow({
+  exercise,
+  presets,
+  onChange,
+  onStart,
+}: {
+  exercise: Exercise;
+  presets: TimerPreset[];
+  onChange: () => void;
+  /**
+   * Given, the row also offers Start (or Show, while it runs), and this is called first: the
+   * exercise screen's ⓘ sheet closes, so the running timer shows. Its header button did this
+   * until design review step 3.
+   */
+  onStart?: () => void;
+}) {
+  const timer = useTimer();
+  const [prefs] = useTimerPrefs();
+  const nav = useNavigate();
   const preset = attachedTimer(exercise, presets);
+  const running = !!preset && timer.active && timer.name === preset.name;
   return (
     <div className="ex-timer-row">
       {Icon.timer}
@@ -102,6 +121,19 @@ export function ExerciseTimerRow({ exercise, presets, onChange }: { exercise: Ex
       <button type="button" className="quiet-link" onClick={onChange}>
         {preset ? 'Change' : 'Add'}
       </button>
+      {onStart && preset && (
+        <button
+          type="button"
+          className="btn small"
+          onClick={() => {
+            onStart();
+            if (running) nav('/timer');
+            else startPreset(timer, preset, prefs.prep);
+          }}
+        >
+          {running ? 'Show' : 'Start'}
+        </button>
+      )}
     </div>
   );
 }

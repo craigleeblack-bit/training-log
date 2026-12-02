@@ -70,6 +70,9 @@ the new field pass.
   set. Design review step 3 makes weight "a smaller line, − 12 kg +", so
   this is that line with "Body weight +" in front; build it inside step 3
   if step 3 has not been built yet, else straight after.
+  *Design review step 3 is built (2 December 2026), without this:* steps 1
+  and 2 here weren't built yet. The weight line is `LineStepper` in
+  `src/screens/SessionFlow.tsx`; give it the "Body weight +" words there.
 - [ ] History and "Last time" read "BW + 10 kg × 5" (made-up figures).
 
 Done: a pull-up set logs with body weight; Review's workload for old and

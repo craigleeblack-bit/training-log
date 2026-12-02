@@ -837,10 +837,10 @@ button {
 }
 
 .btn.big {
-  min-height: 60px;
-  border-radius: 18px;
-  font-size: 1.12rem;
-  font-weight: 650;
+  min-height: 56px; /* a doing screen's one action: a touch taller than --btn-h */
+  border-radius: var(--r-md);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
 }
 
 .btn.outline {
@@ -1866,7 +1866,7 @@ button {
 
 .btn.spread {
   justify-content: space-between;
-  padding: 0 20px 0 22px;
+  padding: 0 var(--sp-4) 0 var(--sp-5);
 }
 
 .chips.two {
@@ -2106,145 +2106,139 @@ button {
 }
 
 .s-foot .quiet {
-  min-height: 44px;
+  min-height: var(--tap);
   border: 0;
   background: none;
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
 .s-foot .then {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.94rem;
-  font-weight: 600;
+  gap: var(--sp-2);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
-
-/* More than four sets: one row that scrolls sideways, so the steppers stay on screen. */
-.sets.many {
-  display: flex;
-  overflow-x: auto;
-  margin-inline: -20px;
-  padding-inline: 20px;
-  scrollbar-width: none;
+/* ── The exercise screen, "reps hero" (design review step 3) ──
+   Top to bottom: the name, the sets as dots, the one large number with
+   − and + either side, the weight as a smaller line; Log in the footer.
+   Everything else is under ⓘ. */
+.s-body.ex-log {
+  justify-content: flex-start;
+  gap: var(--sp-6);
+  padding-top: var(--sp-2);
 }
 
-.sets.many::-webkit-scrollbar {
-  display: none;
+.ex-top {
+  display: grid;
+  gap: var(--sp-3);
 }
 
-.sets.many .set {
-  flex: 0 0 84px;
-}
-
-.s-title {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.s-title h1 {
-  font-size: 2.35rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.08;
+.ex-name {
+  font-size: var(--text-display);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 
-
-
-
-
-.sets {
-  display: grid;
-  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
-  gap: 12px 8px;
+/* The sets as dots: each dot a 32 × 44 button, so a finger can pick one. */
+.set-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-left: calc(var(--sp-2) * -1); /* the first dot lines up with the name */
 }
 
-.set {
+.set-dot {
   display: grid;
-  justify-items: center;
-  gap: 6px;
-  min-width: 0;
+  place-items: center;
+  width: 32px;
+  height: var(--tap);
   padding: 0;
   border: 0;
   background: none;
-  font-size: 0.75rem;
-  color: var(--muted);
 }
 
-.set-no {
-  font-weight: 600;
-}
-
-.set.now .set-no {
-  font-weight: 700;
-  color: var(--ink);
-}
-
-.set-chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  height: 52px;
+.set-dot i {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
   box-sizing: border-box;
-  border: 1.5px dashed var(--edge);
-  border-radius: 16px;
-  font-size: 0.94rem;
-  font-weight: 600;
+}
+
+.set-dot.done i {
+  border-color: var(--tone, var(--ink));
+  background: var(--tone, var(--ink));
+}
+
+/* The set being logged: larger, in ink. */
+.set-dot.now i {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--ink);
+}
+
+.set-dot.now.done i {
+  background: var(--ink);
+}
+
+.set-line {
+  margin-left: var(--sp-2);
+  font-size: var(--text-small);
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
-.set-chip .ico {
-  width: 16px;
-  height: 16px;
-}
-
-.set.done .set-chip {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--ok) 16%, var(--bg));
-  color: var(--ok-ink);
-  font-weight: 650;
-}
-
-.set.now .set-chip {
-  border: 2px solid var(--ink);
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 650;
-}
-
-
-.steppers {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-  gap: 10px;
-}
-
-.stepper {
+.ex-values {
   display: grid;
   justify-items: center;
-  gap: 10px;
-  min-width: 0;
-  padding: 18px 12px 12px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
+  gap: var(--sp-5);
+  margin-block: auto; /* sits in the middle of the free space, nearer the thumb */
 }
 
-.stepper .lbl {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--muted);
+/* Reps: the one large number, large − and + either side, its word under it. */
+.hero-stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-3);
+  width: 100%;
+}
+
+.hero-pm {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+}
+
+.hero-pm .ico {
+  width: 28px;
+  height: 28px;
+}
+
+.hero-pm:active,
+.line-pm:active {
+  transform: scale(0.96);
+  background: var(--surface-2);
+}
+
+.hero-value {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
 }
 
 .bignum {
@@ -2255,15 +2249,16 @@ button {
   width: 100%;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: none;
   outline: none;
   text-align: center;
-  font-size: 4.25rem;
-  font-weight: 700;
-  line-height: 1.05;
+  font-size: var(--text-hero);
+  font-weight: var(--weight-bold);
+  line-height: 1;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  color: var(--ink);
 }
 
 .bignum input:focus {
@@ -2274,42 +2269,96 @@ button {
   color: var(--edge);
 }
 
-.stepper .pm {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  width: 100%;
+.hero-word {
+  font-size: var(--text-body);
+  color: var(--muted);
 }
 
-.stepper .pm button {
+/* The weight: "− 12 kg +", smaller, with smaller buttons. */
+.line-stepper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.line-pm {
   display: grid;
   place-items: center;
-  height: 52px;
+  width: var(--tap);
+  height: var(--tap);
   padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.line-pm .ico {
+  width: 18px;
+  height: 18px;
+}
+
+.line-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--sp-1);
+  min-width: 112px;
+}
+
+.line-value input {
+  width: 4ch;
+  padding: var(--sp-1) 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
+  background: none;
+  outline: none;
+  text-align: right;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.line-value input:focus {
   background: var(--surface-2);
 }
 
-.stepper .pm button:active,
-.rest-adjust button:active {
-  transform: scale(0.97);
+.line-value input::placeholder {
+  color: var(--edge);
 }
 
+.line-value span {
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
+  color: var(--muted);
+}
+
+/* Every set logged. */
 .all-done {
   display: grid;
   justify-items: center;
-  gap: 8px;
-  padding: 28px 16px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
+  gap: var(--sp-2);
+  padding: var(--sp-6) var(--sp-4);
+  border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: var(--shadow);
   text-align: center;
 }
 
 .all-done b {
-  font-size: 1.12rem;
-  font-weight: 650;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
+}
+
+
+
+
+
+
+
+.rest-adjust button:active {
+  transform: scale(0.97);
 }
 
 /* Rest */
@@ -3967,8 +4016,8 @@ button {
 }
 
 .plan-row .rest-row {
-  padding: 8px 8px 8px 12px;
-  border-radius: 14px;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 
@@ -4847,18 +4896,16 @@ button.today-rest {
 
 /* ── The exercise screen: last time, and its timer ───────── */
 .ex-last {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-  margin-top: -4px;
+  display: grid;
+  gap: var(--sp-1);
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-small);
 }
 
 .ex-last b {
   color: var(--ink);
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -4894,14 +4941,15 @@ button.today-rest {
 
 .ex-head {
   display: grid;
-  gap: 12px;
+  gap: var(--sp-3);
 }
 
+/* The name, as on the set-by-set screen (.ex-name). */
 .ex-head h1 {
-  font-size: 1.85rem;
-  font-weight: 750;
+  font-size: var(--text-display);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
-  line-height: 1.12;
+  line-height: var(--leading-tight);
   overflow-wrap: anywhere;
 }
 

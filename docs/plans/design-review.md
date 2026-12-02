@@ -210,7 +210,7 @@ preview at 375 px, light and dark, and at 1200 px.
   (`ui.tsx`) and the `.block*`, `.day-act` rules are gone; the root class
   is `session routine`, so `.list` no longer needs `:not(.session)`. The
   session screens' gutters are now the page's 16 px.
-- [ ] Exercise screen, "reps hero" (question 3), top to bottom: back and ⓘ;
+- [x] Exercise screen, "reps hero" (question 3), top to bottom: back and ⓘ;
   the name in `--text-display`; the sets as dots (done filled, to do as
   rings); reps as the one large number (`--text-number` or bigger) with
   large − and + either side and "reps" under it; weight as a smaller line,
@@ -220,6 +220,36 @@ preview at 375 px, light and dark, and at 1200 px.
   last time, so most sets are one tap on Log. Exercises without weight or
   reps (time, distance, tick-off) get the same order: the value that
   changes most is the large one. Check each kind in the preview.
+  *Built 2 December 2026.* Small decisions, made here:
+  - The large number is reps (or rounds); for time and distance it is the
+    time or the metres, with the weight (distance) as the small line. It
+    is 72 px, a new `--text-hero` token used only here ("or bigger"). It
+    sits in the middle of the free space, nearer the thumb.
+  - The header is back and ⓘ only; a superset's "Superset, 1 of 2" is a
+    small line in it. The session's name is no longer shown there.
+  - Beside the dots, "Set 2 of 3" in `--text-small` (", left" with
+    sides, "· editing" for a logged set), since dots alone don't say
+    which set is next. Tapping a dot picks that set, as the tiles did.
+  - Under ⓘ, in order: what it is, Last time, "Same as last time, every
+    set", Sets and Rest, the note, the timer (with a new Start/Show
+    button, as the header's timer button is gone in set-by-set mode),
+    then the cues, video and details. The sheet opens during a rest too.
+  - The Log button says "Log" (or "Update set 2"), with what follows on
+    its right ("then rest 1:00"). Its words come from `logLabel` in
+    `SessionFlow.tsx`, so `rest-timer.md` step 2 changes one function.
+  - The weight line is `LineStepper`, so `body-weight.md` can change its
+    words. Left/Right chips stay under the dots for exercises done a side
+    at a time.
+  - Tick-off sessions keep their own screen (target tiles, timer card);
+    only the name moved to `--text-display`. Their header keeps the
+    session name and timer button.
+  Checked at 375 px, light and dark: weight × reps, reps only in a
+  superset, time, distance with weight, a side at a time, tick-off; Log
+  and the rest that follows; the ⓘ sheet during a rest; a changed weight
+  kept after leaving and coming back, and carried to the next set; a
+  one-exercise session opened from Today and finished by "Finish
+  exercise". Measured: type 14/16/20/34/72, weights 400/600/700, corners
+  8/12/50%.
 
 Done: on a usual visit each screen shows only what to do. Owner tries a
 whole session on the phone.

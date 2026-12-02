@@ -63,9 +63,20 @@ interface Slot {
 
 const keyOf = (s: Slot): string => `${s.setNo}${s.side ?? ''}`;
 
-/* ── One big number with − and + under it ─────────────────── */
+/* ── The numbers to log: one large, the rest as small lines ─ */
 
-function Stepper({
+/**
+ * "Reps hero" (design review, question 3): the value that changes most from set to set is the one
+ * large number. Reps (or rounds) when the exercise has them, else the time or the distance; the
+ * weight is never the large one.
+ */
+const heroColumn = (cols: Column[]): Column => cols.find((c) => c.key !== 'weight') ?? cols[0];
+
+/** Commit anything still being typed before stepping from it. */
+const commitTyping = () => (document.activeElement as HTMLElement | null)?.blur?.();
+
+/** The large number, with large − and + either side and its word ("reps") under it. */
+function HeroStepper({
   col,
   name,
   value,
@@ -79,34 +90,78 @@ function Stepper({
   onBump: (by: number) => void;
 }) {
   const time = col.key === 'seconds';
-  const label = time ? 'Time' : col.key === 'reps' ? col.label : `${col.label}, ${col.unit}`;
+  const word = col.label.toLowerCase();
   const bump = (by: number) => {
-    // Commit anything still being typed before stepping from it.
-    (document.activeElement as HTMLElement | null)?.blur?.();
+    commitTyping();
     onBump(by);
   };
   return (
-    <div className="stepper">
-      <span className="lbl">{label}</span>
-      <NumInput
-        className="bignum"
-        ariaLabel={`${name} ${col.label}`}
-        value={value}
-        placeholder="0"
-        parse={time ? parseDuration : undefined}
-        format={time ? fmtDuration : undefined}
-        onCommit={onType}
-      />
-      <div className="pm">
-        <button type="button" aria-label={`Less ${col.label.toLowerCase()}`} onClick={() => bump(-col.step)}>
-          {Icon.minus}
-        </button>
-        <button type="button" aria-label={`More ${col.label.toLowerCase()}`} onClick={() => bump(col.step)}>
-          {Icon.plus}
-        </button>
+    <div className="hero-stepper">
+      <button type="button" className="hero-pm" aria-label={`Less ${word}`} onClick={() => bump(-col.step)}>
+        {Icon.minus}
+      </button>
+      <div className="hero-value">
+        <NumInput
+          className="bignum"
+          ariaLabel={`${name} ${col.label}`}
+          value={value}
+          placeholder="0"
+          parse={time ? parseDuration : undefined}
+          format={time ? fmtDuration : undefined}
+          onCommit={onType}
+        />
+        <span className="hero-word">{time ? 'time' : col.key === 'metres' ? 'metres' : word}</span>
       </div>
+      <button type="button" className="hero-pm" aria-label={`More ${word}`} onClick={() => bump(col.step)}>
+        {Icon.plus}
+      </button>
     </div>
   );
+}
+
+/**
+ * A smaller value on one line, "− 12 kg +": the weight, usually. Its own component so the body
+ * weight plan can change its words ("Body weight + 0 kg", `docs/plans/body-weight.md`).
+ */
+function LineStepper({
+  col,
+  name,
+  value,
+  onType,
+  onBump,
+}: {
+  col: Column;
+  name: string;
+  value: number | undefined;
+  onType: (v: number | undefined) => void;
+  onBump: (by: number) => void;
+}) {
+  const word = col.label.toLowerCase();
+  const bump = (by: number) => {
+    commitTyping();
+    onBump(by);
+  };
+  return (
+    <div className="line-stepper">
+      <button type="button" className="line-pm" aria-label={`Less ${word}`} onClick={() => bump(-col.step)}>
+        {Icon.minus}
+      </button>
+      <NumInput className="line-value" ariaLabel={`${name} ${col.label}`} value={value} placeholder="0" unit={col.unit} onCommit={onType} />
+      <button type="button" className="line-pm" aria-label={`More ${word}`} onClick={() => bump(col.step)}>
+        {Icon.plus}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * What the Log button says. One place, so the rest timer plan can make it say "Rest" when a rest
+ * follows (`docs/plans/rest-timer.md`, step 2). What follows the set ("then rest 1:00") is
+ * shown on the button's right, from `nextNote`.
+ */
+function logLabel({ editing, setNo, side }: { editing: boolean; setNo: number; side: string }): string {
+  const sideWord = side ? `, ${side}` : '';
+  return editing ? `Update set ${setNo}${sideWord}` : `Log${sideWord}`;
 }
 
 /* ── One exercise at a time: log a set, rest, repeat ──────── */
@@ -131,11 +186,16 @@ export function FocusExercise({
   rest,
   onRest,
   timerRow,
+  info,
+  onInfo,
 }: {
   workout: Workout;
   item: RoutineItem;
   exercise: Exercise;
   entries: SetEntry[];
+  /** The ⓘ sheet is open (its button is in the screen's header). */
+  info: boolean;
+  onInfo: (open: boolean) => void;
   /** Mark the exercise finished and go back to the routine. */
   onFinish: () => void;
   onAddSet: () => void;
@@ -165,7 +225,7 @@ export function FocusExercise({
     if (Object.keys(draft).length) keptDrafts.set(draftKey, draft);
     else keptDrafts.delete(draftKey);
   }, [draftKey, draft]);
-  const [info, setInfo] = useState(false);
+  const setInfo = onInfo;
   const [noting, setNoting] = useState(false);
   // Only sessions before this one: filling in a past day never shows a later session as "Last time".
   const last = useLiveQuery(
@@ -241,12 +301,6 @@ export function FocusExercise({
     return `${side('L')} / ${side('R')}`;
   };
 
-  // With a long row of sets, keep the one being logged in view.
-  const nowRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    nowRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [current]);
-
   const log = async () => {
     if (!slot) return;
     if (!cols.some((c) => vals[c.key] != null)) {
@@ -295,11 +349,106 @@ export function FocusExercise({
     }
     setDraft({});
     setPicked(undefined);
+    setInfo(false);
   };
   const anyLogged = slots.some((s) => slotLogged(s));
 
   const pos = timer.position;
   const resting = timer.active && timer.name === REST_TIMER && !!pos && !pos.done;
+
+  const summary = itemSummary(item) || exercise.equipment;
+
+  const infoSheet = info && (
+    // Everything that is not needed to log the next set: last time, the plan (sets, rest,
+    // the note), the timer, and what the exercise is.
+    <Sheet title={exercise.name} onClose={() => setInfo(false)}>
+      {(summary || groupNote) && <p className="sub">{[summary, groupNote].filter(Boolean).join(' · ')}</p>}
+
+      {last && (
+        <div className="ex-last">
+          <small>Last time, {niceDate(last.date)}</small>
+          <b>{setsLine(last.sets, exercise.measure)}</b>
+        </div>
+      )}
+      {last && !anyLogged && current != null && (
+        <button type="button" className="same-last" onClick={repeatLast}>
+          {Icon.check}
+          <span>Same as last time, every set</span>
+        </button>
+      )}
+
+      <div className="plan-row">
+        <div className="rest-row">
+          <span>
+            Sets <b>{rows}</b>
+          </span>
+          <div className="mini-pm">
+            <button type="button" aria-label="Remove the last set" disabled={rows <= 1} onClick={() => remove(rows)}>
+              {Icon.minus}
+            </button>
+            <button type="button" aria-label="Add a set" onClick={onAddSet}>
+              {Icon.plus}
+            </button>
+          </div>
+        </div>
+        <div className="rest-row">
+          <span>
+            Rest <b>{rest ? formatSeconds(rest) : 'none'}</b>
+          </span>
+          <div className="mini-pm">
+            <button type="button" aria-label="15 seconds less rest" disabled={!rest} onClick={() => onRest(-15)}>
+              {Icon.minus}
+            </button>
+            <button type="button" aria-label="15 seconds more rest" onClick={() => onRest(15)}>
+              {Icon.plus}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {noting || item.note ? (
+        <label className="ex-note">
+          <span>Note</span>
+          <textarea
+            key={item.id}
+            className="input"
+            rows={2}
+            autoFocus={noting && !item.note}
+            defaultValue={item.note ?? ''}
+            placeholder="Cue for next time"
+            onBlur={async (e) => {
+              const note = e.target.value.trim() || undefined;
+              if (note !== item.note) {
+                await changePlan(workout.id, item.id, (i) => ({ ...i, note }));
+                onPlanChanged();
+              }
+              setNoting(false);
+            }}
+          />
+        </label>
+      ) : (
+        <button type="button" className="quiet-link" onClick={() => setNoting(true)}>
+          Add a note
+        </button>
+      )}
+
+      {timerRow?.(() => setInfo(false))}
+      {exercise.parts?.length ? <p>Each round: {describeParts(exercise.parts)}</p> : null}
+      {exercise.cues && <p className="prescription">{exercise.cues}</p>}
+      {exercise.adjustments && <p className="prescription muted">{exercise.adjustments}</p>}
+      {workout.prescription && (
+        <div className="lasttime">
+          <small>Session notes</small>
+          <p className="prescription">{workout.prescription}</p>
+        </div>
+      )}
+
+      <VideoButton exercise={exercise} />
+      <Link className="btn" to={`/exercise/${exercise.id}`}>
+        Exercise details and history
+      </Link>
+    </Sheet>
+  );
 
   if (resting && pos) {
     const total = pos.phase?.seconds ?? 1;
@@ -355,79 +504,66 @@ export function FocusExercise({
             {Icon.arrow}
           </button>
         </div>
+        {infoSheet}
       </>
     );
   }
 
-  const summary = itemSummary(item) || exercise.equipment;
+  const hero = heroColumn(cols);
+  const lines = cols.filter((c) => c !== hero);
+  const setLine = current != null ? `Set ${current} of ${rows}${sideWord ? `, ${sideWord}` : ''}${editing ? ' · editing' : ''}` : '';
 
   return (
     <>
-      <div className="s-body">
-        <div className="s-title">
-          <h1>{exercise.name}</h1>
-          <button className="icon-btn boxed" aria-label={`About ${exercise.name}`} onClick={() => setInfo(true)}>
-            {Icon.info}
-          </button>
+      <div className="s-body ex-log">
+        <div className="ex-top">
+          <h1 className="ex-name">{exercise.name}</h1>
+
+          {/* The sets as dots: done filled, still to do as rings, the one being logged larger.
+              Tap a dot to log or change that set. */}
+          <div className="set-dots">
+            {range.map((n) => {
+              const entry = logged(n);
+              const now = n === current;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  className={`set-dot${now ? ' now' : ''}${entry ? ' done' : ''}`}
+                  aria-pressed={now}
+                  aria-label={`Set ${n}${entry ? `, logged ${tileText(n)}` : ''}`}
+                  onClick={() => setPicked(slots.find((s) => s.setNo === n && !slotLogged(s)) ?? { setNo: n, side: sides[0] })}
+                >
+                  <i />
+                </button>
+              );
+            })}
+            {setLine && <span className="set-line">{setLine}</span>}
+          </div>
+
+          {current != null && item.eachSide && (
+            <Chips
+              className="two"
+              options={SIDES}
+              value={slot?.side}
+              onChange={(side) => side && setPicked({ setNo: current, side })}
+              label={(s) => (s === 'L' ? 'Left' : 'Right')}
+            />
+          )}
         </div>
-
-        {/* What was done last time, kept in view while choosing this time's numbers. */}
-        {last && (
-          <p className="ex-last">
-            <small>Last time, {niceDate(last.date)}</small>
-            <b>{setsLine(last.sets, exercise.measure)}</b>
-          </p>
-        )}
-
-        <div className={`sets${rows > 4 ? ' many' : ''}`} style={{ ['--n' as string]: rows }}>
-          {range.map((n) => {
-            const entry = logged(n);
-            const now = n === current;
-            const target = item.repsBySet?.[n - 1];
-            return (
-              <button
-                key={n}
-                ref={now ? nowRef : undefined}
-                type="button"
-                className={`set ${now ? 'now' : entry ? 'done' : 'next'}`}
-                aria-pressed={now}
-                aria-label={`Set ${n}${entry ? `, logged ${tileText(n)}` : ''}`}
-                onClick={() => setPicked(slots.find((s) => s.setNo === n && !slotLogged(s)) ?? { setNo: n, side: sides[0] })}
-              >
-                <span className="set-no">Set {n}</span>
-                <span className="set-chip">
-                  {now ? (
-                    editing ? 'Editing' : slot?.side ? (slot.side === 'L' ? 'Left' : 'Right') : 'Now'
-                  ) : entry ? (
-                    <>
-                      {Icon.check}
-                      {tileText(n)}
-                    </>
-                  ) : target != null ? (
-                    `× ${target}`
-                  ) : (
-                    'Next'
-                  )}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {current != null && item.eachSide && (
-          <Chips
-            className="two"
-            options={SIDES}
-            value={slot?.side}
-            onChange={(side) => side && setPicked({ setNo: current, side })}
-            label={(s) => (s === 'L' ? 'Left' : 'Right')}
-          />
-        )}
 
         {current != null ? (
-          <div className="steppers" style={{ ['--cols' as string]: cols.length }}>
-            {cols.map((c) => (
-              <Stepper
+          <div className="ex-values">
+            <HeroStepper
+              key={`${slotKey}:${hero.key}`}
+              col={hero}
+              name={exercise.name}
+              value={vals[hero.key]}
+              onType={(v) => type(hero.key, v)}
+              onBump={(by) => bump(hero.key, by)}
+            />
+            {lines.map((c) => (
+              <LineStepper
                 key={`${slotKey}:${c.key}`}
                 col={c}
                 name={exercise.name}
@@ -443,68 +579,6 @@ export function FocusExercise({
             <b>All {rows} sets logged</b>
           </div>
         )}
-
-        {last && !anyLogged && (
-          <button type="button" className="same-last" onClick={repeatLast}>
-            {Icon.check}
-            <span>Same as last time, every set</span>
-          </button>
-        )}
-
-        <div className="plan-row">
-          <div className="rest-row">
-            <span>
-              Sets <b>{rows}</b>
-            </span>
-            <div className="mini-pm">
-              <button type="button" aria-label="Remove the last set" disabled={rows <= 1} onClick={() => remove(rows)}>
-                {Icon.minus}
-              </button>
-              <button type="button" aria-label="Add a set" onClick={onAddSet}>
-                {Icon.plus}
-              </button>
-            </div>
-          </div>
-          <div className="rest-row">
-            <span>
-              Rest <b>{rest ? formatSeconds(rest) : 'none'}</b>
-            </span>
-            <div className="mini-pm">
-              <button type="button" aria-label="15 seconds less rest" disabled={!rest} onClick={() => onRest(-15)}>
-                {Icon.minus}
-              </button>
-              <button type="button" aria-label="15 seconds more rest" onClick={() => onRest(15)}>
-                {Icon.plus}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {noting || item.note ? (
-          <label className="ex-note">
-            <span>Note</span>
-            <textarea
-              key={item.id}
-              className="input"
-              rows={2}
-              autoFocus={noting && !item.note}
-              defaultValue={item.note ?? ''}
-              placeholder="Cue for next time"
-              onBlur={async (e) => {
-                const note = e.target.value.trim() || undefined;
-                if (note !== item.note) {
-                  await changePlan(workout.id, item.id, (i) => ({ ...i, note }));
-                  onPlanChanged();
-                }
-                setNoting(false);
-              }}
-            />
-          </label>
-        ) : (
-          <button type="button" className="quiet-link" onClick={() => setNoting(true)}>
-            Add a note
-          </button>
-        )}
       </div>
 
       <div className="s-foot">
@@ -516,8 +590,7 @@ export function FocusExercise({
         ) : editing ? (
           <>
             <button className="btn primary big block" onClick={log}>
-              Update set {current}
-              {sideWord && `, ${sideWord}`}
+              {logLabel({ editing, setNo: current, side: sideWord })}
             </button>
             <button className="quiet" onClick={() => remove(current)}>
               {rows > 1 ? 'Remove this set' : 'Clear this set'}
@@ -525,12 +598,9 @@ export function FocusExercise({
           </>
         ) : (
           <>
+            {/* One tap logs exactly what is shown: last time's numbers unless changed. */}
             <button className="btn primary big block spread" onClick={log}>
-              <span>
-                {/* One tap logs exactly what is shown: last time's numbers unless changed. */}
-                {cols.some((c) => vals[c.key] != null) ? `Log ${compactSet(vals, exercise.measure)}` : `Log set ${current}`}
-                {sideWord && `, ${sideWord}`}
-              </span>
+              <span>{logLabel({ editing, setNo: current, side: sideWord })}</span>
               <span className="then">
                 {closesSet ? nextNote : 'then the other side'}
                 {Icon.arrow}
@@ -543,27 +613,7 @@ export function FocusExercise({
         )}
       </div>
 
-      {info && (
-        // Everything about the exercise that is not needed to log the next set.
-        <Sheet title={exercise.name} onClose={() => setInfo(false)}>
-          {(summary || groupNote) && <p className="sub">{[summary, groupNote].filter(Boolean).join(' · ')}</p>}
-          {timerRow?.(() => setInfo(false))}
-          {exercise.parts?.length ? <p>Each round: {describeParts(exercise.parts)}</p> : null}
-          {exercise.cues && <p className="prescription">{exercise.cues}</p>}
-          {exercise.adjustments && <p className="prescription muted">{exercise.adjustments}</p>}
-          {workout.prescription && (
-            <div className="lasttime">
-              <small>Session notes</small>
-              <p className="prescription">{workout.prescription}</p>
-            </div>
-          )}
-
-          <VideoButton exercise={exercise} />
-          <Link className="btn" to={`/exercise/${exercise.id}`}>
-            Exercise details and history
-          </Link>
-        </Sheet>
-      )}
+      {infoSheet}
     </>
   );
 }
@@ -1214,6 +1264,8 @@ export function ExerciseFlow({
   const complete = (item: RoutineItem) => setsDone(item, entriesFor(item)) >= setCount(item, entriesFor(item));
   const [currentId, setCurrentId] = useState(startId);
   const [timerSheet, setTimerSheet] = useState<TimerSheet>();
+  // The exercise's ⓘ sheet (logging set by set): everything not needed for the next set.
+  const [info, setInfo] = useState(false);
   const presets = usePresets();
   const live = w.status === 'in_progress';
 
@@ -1243,6 +1295,7 @@ export function ExerciseFlow({
 
   const nameOf = (i: RoutineItem) => exerciseById.get(i.exerciseId)?.name ?? 'Exercise';
   const group = item.group ? items.filter((i) => i.group === item.group) : [item];
+  const groupNote = group.length > 1 ? `${group.length > 2 ? 'Circuit' : 'Superset'}, ${group.indexOf(item) + 1} of ${group.length}` : undefined;
   const restFor = (i: RoutineItem) => i.rest ?? group.find((g) => g.rest)?.rest;
   const turnNext = group.slice(group.indexOf(item) + 1).find((i) => !complete(i));
 
@@ -1293,11 +1346,23 @@ export function ExerciseFlow({
         <button className="icon-btn" aria-label={w.items.length === 1 ? 'Back' : `Back to ${w.title}`} onClick={back}>
           {Icon.back}
         </button>
-        <div className="mid">
-          <b>{w.title}</b>
-          {group.length > 1 && <small>{`${group.length > 2 ? 'Circuit' : 'Superset'}, ${group.indexOf(item) + 1} of ${group.length}`}</small>}
-        </div>
-        <ExerciseTimerButton exercise={exercise} presets={presets} onSheet={setTimerSheet} />
+        {w.logStyle === 'sets' ? (
+          // Logging set by set: back and ⓘ only (design review step 3); the name is on the page.
+          <>
+            <div className="mid">{groupNote && <small>{groupNote}</small>}</div>
+            <button className="icon-btn" aria-label={`About ${exercise.name}`} onClick={() => setInfo(true)}>
+              {Icon.info}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="mid">
+              <b>{w.title}</b>
+              {groupNote && <small>{groupNote}</small>}
+            </div>
+            <ExerciseTimerButton exercise={exercise} presets={presets} onSheet={setTimerSheet} />
+          </>
+        )}
       </header>
 
       <TimerBar />
@@ -1316,7 +1381,9 @@ export function ExerciseFlow({
           }}
           onPlanChanged={async () => savedHint(await writeBack(w.id, item.id))}
           onSetDone={afterSet}
-          groupNote={group.length > 1 ? `${group.length > 2 ? 'Circuit' : 'Superset'}, ${group.indexOf(item) + 1} of ${group.length}` : undefined}
+          groupNote={groupNote}
+          info={info}
+          onInfo={setInfo}
           nextNote={turnNext ? `then ${nameOf(turnNext)}` : restFor(item) ? `then rest ${formatSeconds(restFor(item)!)}` : ''}
           rest={restFor(item)}
           onRest={(by) => void changeRest(item, by)}
@@ -1328,6 +1395,7 @@ export function ExerciseFlow({
                 close();
                 setTimerSheet('choose');
               }}
+              onStart={close}
             />
           )}
         />

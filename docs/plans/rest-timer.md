@@ -119,6 +119,10 @@ reported: heard it? music paused or dipped? how late? Results go here.
   vibration. Same for every timer's finish, so Timer tab timers gain too.
 - [ ] The Log button reads **Rest** when a rest follows (else **Log**). If
   design review step 3 is built first, this goes in its new Log button.
+  *Design review step 3 was built first (2 December 2026):* the button's
+  words come from one function, `logLabel` in `src/screens/SessionFlow.tsx`;
+  what follows ("then rest 1:00") is `nextNote`, shown on the button's
+  right. Relabel there, and drop the right-hand note if "Rest" says it.
 
 ### 3. The locked-screen alarm (after step 1's results)
 

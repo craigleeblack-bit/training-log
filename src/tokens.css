@@ -17,6 +17,8 @@
   --text-small: 14px; /* 400: second lines, notes */
   --text-label: 12px; /* 600, in capitals: section labels, day letters */
   --text-number: 48px; /* 600: stepper values, the stopwatch */
+  --text-hero: 72px; /* 700: the exercise screen's one large number, reps ("or bigger" than
+                        --text-number, design review step 3); used nowhere else */
 
   /* Three weights only. */
   --weight-regular: 400;
