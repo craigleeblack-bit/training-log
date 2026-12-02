@@ -100,12 +100,16 @@ its tap are untested anywhere until the owner runs it.
 - Lock screen: he saw no notification there, but his phone may be set to
   hide notifications on the lock screen. Ran "In 30 s" only, not "In 3
   min".
-- Still to report: after unlocking, was "Rest over" in the notification
-  shade; did the phone sound or buzz for it; what the card said ("went off
-  N s late, screen off"); and one 3-minute run of "Notification + new
-  alarm" (rests can be 2–3 minutes, and Chrome may freeze a hidden page
-  after a few minutes, so 30 s alone doesn't show those rests are safe).
-  Step 3 waits for these.
+- **3-minute run, phone locked: failed** (reported later the same day).
+  Nothing sounded while locked; on unlocking, the card said it had gone
+  off late. Chrome froze the hidden page and only ran the alarm when the
+  phone was unlocked. So **option B is not reliable** for rests of a few
+  minutes with the phone locked; 30 seconds worked.
+- **Step 3 decision:** per the plan, stop and ask the owner which option
+  to take (A, C, D or E in the table above). Recommended: **A**, as the
+  rest screen already holds the screen on, so the alarm works unless the
+  power button is pressed; add a dark "pocket" rest screen to save
+  battery, and the louder in-between alarm from step 2.
 
 Done when the owner has run each button with music playing and the phone
 locked straight after the tap, then again with a 3-minute wait, and
