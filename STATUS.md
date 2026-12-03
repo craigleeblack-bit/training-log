@@ -53,9 +53,10 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    the middle of its row; on Plan, Programmes has its own heading under
    the spaces; an exercise needing kit the space lacks shows a tinted
    warning box in Edit routine. Does any of it look off?
-6. **Design review step 5, Timer, Review, Library, Settings (built 3
-   December 2026 on `further-development`, not published: needs the
-   owner's say-so).** A minute: Timer's New tiles are two to a row and
+6. **Design review step 5, Timer, Review, Library, Settings (published 3
+   December 2026 with the owner's say-so, `8f6be49`; the run passed and the
+   live site carries it; reopen the app once, Settings should end
+   "· 8f6be49").** A minute: Timer's New tiles are two to a row and
    "Countdown" fits; Review shows no "–" tiles; Library's empty sections
    are grey notes; Settings' fields look the same as elsewhere.
 7. **Design review step 3, the doing screens (published; reopen the app
