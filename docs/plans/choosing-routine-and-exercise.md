@@ -65,13 +65,18 @@ indexed: no database version. With no logged sets yet (a fresh install),
 Recent is empty, so the picker opens on the first group with anything in
 it (small decision).
 
-- [ ] `src/lib/movement.ts` with a test: the groups, `guessMovement(name)`,
+- [x] `src/lib/movement.ts` with a test: the groups, `guessMovement(name)`,
   `movementOf(exercise)`; a test of made-up and common exercise names in
   each group, and that whole-body moves land in Other.
-- [ ] `recentExercises(limit)` in `src/db/queries.ts` with a test (distinct,
+- [x] `recentExercises(limit)` in `src/db/queries.ts` with a test (distinct,
   newest first, ignores deleted exercises).
-- [ ] The picker's chips; a Group choice on the exercise's edit screen
+- [x] The picker's chips; a Group choice on the exercise's edit screen
   (`src/screens/Exercises.tsx`).
+
+**Built 3 December 2026.** A chip shows only when something is in it. An
+exercise in Library's Mobility section, or counted in rounds (a complex),
+goes to Mobility or Other whatever its name says. Checked in the preview at
+375 px. Not tried on the phone.
 
 Done: Single exercise opens on Recent; each chip shows a short list; search
 finds anything.

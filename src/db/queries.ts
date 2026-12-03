@@ -178,6 +178,22 @@ export async function lastTime(
   return { date: latest.date, workoutId: latest.workoutId, sets, ...(method ? { method } : {}), ...(straight ? { straight } : {}) };
 }
 
+/** The last different exercises logged, newest first. Ones since deleted are left out. */
+export async function recentExercises(db: AppDB, limit: number): Promise<Exercise[]> {
+  const latest = new Map<string, SetEntry>();
+  for (const s of await db.sets.toArray()) {
+    if (!hasValue(s)) continue;
+    const prev = latest.get(s.exerciseId);
+    if (!prev || newerSet(s, prev) < 0) latest.set(s.exerciseId, s);
+  }
+  const ids = [...latest.values()].sort(newerSet).map((s) => s.exerciseId);
+  const found = (await db.exercises.bulkGet(ids)).filter((e): e is Exercise => !!e);
+  return found.slice(0, limit);
+}
+
+/** Sorts the later set first: by the day it counts for, then by when it was logged. */
+const newerSet = (a: SetEntry, b: SetEntry): number => b.date.localeCompare(a.date) || (b.at ?? 0) - (a.at ?? 0);
+
 /** The parts of a routine item that are worth carrying over when the exercise is used again. */
 export type ItemTemplate = Pick<RoutineItem, 'sets' | 'reps' | 'load' | 'rest' | 'repsBySet' | 'eachSide' | 'method' | 'rungs'>;
 

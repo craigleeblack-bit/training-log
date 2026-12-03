@@ -15,6 +15,7 @@ import { buildExerciseContext } from '../lib/claude';
 import { loggedLine } from '../lib/method';
 import { useAskClaude } from '../actions';
 import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCategory } from '../lib/categories';
+import { MOVEMENTS, MOVEMENT_LABEL, guessedMovementOf, movementOf } from '../lib/movement';
 import { cleanUrl, videoFor, videoSearchUrl } from '../lib/videos';
 import { BODY_WEIGHT_KEY, METRIC_LABEL, METRIC_UNIT, metricsFor, metricValue, records, sideGap, type Metric } from '../lib/stats';
 import { LineChart } from '../charts';
@@ -255,6 +256,16 @@ function EditForm({ exercise, onClose }: { exercise: Exercise; onClose: () => vo
           value={categoryOf(e)}
           onChange={(v) => v && set({ category: v })}
           label={(c) => CATEGORY_LABEL[c]}
+        />
+      </div>
+      <div className="field">
+        <span>Group when choosing</span>
+        <Chips
+          options={MOVEMENTS}
+          value={movementOf(e)}
+          // Choosing the guess again clears the override, so the guess keeps following the name.
+          onChange={(m) => m && set({ movement: m === guessedMovementOf(e) ? undefined : m })}
+          label={(m) => MOVEMENT_LABEL[m]}
         />
       </div>
       <IconPicker

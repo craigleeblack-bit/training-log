@@ -12,6 +12,7 @@ import {
   loadNumber,
   nextSlot,
   programmeProgress,
+  recentExercises,
   repsNumber,
   slotDate,
   slotForDate,
@@ -349,6 +350,24 @@ describe('last time', () => {
     const db = freshDb();
     await db.sets.add({ id: '1', workoutId: 'a', exerciseId: 'press', date: '2026-11-10', setNo: 1 });
     expect(await lastTime(db, 'press')).toBeUndefined();
+  });
+});
+
+describe('recent exercises', () => {
+  it('lists different exercises, newest first, without deleted ones or empty sets', async () => {
+    const db = freshDb();
+    await db.exercises.bulkAdd(['press', 'row', 'squat', 'plank'].map((id) => ({ id, name: id, measure: 'reps' as const, links: [] })));
+    const set = (id: string, exerciseId: string, date: string, at?: number, reps: number | undefined = 5) => ({ id, workoutId: 'w', exerciseId, date, setNo: 1, reps, at });
+    await db.sets.bulkAdd([
+      set('1', 'press', '2026-11-20', 10),
+      set('2', 'row', '2026-11-24', 20),
+      set('3', 'squat', '2026-11-24', 30),
+      set('4', 'press', '2026-11-10', 99), // Filled in later, for an earlier day.
+      set('5', 'deleted', '2026-11-25', 40),
+      { id: '6', workoutId: 'w', exerciseId: 'plank', date: '2026-11-25', setNo: 1 },
+    ]);
+    expect((await recentExercises(db, 10)).map((e) => e.id)).toEqual(['squat', 'row', 'press']);
+    expect((await recentExercises(db, 2)).map((e) => e.id)).toEqual(['squat', 'row']);
   });
 });
 

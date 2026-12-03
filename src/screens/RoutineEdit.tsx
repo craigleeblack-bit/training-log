@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, MEASURE_LABEL, uid, type Exercise, type ExerciseMethod, type Measure, type Routine, type RoutineItem } from '../db/schema';
-import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCategory } from '../lib/categories';
+import { recentExercises } from '../db/queries';
+import { CATEGORY_LABEL, categoryOf, guessCategory } from '../lib/categories';
+import { MOVEMENTS, MOVEMENT_LABEL, movementOf, type Movement } from '../lib/movement';
 import { linkAbove, normaliseGroups, updateRoutine } from '../lib/logging';
 import { routineCopy } from '../lib/planning';
 import { kitList, missingIn } from '../lib/equipment';
@@ -21,8 +23,11 @@ const WEEKDAY_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'S
 /** What a dragged exercise carries, so the routine table can tell it from a dragged row. */
 export const EXERCISE_DRAG = 'application/x-exercise-id';
 
+/** How many exercises the picker's Recent chip lists. */
+const RECENT = 10;
+
 /**
- * The exercise list with search, sections and the space's kit filter. Used in the phone's
+ * The exercise list with search, Recent and movement groups, and the space's kit filter. Used in the phone's
  * picker sheet and, on a wide window, as the library column beside a routine.
  */
 export function ExerciseBrowser({
@@ -39,26 +44,36 @@ export function ExerciseBrowser({
   panel?: boolean;
 }) {
   const exercises = useLiveQuery(() => db.exercises.orderBy('name').toArray(), []) ?? [];
+  const recent = useLiveQuery(() => recentExercises(db, RECENT), []);
   const space = useLiveQuery(() => (spaceId ? db.spaces.get(spaceId) : undefined), [spaceId]);
   const [q, setQ] = useState('');
   const [measure, setMeasure] = useState<Measure>('weight_reps');
-  const [section, setSection] = useState<ExerciseCategory>();
+  const [chosen, setChosen] = useState<'recent' | Movement>();
   const [showAll, setShowAll] = useState(false);
   const needle = q.trim().toLowerCase();
   const filtering = !!space?.equipment;
   const possible = (e: Exercise) => !missingIn(e, space).length;
   const usable = filtering && !showAll ? exercises.filter(possible) : exercises;
-  // Typing searches everything; otherwise a section narrows the list.
-  const found = (list: Exercise[]) =>
-    list.filter((e) => (needle ? e.name.toLowerCase().includes(needle) : !section || categoryOf(e) === section));
+  // Recent, then each group with anything in it. It opens on the first: Recent once something is logged.
+  const groups = [
+    ...(recent?.some((e) => usable.some((u) => u.id === e.id)) ? (['recent'] as const) : []),
+    ...MOVEMENTS.filter((m) => usable.some((e) => movementOf(e) === m)),
+  ];
+  const group = chosen && groups.includes(chosen) ? chosen : groups[0];
+  // Typing searches everything; otherwise the group narrows the list.
+  const found = (list: Exercise[]) => {
+    if (needle) return list.filter((e) => e.name.toLowerCase().includes(needle));
+    if (!recent) return []; // Still loading: no flash of another group.
+    if (group === 'recent') return recent.flatMap((r) => list.find((e) => e.id === r.id) ?? []);
+    return list.filter((e) => movementOf(e) === group);
+  };
   const matches = found(usable);
   const heldBack = filtering && !showAll ? found(exercises).length - matches.length : 0;
   const exact = exercises.some((e) => e.name.toLowerCase() === needle);
-  const sections = CATEGORIES.filter((c) => usable.some((e) => categoryOf(e) === c));
 
   const create = async () => {
     const name = q.trim();
-    const e: Exercise = { id: uid(), name, measure, category: section ?? guessCategory(name), links: [] };
+    const e: Exercise = { id: uid(), name, measure, category: guessCategory(name), links: [] };
     await db.exercises.add(e);
     onPick(e);
     setQ('');
@@ -73,8 +88,14 @@ export function ExerciseBrowser({
         value={q}
         onChange={(e) => setQ(e.target.value)}
       />
-      {!needle && sections.length > 1 && (
-        <Chips className="scroll" options={sections} value={section} onChange={setSection} label={(c) => CATEGORY_LABEL[c]} />
+      {!needle && recent && groups.length > 1 && (
+        <Chips
+          className="scroll"
+          options={groups}
+          value={group}
+          onChange={(g) => g && setChosen(g)}
+          label={(g) => (g === 'recent' ? 'Recent' : MOVEMENT_LABEL[g])}
+        />
       )}
       {needle && !exact && (
         <div className="card stack">

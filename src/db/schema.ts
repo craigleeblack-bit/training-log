@@ -4,6 +4,7 @@ import { SYNC_URL } from '../sync';
 import { guessCategory, type ExerciseCategory } from '../lib/categories';
 import { guessActivity, guessSpaceIcon, type ActivityKey, type ExercisePictureKey, type SpaceIconKey } from '../lib/activities';
 import type { EquipmentKey } from '../lib/equipment';
+import type { Movement } from '../lib/movement';
 import { DEFAULT_TIMERS, type TimerSpec } from '../lib/timer';
 
 /** How an exercise is measured, which decides the inputs shown when logging a set. */
@@ -51,6 +52,11 @@ export interface Exercise {
   measure: Measure;
   /** Section of the exercise list: bodyweight, kettlebell, machine… */
   category?: ExerciseCategory;
+  /**
+   * Its group in the exercise picker (Push, Pull, Legs…), when chosen; otherwise it is guessed from
+   * the name (`src/lib/movement.ts`). Optional and not indexed, so it needed no new database version.
+   */
+  movement?: Movement;
   /**
    * The small picture of the movement, when chosen; otherwise it is guessed from the name.
    * Optional and not indexed, so it needed no new database version.
