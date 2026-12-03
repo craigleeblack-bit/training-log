@@ -46,8 +46,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
      exercise screen, the pill say the same?
    - After logging it, does the exercise's History read "EMOM · …" and the
      ladder "12 kg × 5-4-3-2-1 each side"?
-5. **Design review step 4, Week and Plan (built 3 December 2026 on
-   `further-development`, not published: needs the owner's say-so).** A
+5. **Design review step 4, Week and Plan (published 3 December 2026 with
+   the owner's say-so, `eca1481`; the run passed and the live site carries
+   it; reopen the app once, Settings should end "· eca1481").** A
    minute: Week's Rest days are grey strips and each day's label sits on
    the middle of its row; on Plan, Programmes has its own heading under
    the spaces; an exercise needing kit the space lacks shows a tinted
@@ -438,8 +439,9 @@ pass and the build is clean. Not on the phone.
   **Tried on the phone** 2 December 2026: the tabs are fine, nothing feels
   too far away. **Step 3** (the doing screens) built 2 December 2026 on
   `further-development` and published the same day (`7bf3717`, see "In
-  progress"). **Next:** he plays a whole session on the phone, then
-  step 4 (Week and Plan).
+  progress"). **Step 4** (Week and Plan) built and published 3 December
+  2026 (`eca1481`). **Next:** step 5 (Timer, Review, Library, Settings),
+  then step 6 (the sweep).
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`):
   **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`
