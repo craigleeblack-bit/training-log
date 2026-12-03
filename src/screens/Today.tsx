@@ -4,34 +4,34 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type Routine, type Space } from '../db/schema';
 import type { WeekCell } from '../db/queries';
 import { dayMonth, parseIso, weekRangeLabel, weekStart, weekdayIndex, weekdayLong } from '../lib/dates';
-import { activityLabel, activityOf, knownActivity, spaceIconOf, type ActivityKey as Activity } from '../lib/activities';
+import { activityLabel, activityOf, knownActivity, type ActivityKey as Activity } from '../lib/activities';
 import { oneOffs, sessionPath, todaysCells, weekStrip, type StripDay } from '../lib/today';
+import { routinesBySpace } from '../lib/routinesBySpace';
 import { startWorkout } from '../actions';
 import { useToday } from '../useToday';
 import { useTrack } from '../trackContext';
-import { ActivityIcon, SpaceIcon } from '../icons';
+import { ActivityIcon } from '../icons';
 import { Icon, Sheet, useBusy } from '../ui';
 import { displayColour } from '../lib/colours';
 import { ExercisePicker } from './RoutineEdit';
+import { RoutinesBySpace } from './RoutinesBySpace';
 import { useWide } from '../useWide';
 
 const STATE_WORD: Record<WeekCell['state'], string> = { open: '', done: ', done', skipped: ', skipped', resume: ', in progress' };
 
 /**
- * The "+" sheet: everything off the schedule. A single exercise, or any routine, run once; neither
+ * The "+" sheet: everything off the schedule. A single exercise, or any routine (its space first), run once; neither
  * touches the routine or the weekly schedule (that is Plan's job),
- * and a routine on today's schedule counts for today's card (`startWorkout`). Then the gym pass,
- * tracking a route, and each space, which used to be on the Week page.
+ * and a routine on today's schedule counts for today's card (`startWorkout`). Then the gym pass
+ * and tracking a route. A space's own page is at the end of its routines.
  */
 function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines: Routine[]; onClose: () => void }) {
   const nav = useNavigate();
   const [picking, setPicking] = useState(false);
-  const spaceById = new Map(spaces.map((s) => [s.id, s]));
-  const spaceOrder = new Map(spaces.map((s, i) => [s.id, i]));
-  // A single exercise on the week is stored as a routine, but it is not listed here: it has its own row.
-  const sorted = routines.filter((r) => !r.single).sort(
-    (a, b) => (spaceOrder.get(a.spaceId) ?? 99) - (spaceOrder.get(b.spaceId) ?? 99) || a.order - b.order || a.name.localeCompare(b.name),
-  );
+  // The space whose routines are showing, once one is tapped.
+  const [openId, setOpenId] = useState<string>();
+  const groups = routinesBySpace(spaces, routines);
+  const open = groups.find((g) => g.space.id === openId);
 
   // One session per tap, however fast the taps: later ones are ignored while the first saves.
   const { busy, run } = useBusy();
@@ -51,6 +51,33 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
   // Choosing the exercise takes the sheet's place; closing it comes back to this sheet.
   if (picking) return <ExercisePicker title="Single exercise" onClose={() => setPicking(false)} onPick={(e) => void goSingle(e)} />;
 
+  const choose = (
+    <RoutinesBySpace
+      groups={groups}
+      openId={openId}
+      onOpen={setOpenId}
+      disabled={busy}
+      onPick={(r) => {
+        const space = groups.find((g) => g.space.id === r.spaceId)?.space;
+        void go(() => startWorkout({ spaceId: r.spaceId, routine: r, activity: activityOf(undefined, r, { space: space?.name }) }));
+      }}
+      foot={({ space }) => (
+        <Link to={`/space/${space.id}`} className="row quiet-row">
+          <div className="grow">Open this space</div>
+          {Icon.chevRight}
+        </Link>
+      )}
+    />
+  );
+
+  // A space's routines take the sheet's place, with a way back.
+  if (open)
+    return (
+      <Sheet title={open.space.name} onClose={onClose}>
+        {choose}
+      </Sheet>
+    );
+
   return (
     <Sheet title="Something else" onClose={onClose}>
       <p className="sub">Just for today; your plan is unchanged.</p>
@@ -65,31 +92,10 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
           {Icon.chevRight}
         </button>
       </div>
-      {sorted.length > 0 && (
+      {groups.length > 0 && (
         <>
           <div className="group-label">Or a routine</div>
-          <div className="card flush">
-            {sorted.map((r) => {
-              const space = spaceById.get(r.spaceId);
-              const a = activityOf(undefined, r, { space: space?.name });
-              return (
-                <button
-                  key={r.id}
-                  className="row"
-                  style={{ ['--space' as string]: displayColour(space?.color) }}
-                  disabled={busy}
-                  onClick={() => void go(() => startWorkout({ spaceId: r.spaceId, routine: r, activity: a }))}
-                >
-                  <span className="space-ico">{ActivityIcon[a]}</span>
-                  <div className="grow">
-                    <div className="title">{r.name}</div>
-                    {space && <div className="sub">{space.name}</div>}
-                  </div>
-                  {Icon.chevRight}
-                </button>
-              );
-            })}
-          </div>
+          {choose}
         </>
       )}
 
@@ -110,15 +116,6 @@ function OneOffSheet({ spaces, routines, onClose }: { spaces: Space[]; routines:
           </div>
           {Icon.chevRight}
         </Link>
-        {spaces.map((s) => (
-          <Link key={s.id} to={`/space/${s.id}`} className="row" style={{ ['--space' as string]: displayColour(s.color) }}>
-            <span className="space-ico">{SpaceIcon[spaceIconOf(s)]}</span>
-            <div className="grow">
-              <div className="title">{s.name}</div>
-            </div>
-            {Icon.chevRight}
-          </Link>
-        ))}
       </div>
     </Sheet>
   );

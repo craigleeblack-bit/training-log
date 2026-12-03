@@ -6,12 +6,14 @@ import { programmeProgress } from '../db/queries';
 import { repeatLabel } from '../lib/dates';
 import { activityOf, spaceIconOf } from '../lib/activities';
 import { movedDay, routinesByDay, withDay } from '../lib/planning';
+import { routinesBySpace, spaceShown } from '../lib/routinesBySpace';
 import { makeFullRoutine, newProgramme, newRoutine, newSingleRoutine, takeOffDay } from '../actions';
 import { ActivityIcon, SpaceIcon } from '../icons';
 import { Icon, Note, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { SpaceForm, SpacesSection } from './Spaces';
 import { displayColour } from '../lib/colours';
 import { ExercisePicker } from './RoutineEdit';
+import { RoutinesBySpace } from './RoutinesBySpace';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -112,7 +114,7 @@ function AddKindSheet({ day, onRoutine, onSingle, onClose }: { day: number; onRo
   );
 }
 
-/** Add a routine to a day: one already made, or a new one. */
+/** Add a routine to a day, its space first: one already made, or a new one in that space. */
 function AddToDaySheet({
   day,
   routines,
@@ -123,36 +125,34 @@ function AddToDaySheet({
   day: number;
   routines: Routine[];
   spaces: Space[];
-  onNew: () => void;
+  /** Make a new routine on this day, in this space. No space when there are none yet. */
+  onNew: (spaceId?: string) => void;
   onClose: () => void;
 }) {
-  const spaceById = new Map(spaces.map((s) => [s.id, s]));
-  const choices = routines.filter((r) => !r.days?.includes(day));
+  const [openId, setOpenId] = useState<string>();
+  // Only routines not on this day already are there to choose.
+  const groups = routinesBySpace(spaces, routines.filter((r) => !r.days?.includes(day)));
+  const shown = spaceShown(groups, openId);
   const add = async (r: Routine) => {
     await db.routines.update(r.id, { days: withDay(r.days, day) });
     onClose();
   };
   return (
     <Sheet title={`Add to ${DAYS[day]}`} onClose={onClose}>
-      <div className="card flush">
-        {choices.map((r) => {
-          const space = spaceById.get(r.spaceId);
-          return (
-            <button key={r.id} className="row" style={{ ['--space' as string]: displayColour(space?.color) }} onClick={() => add(r)}>
-              <span className="space-ico">{ActivityIcon[activityOf(undefined, r, { space: space?.name })]}</span>
-              <div className="grow">
-                <div className="title">{r.name}</div>
-                <div className="sub">{[repeatLabel(r.days) || 'Not on the week yet', space?.name].filter(Boolean).join(' · ')}</div>
-              </div>
-              {Icon.plus}
-            </button>
-          );
-        })}
-        {!choices.length && <div className="empty">{routines.length ? 'Every routine is on this day already.' : 'No routines yet.'}</div>}
-      </div>
-      <button className="btn block" onClick={onNew}>
-        New routine on {DAYS[day]}s
-      </button>
+      <RoutinesBySpace
+        groups={groups}
+        openId={openId}
+        onOpen={setOpenId}
+        onPick={(r) => void add(r)}
+        sub={(r) => repeatLabel(r.days) || 'Not on the week yet'}
+        pickIcon={Icon.plus}
+        empty={routines.some((r) => r.spaceId === shown?.space.id) ? 'Every routine here is on this day already.' : undefined}
+      />
+      {(shown || !groups.length) && (
+        <button className="btn block" onClick={() => onNew(shown?.space.id)}>
+          New routine on {DAYS[day]}s
+        </button>
+      )}
     </Sheet>
   );
 }
@@ -434,10 +434,11 @@ export default function PlanScreen({
           day={adding}
           routines={sortedRoutines}
           spaces={spaces}
-          onNew={() => {
+          onNew={(spaceId) => {
             const day = adding;
             setAdding(undefined);
-            make({ kind: 'routine', day });
+            if (spaceId) void create({ kind: 'routine', day }, spaceId);
+            else make({ kind: 'routine', day });
           }}
           onClose={() => setAdding(undefined)}
         />

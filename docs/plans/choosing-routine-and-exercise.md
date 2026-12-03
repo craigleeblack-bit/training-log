@@ -21,10 +21,15 @@ the space's own page is still one tap away. Plan's version keeps "New
 routine on Mondays" at the bottom of a space's routines, made in that
 space.
 
-- [ ] One shared `RoutinesBySpace` component (in `src/ui.tsx` or its own
+- [x] One shared `RoutinesBySpace` component (in `src/ui.tsx` or its own
   file under `src/screens`), its sort and one-space shortcut a pure
   function in `src/lib` with a test.
-- [ ] Today's sheet and Plan's day sheet use it.
+- [x] Today's sheet and Plan's day sheet use it.
+
+**Built 3 December 2026** (`src/screens/RoutinesBySpace.tsx`,
+`src/lib/routinesBySpace.ts`). Checked in the preview at 375 px with one
+space and two: Back, starting a routine, adding one to a day, a new one made
+in its space. Not tried on the phone.
 
 Done: both sheets show spaces, then a space's routines; starting and adding
 to a day work as before.

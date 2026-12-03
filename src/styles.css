@@ -4124,6 +4124,22 @@ button {
   color: var(--muted);
 }
 
+/* Choosing a routine, spaces first: the way back, and the way on to the space's own page. */
+.btn.back-to {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.btn.back-to svg {
+  width: 18px;
+  height: 18px;
+}
+
+.row.quiet-row {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
 .hr-row {
   display: grid;
   grid-template-columns: auto 1fr 1fr;
