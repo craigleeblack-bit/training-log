@@ -79,7 +79,7 @@ export interface Exercise {
 /**
  * How a timed exercise is done, all lengths in seconds: an EMOM (a round every `every` seconds),
  * an AMRAP (as many as possible in `seconds`) or intervals (work, rest, repeated). Plain sets and
- * ladders are not here: a ladder is `repsBySet`, and plain sets are neither (see `formatOf` in
+ * ladders are not here: a ladder is `repsBySet` (or `rungs`, done straight through), and plain sets are neither (see `formatOf` in
  * `src/lib/method.ts`).
  */
 export type ExerciseMethod =
@@ -109,6 +109,14 @@ export interface RoutineItem {
    * no new database version (house rule, 28 November 2026); older items simply lack it.
    */
   method?: ExerciseMethod;
+  /**
+   * The rungs of a ladder done straight through: all of them in one set, no rest until the end
+   * (`docs/plans/continuous-ladder.md`). `sets` is then the times through, `rest` the rest after
+   * each ladder, and `eachSide` means left and right on each rung, logged as one total per set.
+   * A ladder with rest between rungs uses `repsBySet` instead. Optional and not indexed, so no new
+   * database version (house rule, 28 November 2026); older items simply lack it.
+   */
+  rungs?: number[];
 }
 
 export type LogStyle = 'sets' | 'session';

@@ -50,7 +50,7 @@ import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, u
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { TickOffExercise } from './TickOffExercise';
 import { FormatPill, FormatSheet } from './FormatSheet';
-import { FORMAT_NAME, asTimed, formatFromTimer, formatOf, isTimed, itemLine, loggedLine, runLength, savesAs, timerMethod, type Format } from '../lib/method';
+import { FORMAT_NAME, SAVES_AS_WORDS, asTimed, formatFromTimer, formatOf, isTimed, itemLine, loggedLine, runLength, savesAs, timerMethod } from '../lib/method';
 import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRun';
 import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
 import { newRecords } from '../lib/stats';
@@ -466,7 +466,7 @@ export function FocusExercise({
       {last && (
         <div className="ex-last">
           <small>Last time, {niceDate(last.date)}</small>
-          <b>{loggedLine(last.sets, exercise.measure, last.method)}</b>
+          <b>{loggedLine(last.sets, exercise.measure, last.method, last.straight)}</b>
         </div>
       )}
       {last && !anyLogged && current != null && (
@@ -544,17 +544,18 @@ export function FocusExercise({
   };
 
   /**
-   * Switching between formats that save differently (set by set, a round each, one AMRAP total)
-   * with something logged asks first, and clears it. Sets ↔ Ladder, and EMOM ↔ Intervals, never ask.
+   * Switching between formats that save differently (set by set, a total each time through a
+   * straight ladder, a round each, one AMRAP total) with something logged asks first, and clears
+   * it. Sets ↔ Ladder with rest between rungs, and EMOM ↔ Intervals, never ask.
    */
-  const allowSwitch = async (to: Format): Promise<boolean> => {
-    if (savesAs(to) === savesAs(format)) return true;
+  const allowSwitch = async (next: RoutineItem, name: string): Promise<boolean> => {
+    if (savesAs(next) === savesAs(item)) return true;
     const n = new Set(entries.filter(hasValue).map((e) => e.setNo)).size;
     if (!n) return true;
     const what = timed ? 'round' : 'set';
     const ok = await confirm({
       title: `Clear ${n} logged ${what}${n === 1 ? '' : 's'}?`,
-      body: `${FORMAT_NAME[to]} ${{ sets: 'is logged set by set', rounds: 'saves one entry a round', total: 'saves one total' }[savesAs(to)]}, so what is logged for ${exercise.name} today is removed.`,
+      body: `${name} ${SAVES_AS_WORDS[savesAs(next)]}, so what is logged for ${exercise.name} today is removed.`,
       action: `Clear and switch`,
       danger: true,
     });

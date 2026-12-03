@@ -4,7 +4,8 @@
  *
  * - Sets: plain sets of reps with rest (the default).
  * - Ladder: a different target each set, such as 5 4 3 2 1. Stored as `repsBySet`, which already
- *   existed, so typed ladders from before show as Ladder with no change.
+ *   existed, so typed ladders from before show as Ladder with no change. A ladder done straight
+ *   through (all the rungs in one set, `docs/plans/continuous-ladder.md`) is stored as `rungs`.
  * - EMOM, AMRAP and Intervals: stored as `RoutineItem.method`, and run on the shared timer.
  *
  * Everything here is pure: the screens call these and never repeat the sums.
@@ -28,12 +29,24 @@ export const FORMAT_NAME: Record<Format, string> = {
 
 /**
  * Which format an exercise is done in: its method if it has one, else Ladder when it has two or
- * more targets in `repsBySet`, else Sets.
+ * more rungs (in `rungs`, straight through, or `repsBySet`, rest between), else Sets.
  */
-export function formatOf(item: Pick<RoutineItem, 'method' | 'repsBySet'>): Format {
+export function formatOf(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'rungs'>): Format {
   if (item.method) return item.method.kind;
-  if ((item.repsBySet?.length ?? 0) >= 2) return 'ladder';
+  if ((item.rungs?.length ?? 0) >= 2 || (item.repsBySet?.length ?? 0) >= 2) return 'ladder';
   return 'sets';
+}
+
+/**
+ * True for a ladder done straight through: every rung in one set, logged as one total, rest only
+ * after the whole ladder. False for a ladder with rest between rungs, and for every other format.
+ */
+export const isStraight = (item: Pick<RoutineItem, 'method' | 'rungs'>): boolean => !item.method && (item.rungs?.length ?? 0) >= 2;
+
+/** The reps in one time through a ladder: the rungs added up, twice with each side (5→1 each side is 30). */
+export function ladderTotal(rungs: number[], eachSide?: boolean): number {
+  const sum = rungs.reduce((a, r) => a + r, 0);
+  return eachSide ? sum * 2 : sum;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -118,20 +131,45 @@ export function firstLadder(item: Pick<RoutineItem, 'reps'>): LadderBuild {
 /**
  * The exercise as plain Sets: no per-set targets and no timed method, the same number of sets.
  * Coming from a ladder with no reps of its own, it keeps the first rung as its reps, so the pill
- * still reads "Sets · 5 × 5" rather than "5 sets".
+ * still reads "Sets · 5 × 5" rather than "5 sets". Coming from a ladder done straight through, it
+ * keeps the times through as its sets and the ladder's total as its reps ("Sets · 3 × 30").
  */
 export function asSets(item: RoutineItem): RoutineItem {
+  if (isStraight(item)) {
+    const next: RoutineItem = { ...item, sets: Math.max(1, item.sets ?? 1), reps: String(ladderTotal(item.rungs!, item.eachSide)) };
+    delete next.rungs;
+    delete next.repsBySet;
+    return next;
+  }
   const rungs = item.repsBySet ?? [];
   const next: RoutineItem = { ...item, sets: Math.max(1, rungs.length || item.sets || 1) };
   if (!item.reps?.trim() && rungs.length) next.reps = String(rungs[0]);
   delete next.repsBySet;
+  delete next.rungs;
   delete next.method;
   return next;
 }
 
-/** The exercise as a Ladder with these targets: one set per rung, and no timed method. */
+/**
+ * The exercise as a Ladder with rest between rungs and these targets: one set per rung, and no
+ * timed method. Also the way back from straight through (pass its `rungs`).
+ */
 export function asLadder(item: RoutineItem, reps: number[]): RoutineItem {
   const next: RoutineItem = { ...item, repsBySet: reps, sets: reps.length };
+  delete next.rungs;
+  delete next.method;
+  return next;
+}
+
+/**
+ * The exercise as a Ladder done straight through: all the rungs in one set. Keeps Each side and
+ * the rest (now the rest after each ladder). Coming from rest between rungs it starts at 1 time
+ * through; already straight, it keeps the times through, so a change of rungs leaves them alone.
+ * With no rungs given it takes the ladder's own.
+ */
+export function asStraight(item: RoutineItem, rungs: number[] = item.rungs ?? item.repsBySet ?? []): RoutineItem {
+  const next: RoutineItem = { ...item, rungs, sets: isStraight(item) ? Math.max(1, item.sets ?? 1) : 1 };
+  delete next.repsBySet;
   delete next.method;
   return next;
 }
@@ -148,12 +186,13 @@ function shortLength(seconds: number): string {
 /**
  * The pill's one line, which always says the format and its few numbers:
  * "Sets · 3 × 8 · rest 1:30", "Ladder · 5→1 each side", "Ladder · 3-5-7-10",
+ * "Ladder · 3 × 5→1 each side · rest 2:00" (straight through, the times through first),
  * "EMOM · 10 × 1:00", "AMRAP · 5:00", "Intervals · 30 s / 30 s × 8".
  *
  * Missing values (decided in the plan): sets default to 1; no reps reads "3 sets" in place of
  * "3 × 8"; no rest (or 0) leaves the rest out; intervals with no rest read "· no rest".
  */
-export function formatLabel(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'sets' | 'reps' | 'rest' | 'eachSide'>): string {
+export function formatLabel(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'rungs' | 'sets' | 'reps' | 'rest' | 'eachSide'>): string {
   const m = item.method;
   if (m) {
     switch (m.kind) {
@@ -168,13 +207,16 @@ export function formatLabel(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'se
     }
   }
   const sides = item.eachSide ? ' each side' : '';
-  if (formatOf(item) === 'ladder') return `Ladder · ${ladderText(item.repsBySet!)}${sides}`;
   const sets = Math.max(1, item.sets ?? 1);
+  const rest = item.rest && item.rest > 0 ? ` · rest ${clock(item.rest)}` : '';
+  // Straight through rests after each whole ladder, so its rest is worth showing; rest between
+  // rungs keeps its short label.
+  if (isStraight(item)) return `Ladder · ${sets} × ${ladderText(item.rungs!)}${sides}${rest}`;
+  if (formatOf(item) === 'ladder') return `Ladder · ${ladderText(item.repsBySet!)}${sides}`;
   const reps = item.reps?.trim();
   // Free-text reps may already say "each side" ("5 each side"): do not say it twice.
   const ownSides = reps && /side/i.test(reps) ? '' : sides;
   const work = reps ? `${sets} × ${reps}${ownSides}` : `${sets} set${sets === 1 ? '' : 's'}${ownSides}`;
-  const rest = item.rest && item.rest > 0 ? ` · rest ${clock(item.rest)}` : '';
   return `Sets · ${work}${rest}`;
 }
 
@@ -328,15 +370,29 @@ export function stepCap(seconds: number, dir: 1 | -1): number {
   return Math.min(CAP_MAX, Math.max(5, s + dir * step));
 }
 
+/** How an exercise saves what is logged (see `savesAs`). */
+export type SavesAs = 'sets' | 'rounds' | 'total' | 'ladders';
+
 /**
- * How a format saves what is logged: set by set (Sets, Ladder), one entry a round (EMOM,
- * Intervals), or one total (AMRAP). Switching between two that save differently, with something
- * logged, asks to clear it first.
+ * How an exercise saves what is logged: set by set (Sets, a ladder with rest between rungs), one
+ * total a time through (a ladder straight through), one entry a round (EMOM, Intervals), or one
+ * total (AMRAP). Switching between two that save differently, with something logged, asks to
+ * clear it first.
  */
-export function savesAs(f: Format): 'sets' | 'rounds' | 'total' {
+export function savesAs(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'rungs'>): SavesAs {
+  const f = formatOf(item);
   if (f === 'amrap') return 'total';
-  return isTimed(f) ? 'rounds' : 'sets';
+  if (isTimed(f)) return 'rounds';
+  return isStraight(item) ? 'ladders' : 'sets';
 }
+
+/** What `savesAs` means, in words for the question before clearing ("… is logged set by set"). */
+export const SAVES_AS_WORDS: Record<SavesAs, string> = {
+  sets: 'is logged set by set',
+  ladders: 'saves one total each time through',
+  rounds: 'saves one entry a round',
+  total: 'saves one total',
+};
 
 /**
  * The exercise in a timed format: one entry a round, so `sets` follows the rounds (the routine
@@ -347,6 +403,7 @@ export function asTimed(item: RoutineItem, method: ExerciseMethod): RoutineItem 
   const next: RoutineItem = { ...item, method };
   next.sets = method.kind === 'amrap' ? 1 : method.rounds;
   delete next.repsBySet;
+  delete next.rungs;
   delete next.eachSide;
   return next;
 }
@@ -357,7 +414,7 @@ export function asTimed(item: RoutineItem, method: ExerciseMethod): RoutineItem 
  * the exercise wins.
  */
 export function timerMethod(
-  item: Pick<RoutineItem, 'method' | 'repsBySet'>,
+  item: Pick<RoutineItem, 'method' | 'repsBySet' | 'rungs'>,
   preset: Pick<TimerPreset, 'spec'> | undefined,
   inGroup: boolean,
 ): ExerciseMethod | undefined {
@@ -413,12 +470,12 @@ export function workRoundsDone(phases: Phase[], elapsed: number): number {
 /**
  * An exercise's line in a routine list (Edit routine's rows, the details under ⓘ): plain sets keep
  * their short "3 × 8 · each side · 16 kg"; a ladder or a timed format reads as its pill
- * ("Ladder · 5→1 each side · 12 kg", "EMOM · 10 × 1:00 · 24 kg"). The rest is left out: it is
- * on the exercise screen's pill.
+ * ("Ladder · 5→1 each side · 12 kg", "Ladder · 3 × 5→1 each side · 12 kg",
+ * "EMOM · 10 × 1:00 · 24 kg"). The rest is left out: it is on the exercise screen's pill.
  */
-export function itemLine(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'sets' | 'reps' | 'eachSide' | 'load'>): string {
+export function itemLine(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'rungs' | 'sets' | 'reps' | 'eachSide' | 'load'>): string {
   const parts: string[] = [];
-  if (formatOf(item) !== 'sets') parts.push(formatLabel(item));
+  if (formatOf(item) !== 'sets') parts.push(formatLabel({ ...item, rest: undefined }));
   else {
     if (item.sets && item.reps) parts.push(`${item.sets} × ${item.reps}`);
     else if (item.sets) parts.push(`${item.sets} set${item.sets === 1 ? '' : 's'}`);
@@ -429,14 +486,23 @@ export function itemLine(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'sets'
   return parts.join(' · ');
 }
 
+/** A ladder done straight through, as History needs it: its rungs and whether each side. */
+export type StraightLadder = Pick<RoutineItem, 'rungs' | 'eachSide'>;
+
 /**
  * What was logged for one exercise in one session, in one line, for History, "Last time" and the
  * Claude context. Done as an EMOM, AMRAP or Intervals, the format comes first:
- * "EMOM · 10 × 1:00 · 10 × 15 @ 24 kg", "AMRAP · 5:00 · 19 kg × 8". Otherwise a ladder reads as
- * one ("12 kg × 5-4-3-2-1 each side") and anything else as History's usual line ("3 × 8 @ 16 kg").
- * `method` is the one the session's copy of the exercise had, if any.
+ * "EMOM · 10 × 1:00 · 10 × 15 @ 24 kg", "AMRAP · 5:00 · 19 kg × 8". A ladder done straight through
+ * names the ladder, then its totals: "Ladder 5→1 each side · 3 × 30 @ 12 kg", or
+ * "Ladder 5→1 each side · 12 kg × 30, 30, 26" when one fell short. Otherwise a ladder reads as one
+ * ("12 kg × 5-4-3-2-1 each side") and anything else as History's usual line ("3 × 8 @ 16 kg").
+ * `method` and `straight` are what the session's copy of the exercise had, if anything.
  */
-export function loggedLine(sets: SetEntry[], measure: Measure, method?: ExerciseMethod): string {
+export function loggedLine(sets: SetEntry[], measure: Measure, method?: ExerciseMethod, straight?: StraightLadder): string {
+  if (!method && straight?.rungs && straight.rungs.length >= 2) {
+    const line = setsLine(sets.filter(hasValue), measure);
+    return line ? `Ladder ${ladderText(straight.rungs)}${straight.eachSide ? ' each side' : ''} · ${line}` : '';
+  }
   if (!method) return ladderLine(sets, measure);
   const rows = sets.filter(hasValue);
   // An AMRAP's one total with no weight says what it counts: "23 reps", not a bare "23".

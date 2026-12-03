@@ -127,10 +127,11 @@ export interface FormatProps {
   /** EMOM, AMRAP and Intervals are offered (not inside a superset or circuit). */
   timedOffered: boolean;
   /**
-   * Asked before switching format: switching to or from a timed format with something logged
-   * asks to clear it first. Gives back whether to go ahead.
+   * Asked before switching format, with the exercise as it would become and the name of what is
+   * chosen ("EMOM", "Straight through"): switching between two that save differently, with
+   * something logged, asks to clear it first. Gives back whether to go ahead.
    */
-  onSwitch: (to: Format) => Promise<boolean>;
+  onSwitch: (next: RoutineItem, name: string) => Promise<boolean>;
   /** Change the exercise's plan (format, ladder, sides). */
   onItem: (change: (i: RoutineItem) => RoutineItem) => void;
   onAddSet: () => void;
@@ -196,19 +197,24 @@ export function FormatFields({
       return high > low ? asLadder(i, ladderReps(low, high, b.shape ?? 'down')) : i;
     });
 
+  /** The change a format makes to the exercise. */
+  const changeTo = (f: Format): ((i: RoutineItem) => RoutineItem) => {
+    if (f === 'amrap') return (i) => asTimed(i, FIRST_METHOD.amrap);
+    if (f === 'emom' || f === 'intervals') {
+      // From one timed format to the other, the rounds stay.
+      return (i) => asTimed(i, { ...FIRST_METHOD[f], ...(i.method && i.method.kind !== 'amrap' ? { rounds: i.method.rounds } : {}) });
+    }
+    if (f === 'sets') return asSets;
+    const start = firstLadder(item);
+    // A one-rung ladder would read back as Sets: start with two rungs at least.
+    return (i) => asLadder(i, ladderReps(start.low, Math.max(start.high, start.low + 1), start.shape));
+  };
+
   const choose = async (f: Format) => {
     if (f === format) return;
-    if (!(await onSwitch(f))) return;
-    if (f === 'amrap') onItem((i) => asTimed(i, FIRST_METHOD.amrap));
-    else if (f === 'emom' || f === 'intervals') {
-      // From one timed format to the other, the rounds stay.
-      onItem((i) => asTimed(i, { ...FIRST_METHOD[f], ...(i.method && i.method.kind !== 'amrap' ? { rounds: i.method.rounds } : {}) }));
-    } else if (f === 'sets') onItem(asSets);
-    else if (f === 'ladder') {
-      const start = firstLadder(item);
-      // A one-rung ladder would read back as Sets: start with two rungs at least.
-      onItem((i) => asLadder(i, ladderReps(start.low, Math.max(start.high, start.low + 1), start.shape)));
-    }
+    const change = changeTo(f);
+    if (!(await onSwitch(change(item), FORMAT_NAME[f]))) return;
+    onItem(change);
   };
 
   const restRow = (

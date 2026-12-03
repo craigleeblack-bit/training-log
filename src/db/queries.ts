@@ -111,17 +111,33 @@ export interface LastTime {
   sets: SetEntry[];
   /** The EMOM, AMRAP or Intervals the session's copy of the exercise was done as, if any. */
   method?: ExerciseMethod;
+  /** The ladder it was done straight through as, if it was: its rungs and whether each side. */
+  straight?: Pick<RoutineItem, 'rungs' | 'eachSide'>;
 }
 
 /**
- * The format a session's copy of an exercise had, for the sets logged against it: the item the
- * sets name, else the session's first item for that exercise (sets from before items were tracked).
+ * A session's copy of an exercise, for the sets logged against it: the item the sets name, else
+ * the session's first item for that exercise (sets from before items were tracked).
  */
-export function methodIn(w: Pick<Workout, 'items'> | undefined, sets: SetEntry[]): ExerciseMethod | undefined {
+function itemIn(w: Pick<Workout, 'items'> | undefined, sets: SetEntry[]): RoutineItem | undefined {
   const first = sets[0];
   if (!w || !first) return undefined;
-  const item = w.items.find((i) => i.id === first.itemId) ?? w.items.find((i) => i.exerciseId === first.exerciseId);
-  return item?.method;
+  return w.items.find((i) => i.id === first.itemId) ?? w.items.find((i) => i.exerciseId === first.exerciseId);
+}
+
+/** The format a session's copy of an exercise had (EMOM, AMRAP or Intervals), if any. */
+export function methodIn(w: Pick<Workout, 'items'> | undefined, sets: SetEntry[]): ExerciseMethod | undefined {
+  return itemIn(w, sets)?.method;
+}
+
+/**
+ * The ladder a session's copy of an exercise was done straight through as, if it was, so History,
+ * "Last time" and the Claude context can name it ("Ladder 5→1 each side · 3 × 30 @ 12 kg").
+ */
+export function straightIn(w: Pick<Workout, 'items'> | undefined, sets: SetEntry[]): Pick<RoutineItem, 'rungs' | 'eachSide'> | undefined {
+  const item = itemIn(w, sets);
+  if (!item || item.method || (item.rungs?.length ?? 0) < 2) return undefined;
+  return item.eachSide ? { rungs: item.rungs, eachSide: true } : { rungs: item.rungs };
 }
 
 /**
@@ -158,21 +174,22 @@ export async function lastTime(
   const latest = rows[0];
   const sets = rows.filter((r) => r.workoutId === latest.workoutId).sort((a, b) => a.setNo - b.setNo);
   const method = methodIn(workouts.get(latest.workoutId), sets);
-  return { date: latest.date, workoutId: latest.workoutId, sets, ...(method ? { method } : {}) };
+  const straight = straightIn(workouts.get(latest.workoutId), sets);
+  return { date: latest.date, workoutId: latest.workoutId, sets, ...(method ? { method } : {}), ...(straight ? { straight } : {}) };
 }
 
 /** The parts of a routine item that are worth carrying over when the exercise is used again. */
-export type ItemTemplate = Pick<RoutineItem, 'sets' | 'reps' | 'load' | 'rest' | 'repsBySet' | 'eachSide' | 'method'>;
+export type ItemTemplate = Pick<RoutineItem, 'sets' | 'reps' | 'load' | 'rest' | 'repsBySet' | 'eachSide' | 'method' | 'rungs'>;
 
 /**
  * How an exercise was set up the last time it was used: sets, reps, load, rest (and a per-set
- * ladder, "each side", or its EMOM, AMRAP or Intervals). From the newest session that had it in, else from any routine that
+ * ladder, a ladder done straight through, "each side", or its EMOM, AMRAP or Intervals). From the newest session that had it in, else from any routine that
  * has it. Undefined when it has never been used. The note and superset grouping belong to the
  * routine it was in, so they are left behind.
  */
 export async function lastItemFor(db: AppDB, exerciseId: string): Promise<ItemTemplate | undefined> {
   const pick = (i: RoutineItem): ItemTemplate => {
-    const t: ItemTemplate = { sets: i.sets, reps: i.reps, load: i.load, rest: i.rest, repsBySet: i.repsBySet, eachSide: i.eachSide, method: i.method };
+    const t: ItemTemplate = { sets: i.sets, reps: i.reps, load: i.load, rest: i.rest, repsBySet: i.repsBySet, eachSide: i.eachSide, method: i.method, rungs: i.rungs };
     // Leave out what is not set, so the item has no empty fields.
     for (const k of Object.keys(t) as (keyof ItemTemplate)[]) if (t[k] === undefined) delete t[k];
     return t;
@@ -381,6 +398,8 @@ export interface ExerciseSession {
   sets: SetEntry[];
   /** The EMOM, AMRAP or Intervals it was done as in that session, if any. */
   method?: ExerciseMethod;
+  /** The ladder it was done straight through as in that session, if it was. */
+  straight?: Pick<RoutineItem, 'rungs' | 'eachSide'>;
 }
 
 /** Every finished session an exercise was logged in, newest first. */
@@ -403,6 +422,8 @@ export async function exerciseHistory(db: AppDB, exercise: Exercise): Promise<Ex
     s.sets.sort((a, b) => a.setNo - b.setNo);
     const method = methodIn(finished.get(s.workoutId), s.sets);
     if (method) s.method = method;
+    const straight = straightIn(finished.get(s.workoutId), s.sets);
+    if (straight) s.straight = straight;
   });
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }

@@ -1,5 +1,5 @@
 import type { AppDB, Exercise, Workout } from '../db/schema';
-import { complexTotals, exerciseHistory, methodIn, totalRounds } from '../db/queries';
+import { complexTotals, exerciseHistory, methodIn, straightIn, totalRounds } from '../db/queries';
 import { niceDate } from './dates';
 import { loggedLine } from './method';
 
@@ -37,8 +37,8 @@ export async function buildExerciseContext(db: AppDB, ex: Exercise, limit = 8): 
   const history = await exerciseHistory(db, ex);
   return exerciseContext(
     ex,
-    // A ladder reads as one, and an EMOM, AMRAP or Intervals says so (`loggedLine`).
-    history.slice(0, limit).map((h) => ({ date: h.date, summary: loggedLine(h.sets, ex.measure, h.method) })),
+    // A ladder reads as one, and an EMOM, AMRAP, Intervals or straight-through ladder says so (`loggedLine`).
+    history.slice(0, limit).map((h) => ({ date: h.date, summary: loggedLine(h.sets, ex.measure, h.method, h.straight) })),
   );
 }
 
@@ -59,7 +59,7 @@ export async function workoutLines(db: AppDB, w: Workout): Promise<string[]> {
     const ex = await db.exercises.get(exerciseId);
     if (!ex) continue;
     rows.sort((a, b) => a.setNo - b.setNo || (a.side ?? '').localeCompare(b.side ?? ''));
-    const summary = loggedLine(rows, ex.measure, methodIn(w, rows));
+    const summary = loggedLine(rows, ex.measure, methodIn(w, rows), straightIn(w, rows));
     // For a complex, spell out what the rounds add up to in each movement.
     const rounds = ex.parts?.length ? totalRounds(rows) : 0;
     if (summary) lines.push(`- ${ex.name}: ${summary}${rounds && ex.parts ? ` (${complexTotals(ex.parts, rounds)})` : ''}`);

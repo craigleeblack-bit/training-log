@@ -1,5 +1,6 @@
 import { db, uid, type Exercise, type Measure, type Routine, type RoutineItem, type SetEntry, type Side, type Workout } from '../db/schema';
 import { formatSeconds, hasValue, loadCount } from '../db/queries';
+import { isStraight } from './method';
 
 export type NumKey = 'weight' | 'reps' | 'seconds' | 'metres';
 export type SetValues = Partial<Record<NumKey, number | undefined>>;
@@ -37,8 +38,12 @@ export const setCount = (item: RoutineItem, entries: SetEntry[]): number =>
 
 export const SIDES: readonly Side[] = ['L', 'R'];
 
-/** The sides a set of this exercise is logged for: left and right, or just the one entry. */
-export const sidesOf = (item: Pick<RoutineItem, 'eachSide'>): (Side | undefined)[] => (item.eachSide ? ['L', 'R'] : [undefined]);
+/**
+ * The sides a set of this exercise is logged for: left and right, or just the one entry. A ladder
+ * done straight through is one entry a time through even each side (both sides are in its total).
+ */
+export const sidesOf = (item: Pick<RoutineItem, 'eachSide' | 'method' | 'rungs'>): (Side | undefined)[] =>
+  item.eachSide && !isStraight(item) ? ['L', 'R'] : [undefined];
 
 /** How many sets are fully logged: both sides, where sides are logged apart. */
 export function setsDone(item: RoutineItem, entries: SetEntry[]): number {
@@ -292,10 +297,10 @@ export async function setItemRest(workoutId: string, itemId: string, seconds: nu
 }
 
 /** What of a session's exercise is the plan, and so carries on into the routine. */
-const PLAN_FIELDS = ['sets', 'reps', 'load', 'rest', 'repsBySet', 'note', 'eachSide', 'method'] as const;
+const PLAN_FIELDS = ['sets', 'reps', 'load', 'rest', 'repsBySet', 'note', 'eachSide', 'method', 'rungs'] as const;
 
 /**
- * Copy an exercise's plan (sets, reps, load, rest, per-set reps, note, sides, format) from this session
+ * Copy an exercise's plan (sets, reps, load, rest, per-set reps, note, sides, format, straight-through rungs) from this session
  * to the routine it came from, so the routine itself moves on. Gives back whether there was one to update.
  */
 export async function writeBack(workoutId: string, itemId: string): Promise<boolean> {

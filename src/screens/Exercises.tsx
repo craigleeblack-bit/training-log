@@ -459,7 +459,7 @@ export function ExerciseDetail() {
         {history.slice(0, 30).map((h) => (
           <Link key={h.workoutId} to={`/workout/${h.workoutId}`} className="row">
             <div className="grow">
-              <div className="title">{loggedLine(h.sets, e.measure, h.method)}</div>
+              <div className="title">{loggedLine(h.sets, e.measure, h.method, h.straight)}</div>
               <div className="sub">
                 {niceDate(h.date)}
                 {e.parts?.length && totalRounds(h.sets) ? ` · ${complexTotals(e.parts, totalRounds(h.sets))}` : ''}

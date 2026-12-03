@@ -22,6 +22,7 @@ import {
 } from './queries';
 import { emomPhases, intervalPhases, positionAt, totalSeconds } from '../lib/timer';
 import { normaliseClaudeUrl } from '../lib/claude';
+import { loggedLine } from '../lib/method';
 import { addDays, daysBetween, inWeek, repeatLabel, weekDates, weekdayIndex, weekRangeLabel, weekStart } from '../lib/dates';
 
 let n = 0;
@@ -320,6 +321,30 @@ describe('last time', () => {
     expect('method' in history[1]).toBe(false);
   });
 
+  it('carries a ladder done straight through, and not one with rest between rungs', async () => {
+    const db = freshDb();
+    await db.exercises.add({ id: 'press', name: 'Press', measure: 'weight_reps', links: [] });
+    const straight = { id: 's1', exerciseId: 'press', sets: 2, rungs: [3, 2, 1], eachSide: true, rest: 120 };
+    await db.workouts.bulkAdd([
+      workout({ id: 'between', date: '2026-11-10', items: [{ id: 'b1', exerciseId: 'press', sets: 3, repsBySet: [3, 2, 1] }] }),
+      workout({ id: 'through', date: '2026-11-17', items: [straight] }),
+    ]);
+    await db.sets.bulkAdd([
+      { id: '1', workoutId: 'between', exerciseId: 'press', itemId: 'b1', date: '2026-11-10', setNo: 1, reps: 3, weight: 10 },
+      { id: '2', workoutId: 'through', exerciseId: 'press', itemId: 's1', date: '2026-11-17', setNo: 1, reps: 12, weight: 12 },
+      { id: '3', workoutId: 'through', exerciseId: 'press', itemId: 's1', date: '2026-11-17', setNo: 2, reps: 10, weight: 12 },
+    ]);
+    const last = await lastTime(db, 'press');
+    expect(last?.straight).toEqual({ rungs: [3, 2, 1], eachSide: true });
+    expect(loggedLine(last!.sets, 'weight_reps', last!.method, last!.straight)).toBe('Ladder 3→1 each side · 12 kg × 12, 10');
+    const history = await exerciseHistory(db, (await db.exercises.get('press'))!);
+    expect(history.map((h) => [h.workoutId, h.straight])).toEqual([
+      ['through', { rungs: [3, 2, 1], eachSide: true }],
+      ['between', undefined],
+    ]);
+    expect('straight' in history[1]).toBe(false);
+  });
+
   it('ignores empty rows and returns undefined when nothing is logged', async () => {
     const db = freshDb();
     await db.sets.add({ id: '1', workoutId: 'a', exerciseId: 'press', date: '2026-11-10', setNo: 1 });
@@ -347,6 +372,14 @@ describe('how an exercise was last set up', () => {
     await db.routines.add({ id: 'r', spaceId: 's1', name: 'R', logStyle: 'sets', order: 0, items: [{ id: 'i', exerciseId: 'curl', sets: 2, eachSide: true }] });
     expect(await lastItemFor(db, 'curl')).toEqual({ sets: 2, eachSide: true });
     expect(await lastItemFor(db, 'press')).toBeUndefined();
+  });
+
+  it('carries a ladder done straight through', async () => {
+    const db = freshDb();
+    await db.workouts.add(
+      workout({ id: 'w', date: '2026-11-17', items: [{ id: 'a', exerciseId: 'press', sets: 3, rungs: [5, 4, 3, 2, 1], eachSide: true, rest: 120 }] }),
+    );
+    expect(await lastItemFor(db, 'press')).toEqual({ sets: 3, rungs: [5, 4, 3, 2, 1], eachSide: true, rest: 120 });
   });
 });
 

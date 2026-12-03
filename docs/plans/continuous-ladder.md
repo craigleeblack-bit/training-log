@@ -103,7 +103,10 @@ Right chips, and the Log button is today's `logLabel`.
 
 ## Steps (build order)
 
-- [ ] **1. Logic, with tests.** `rungs?` on `RoutineItem` (`schema.ts`,
+- [x] **1. Logic, with tests.** (Built 3 December 2026. `methodIn` kept its
+  shape; a sibling `straightIn` gives the session's straight ladder, and
+  `loggedLine` takes it as a fourth argument. `FormatFields`' `onSwitch`
+  now gets the exercise as it would become, so `savesAs` can read it.) `rungs?` on `RoutineItem` (`schema.ts`,
   comment only, no version); in `src/lib/method.ts` `isStraight`,
   `ladderTotal`, switching both ways (`asStraight`, back with `asLadder`),
   `asSets`/`asTimed` clearing `rungs`, `formatLabel`, `itemLine`,

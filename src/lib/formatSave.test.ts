@@ -8,8 +8,8 @@ import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, TABLES, type Exercise, type Routine, type RoutineItem, type Workout } from '../db/schema';
 import { startWorkout } from '../actions';
-import { changePlan, saveSet, setsDone } from './logging';
-import { asLadder, asSets, formatOf, ladderLine, ladderReps } from './method';
+import { changePlan, saveSet, setsDone, sidesOf } from './logging';
+import { asLadder, asSets, asStraight, formatOf, isStraight, ladderLine, ladderReps } from './method';
 
 const press: Exercise = { id: 'e-press', name: 'Practice press', measure: 'weight_reps', links: [] };
 
@@ -122,5 +122,43 @@ describe('a ladder each side', () => {
     const all = await entries();
     expect(all.map((s) => s.id).sort()).toEqual([`${id}:i1:1:L`, `${id}:i1:1:R`, `${id}:i1:2:L`, `${id}:i1:2:R`, `${id}:i1:3:L`, `${id}:i1:3:R`]);
     expect(ladderLine(all, 'weight_reps')).toBe('12 kg × 3-2-1 each side');
+  });
+});
+
+// docs/plans/continuous-ladder.md
+describe('a ladder done straight through', () => {
+  it('reaches the routine and the open session, never an older one, and comes back', async () => {
+    const id = await startWorkout({ spaceId: 's1', routine, date: '2026-12-02' });
+    await changePlan(id, 'i1', (i) => ({ ...asLadder(i, [3, 2, 1]), eachSide: true }));
+    await changePlan(id, 'i1', (i) => asStraight(i));
+    await changePlan(id, 'i1', (i) => ({ ...i, sets: 2 }));
+    for (const item of [await sessionItem(id), await routineItem()]) {
+      expect(isStraight(item)).toBe(true);
+      expect(item).toMatchObject({ sets: 2, rungs: [3, 2, 1], eachSide: true, rest: 60 });
+      expect(item.repsBySet).toBeUndefined();
+    }
+    expect((await db.workouts.get(older.id))!.items[0]).toEqual(older.items[0]);
+
+    // Back to rest between rungs: one set per rung again, and the rungs gone from both.
+    await changePlan(id, 'i1', (i) => asLadder(i, i.rungs!));
+    for (const item of [await sessionItem(id), await routineItem()]) {
+      expect(item).toMatchObject({ sets: 3, repsBySet: [3, 2, 1], eachSide: true, rest: 60 });
+      expect('rungs' in item).toBe(false);
+    }
+  });
+
+  it('logs one total a time through, even each side', async () => {
+    const id = await startWorkout({ spaceId: 's1', routine, date: '2026-12-02' });
+    await changePlan(id, 'i1', (i) => ({ ...asStraight(asLadder(i, [3, 2, 1])), eachSide: true, sets: 2 }));
+    const w = (await db.workouts.get(id))!;
+    const item = w.items[0];
+    expect(sidesOf(item)).toEqual([undefined]);
+
+    const entries = () => db.sets.where('workoutId').equals(id).toArray();
+    await saveSet(w, item, press, 1, { weight: 12, reps: 12 });
+    expect(setsDone(item, await entries())).toBe(1);
+    await saveSet(w, item, press, 2, { weight: 12, reps: 10 });
+    expect(setsDone(item, await entries())).toBe(2);
+    expect((await entries()).map((s) => s.id).sort()).toEqual([`${id}:i1:1`, `${id}:i1:2`]);
   });
 });

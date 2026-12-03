@@ -5,6 +5,7 @@
  */
 import type { RoutineItem } from '../db/schema';
 import { clock, type TimerSpec } from './timer';
+import { formatLabel, isStraight } from './method';
 
 /** Capital first letter, no full stop or semicolon at the end. */
 const tidy = (s: string): string => {
@@ -80,8 +81,12 @@ export function cueLines(text: string | undefined, dropRound = false): string[] 
     .filter((line) => line && !(dropRound && /^per round\b/i.test(line)));
 }
 
-/** The target without the load: "3 × 8", "5 sets: 1-2-3-4-5", "8–12 each side". */
-export function targetLine(item: Pick<RoutineItem, 'sets' | 'reps' | 'repsBySet' | 'eachSide'>): string {
+/**
+ * The target without the load: "3 × 8", "5 sets: 1-2-3-4-5", "8–12 each side". A ladder done
+ * straight through reads as its pill: "Ladder · 3 × 5→1 each side · rest 2:00".
+ */
+export function targetLine(item: Pick<RoutineItem, 'sets' | 'reps' | 'repsBySet' | 'rungs' | 'eachSide' | 'method' | 'rest'>): string {
+  if (isStraight(item)) return formatLabel(item);
   const parts: string[] = [];
   if (item.repsBySet?.length) parts.push(`${item.repsBySet.length} sets: ${item.repsBySet.join('-')}`);
   else if (item.sets && item.reps) parts.push(`${item.sets} × ${item.reps}`);

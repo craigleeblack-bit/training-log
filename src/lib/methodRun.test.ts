@@ -277,11 +277,11 @@ describe('AMRAP: the total saved as one set', () => {
   });
 
   it('asks before switching to or from AMRAP with something logged, as with the other formats', () => {
-    expect(savesAs('amrap')).toBe('total');
-    expect(savesAs('emom')).toBe('rounds');
-    expect(savesAs('intervals')).toBe('rounds');
-    expect(savesAs('sets')).toBe('sets');
-    expect(savesAs('ladder')).toBe('sets');
+    expect(savesAs({ method: { kind: 'amrap', seconds: 60 } })).toBe('total');
+    expect(savesAs({ method: emom })).toBe('rounds');
+    expect(savesAs({ method: { kind: 'intervals', work: 30, rest: 30, rounds: 3 } })).toBe('rounds');
+    expect(savesAs({})).toBe('sets');
+    expect(savesAs({ repsBySet: [3, 2, 1] })).toBe('sets');
   });
 
   it('steps the cap by 5 s under a minute, 15 s to 5 min, then a minute, within 0:05 and 30:00', () => {

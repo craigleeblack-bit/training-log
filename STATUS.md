@@ -391,9 +391,15 @@ pass and the build is clean. Not on the phone.
   one set, the total logged once ("Ladder · 3 × 5→1 each side"), rest only
   after the whole ladder. Two steps: logic with tests, then the sheet and
   the exercise screen. New optional field `RoutineItem.rungs`, no database
-  version; ladders already logged are untouched. Not built yet; don't build
-  it while another session edits `src/screens/SessionFlow.tsx` (rest timer
-  steps 2–3).
+  version; ladders already logged are untouched. **Step 1 built** 3
+  December on `further-development` (not published): `isStraight`,
+  `ladderTotal`, `asStraight`, the labels ("Ladder · 3 × 5→1 each side ·
+  rest 2:00"), History's "Ladder 5→1 each side · 3 × 30 @ 12 kg"
+  (`straightIn` carries the session's ladder into History, Last time and
+  the Claude context), one entry per set even each side, and `savesAs`
+  now reads the item, so switching between the two kinds with sets logged
+  asks first. 344 tests and the build pass. **Next:** step 2, the sheet
+  and the exercise screen.
 
 - **Six changes, planned 2 December 2026** (the owner answered every design
   question; answers are in each plan). Suggested order, small and

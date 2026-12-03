@@ -3,6 +3,8 @@ import type { ExerciseMethod, RoutineItem, SetEntry, Side, TimerPreset } from '.
 import {
   asLadder,
   asSets,
+  asStraight,
+  asTimed,
   firstLadder,
   formatFromTimer,
   formatLabel,
@@ -12,11 +14,15 @@ import {
   ladderLine,
   ladderReps,
   ladderShape,
+  ladderTotal,
+  isStraight,
   loggedLine,
   methodPhases,
   roundsDone,
+  savesAs,
 } from './method';
-import { methodIn } from '../db/queries';
+import { methodIn, straightIn } from '../db/queries';
+import { targetLine } from './prescription';
 
 // Made-up examples only: this repository is public.
 const plain: RoutineItem = { id: 'i1', exerciseId: 'squat', sets: 3, reps: '8', rest: 90 };
@@ -341,5 +347,108 @@ describe('loggedLine (History, Last time, Claude)', () => {
     expect(methodIn({ items: [items[1]] }, [untracked])).toEqual(emom);
     expect(methodIn(undefined, [entry(1, 15)])).toBeUndefined();
     expect(methodIn({ items }, [])).toBeUndefined();
+  });
+});
+
+// docs/plans/continuous-ladder.md: a ladder done straight through, all the rungs in one set.
+describe('a ladder done straight through', () => {
+  // Rest between rungs, as the sheet makes it today: 5 4 3 2 1, left and right, 2:00 rest.
+  const between: RoutineItem = { id: 'i4', exerciseId: 'press', sets: 5, repsBySet: [5, 4, 3, 2, 1], eachSide: true, rest: 120, load: '12 kg' };
+  const straight = asStraight(between);
+
+  it('reads as Ladder, and says which kind', () => {
+    expect(straight).toEqual({ id: 'i4', exerciseId: 'press', sets: 1, rungs: [5, 4, 3, 2, 1], eachSide: true, rest: 120, load: '12 kg' });
+    expect(formatOf(straight)).toBe('ladder');
+    expect(formatOf({ rungs: [3, 2, 1] })).toBe('ladder');
+    expect(formatOf({ rungs: [3] })).toBe('sets');
+    expect(isStraight(straight)).toBe(true);
+    expect(isStraight(between)).toBe(false);
+    expect(isStraight({ rungs: [3, 2, 1], method: { kind: 'amrap', seconds: 60 } })).toBe(false);
+  });
+
+  it('adds up the rungs, twice each side', () => {
+    expect(ladderTotal([5, 4, 3, 2, 1], true)).toBe(30);
+    expect(ladderTotal([1, 2, 3, 2, 1], true)).toBe(18);
+    expect(ladderTotal([5, 4, 3, 2, 1])).toBe(15);
+    expect(ladderTotal([3, 5, 7, 10], false)).toBe(25);
+  });
+
+  it('rest between → straight → rest between keeps the rungs, Each side and Rest', () => {
+    const back = asLadder(straight, straight.rungs!);
+    expect(back).toEqual(between);
+    expect('rungs' in back).toBe(false);
+  });
+
+  it('keeps the times through when the rungs change, and starts at 1 from rest between', () => {
+    const three = { ...straight, sets: 3 };
+    expect(asStraight(three, [4, 3, 2, 1])).toMatchObject({ sets: 3, rungs: [4, 3, 2, 1] });
+    expect(asStraight(between, [3, 2, 1]).sets).toBe(1);
+  });
+
+  it('back to Sets keeps the times through and takes the total as its reps', () => {
+    const out = asSets({ ...straight, sets: 3 });
+    expect(out).toEqual({ id: 'i4', exerciseId: 'press', sets: 3, reps: '30', eachSide: true, rest: 120, load: '12 kg' });
+    expect(formatLabel(out)).toBe('Sets · 3 × 30 each side · rest 2:00');
+  });
+
+  it('a timed format clears the rungs', () => {
+    const out = asTimed(straight, { kind: 'emom', every: 60, rounds: 4 });
+    expect('rungs' in out).toBe(false);
+    expect(formatOf(out)).toBe('emom');
+  });
+
+  it('saves one total each time through, so switching to or from it with sets logged asks', () => {
+    expect(savesAs(straight)).toBe('ladders');
+    expect(savesAs(between)).toBe('sets');
+    expect(savesAs(asSets(straight))).toBe('sets');
+  });
+
+  it('labels the pill, the routine lists and a tick-off target', () => {
+    const three = { ...straight, sets: 3 };
+    expect(formatLabel(three)).toBe('Ladder · 3 × 5→1 each side · rest 2:00');
+    expect(formatLabel({ ...three, eachSide: undefined, rest: undefined })).toBe('Ladder · 3 × 5→1');
+    expect(formatLabel({ sets: 2, rungs: [3, 5, 7, 10] })).toBe('Ladder · 2 × 3-5-7-10');
+    expect(itemLine(three)).toBe('Ladder · 3 × 5→1 each side · 12 kg');
+    expect(targetLine(three)).toBe('Ladder · 3 × 5→1 each side · rest 2:00');
+    // Rest between rungs reads as before.
+    expect(formatLabel(between)).toBe('Ladder · 5→1 each side');
+    expect(itemLine(between)).toBe('Ladder · 5→1 each side · 12 kg');
+    expect(targetLine(between)).toBe('5 sets: 5-4-3-2-1 · each side');
+  });
+
+  it('reads in History as the ladder, then its totals', () => {
+    const set = (setNo: number, reps: number, weight?: number): SetEntry => ({
+      id: `s${setNo}`,
+      workoutId: 'w1',
+      exerciseId: 'press',
+      itemId: 'i4',
+      date: '2026-01-05',
+      setNo,
+      reps,
+      weight,
+    });
+    const ladder = { rungs: [5, 4, 3, 2, 1], eachSide: true };
+    expect(loggedLine([set(1, 30, 12), set(2, 30, 12), set(3, 30, 12)], 'weight_reps', undefined, ladder)).toBe(
+      'Ladder 5→1 each side · 3 × 30 @ 12 kg',
+    );
+    expect(loggedLine([set(1, 30, 12), set(2, 30, 12), set(3, 26, 12)], 'weight_reps', undefined, ladder)).toBe(
+      'Ladder 5→1 each side · 12 kg × 30, 30, 26',
+    );
+    expect(loggedLine([set(1, 18), set(2, 18)], 'reps', undefined, { rungs: [1, 2, 3, 2, 1] })).toBe('Ladder 1→3→1 · 2 × 18');
+    expect(loggedLine([], 'weight_reps', undefined, ladder)).toBe('');
+  });
+
+  it('finds the straight ladder from the session copy the sets were logged against', () => {
+    const set: SetEntry = { id: 'x', workoutId: 'w1', exerciseId: 'press', itemId: 'i4', date: '2026-01-05', setNo: 1, reps: 30 };
+    expect(straightIn({ items: [straight] }, [set])).toEqual({ rungs: [5, 4, 3, 2, 1], eachSide: true });
+    expect(straightIn({ items: [between] }, [set])).toBeUndefined();
+    expect(straightIn(undefined, [set])).toBeUndefined();
+  });
+
+  it('leaves a ladder made before it exactly as it was', () => {
+    // As Edit routine does when an older ladder is opened and saved untouched.
+    const older: RoutineItem = { id: 'i2', exerciseId: 'press', sets: 5, repsBySet: [5, 4, 3, 2, 1], eachSide: true, load: '12 kg', rest: 60 };
+    expect(asLadder(older, older.repsBySet!)).toEqual(older);
+    expect(isStraight(older)).toBe(false);
   });
 });
