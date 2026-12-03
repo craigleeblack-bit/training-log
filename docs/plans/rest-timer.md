@@ -203,11 +203,17 @@ and a phone in a pocket.
 elsewhere) was not in this build's brief. Note for whoever builds it:
 `owner` on the timer is now taken by EMOM and Intervals runs
 (`src/lib/methodRun.ts`), so the rest needs its own field.
-- [ ] The running timer remembers which exercise started the rest (an
+- [x] The running timer remembers which exercise started the rest (an
   `owner` address stored with it in `timerContext.tsx`). When the rest
   ends and the app is elsewhere (another tab, the routine list), it goes
   back to that exercise. The choice is a pure function in `src/lib` with a
   test.
+  **Built 3 December 2026** (`src/lib/restReturn.ts` with its test,
+  `src/screens/RestReturn.tsx`). The rest has its own field, `returnTo`.
+  It stays put with a sheet open, while typing, on a route being recorded
+  or the gym pass; tapping the "Rest" pill goes back by hand. A rest
+  between two exercises has nowhere to go back to. Checked in the preview
+  at 375 px; not tried on the phone.
 - [x] With option B failing: stop and ask the owner which option to take
   (asked; option A chosen, above).
 

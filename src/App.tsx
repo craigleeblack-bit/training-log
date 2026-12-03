@@ -4,6 +4,7 @@ import { formatSeconds } from './db/queries';
 import { FeedbackProvider, Icon } from './ui';
 import { TimerProvider, useTimer } from './timerContext';
 import { MethodTicker } from './screens/MethodRun';
+import { RestReturn, useOpenRested } from './screens/RestReturn';
 import { TrackProvider, useDistanceUnit, useTrack } from './trackContext';
 import { formatDistance } from './lib/track';
 import Today from './screens/Today';
@@ -79,13 +80,20 @@ const PHONE_TABS = [
 function TimerPill() {
   const t = useTimer();
   const nav = useNavigate();
+  const openRested = useOpenRested();
   const { pathname } = useLocation();
   if (!t.active || !t.position || pathname === '/timer') return null;
   const phase = t.position.phase;
   // A stopwatch shows the time so far; everything else, the time left.
   const shown = phase?.open ? phase.seconds - t.position.remaining : Math.ceil(t.position.remaining);
+  // A rest between sets opens its exercise; any other timer opens the Timer tab.
+  const tap = () => {
+    if (t.returnTo) void openRested(t.returnTo);
+    else if (t.position?.done) t.stop();
+    else nav('/timer');
+  };
   return (
-    <button className="pill" onClick={() => (t.position?.done ? t.stop() : nav('/timer'))}>
+    <button className="pill" onClick={tap}>
       <span>{t.position.done ? `${t.name} done` : (phase?.label ?? t.name)}</span>
       {!t.position.done && <span>{formatSeconds(shown)}</span>}
     </button>
@@ -167,6 +175,7 @@ export default function App() {
           </div>
           <TimerPill />
           <MethodTicker />
+          <RestReturn />
           <TrackPill />
           <TabBar />
           </TrackProvider>

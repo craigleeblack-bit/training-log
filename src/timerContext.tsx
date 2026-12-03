@@ -21,6 +21,8 @@ interface TimerState {
    * tags the timer with its id, so its rounds are saved from this clock (`src/lib/methodRun.ts`).
    */
   owner?: string;
+  /** For a rest between sets: the address of the exercise to go back to (`src/lib/restReturn.ts`). */
+  returnTo?: string;
 }
 
 /** How the timer behaves, the same for every timer. */
@@ -61,9 +63,11 @@ interface TimerApi {
   laps: number[];
   /** The tag given at start, if any (see `TimerState.owner`). */
   owner: string | undefined;
+  /** The exercise a rest belongs to, if any (see `TimerState.returnTo`). */
+  returnTo: string | undefined;
   /** The phone would not keep the screen on while this timer runs: if it locks, the alarm may not sound. */
   wakeRefused: boolean;
-  start: (phases: Phase[], name: string, spec?: TimerSpec, owner?: string) => void;
+  start: (phases: Phase[], name: string, spec?: TimerSpec, owner?: string, returnTo?: string) => void;
   pause: () => void;
   resume: () => void;
   stop: () => void;
@@ -233,14 +237,14 @@ export function TimerProvider({ children }: { children: ReactNode }) {
   const wakeRefused = useWakeLock(running);
 
   const start = useCallback(
-    (phases: Phase[], name: string, spec?: TimerSpec, owner?: string) => {
+    (phases: Phase[], name: string, spec?: TimerSpec, owner?: string, returnTo?: string) => {
       if (!phases.length) return;
       lastIndex.current = 0;
       lastSecond.current = -1;
       halfDone.current = -1;
       if (prefs.sound) beep(1047, 200);
       if (prefs.voice) say(spoken(phases[0]));
-      setState({ name, phases, spec, banked: 0, resumedAt: Date.now(), laps: [], ...(owner ? { owner } : {}) });
+      setState({ name, phases, spec, banked: 0, resumedAt: Date.now(), laps: [], ...(owner ? { owner } : {}), ...(returnTo ? { returnTo } : {}) });
     },
     [prefs.sound, prefs.voice],
   );
@@ -323,6 +327,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       elapsed,
       laps: state?.laps ?? [],
       owner: state?.owner,
+      returnTo: state?.returnTo,
       wakeRefused,
       start,
       pause,

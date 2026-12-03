@@ -42,6 +42,7 @@ import { attachTimer, deleteWorkout, getSetting, setSetting, useAskClaude } from
 import { activityLabel, pictureOf, type ActivityKey } from '../lib/activities';
 import { routineFromWorkout } from '../lib/planning';
 import { ExercisePicture } from '../icons';
+import { exercisePath } from '../lib/restReturn';
 import { useTimer, useTimerPrefs } from '../timerContext';
 import { Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
 import { ExercisePicker } from './RoutineEdit';
@@ -1889,7 +1890,7 @@ export function ExerciseFlow({
     }
     const again = group.find((i) => (i.id === item.id ? more : !complete(i)));
     if (next.kind === 'done' || !again) return;
-    if (next.kind === 'rest') timer.start(countdownPhases(next.seconds), REST_TIMER);
+    if (next.kind === 'rest') timer.start(countdownPhases(next.seconds), REST_TIMER, undefined, undefined, exercisePath(w.id, again.id));
     setCurrentId(again.id);
   };
 

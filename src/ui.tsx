@@ -273,6 +273,9 @@ export function useBusy() {
 /** Sheets open now, oldest first. Only the last one (on top) answers the keyboard. */
 const openSheets: HTMLElement[] = [];
 
+/** A sheet is open over the page: not a moment to move the page underneath. */
+export const sheetOpen = (): boolean => openSheets.length > 0;
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
