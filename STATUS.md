@@ -76,8 +76,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    under ⓘ. Does anything you need feel too far away? This unblocks
    `exercise-methods.md`'s screen step.
 9. **New rest alarm and the pocket screen (`rest-timer.md` steps 2 and
-   3; built on `further-development`, not published until the owner says
-   so).** A few sets with music on:
+   3; published 3 December 2026 with the owner's say-so, `5ba7ef8`; the
+   run passed and the live site carries it; reopen the app once, Settings
+   should end "· 5ba7ef8").** A few sets with music on:
    - Does the alarm at the end of a rest sound right over the music:
      heard, but not obnoxious? (Settings' test card still has "Old beep",
      "Loud trial alarm" and "New alarm" to compare.)
@@ -412,8 +413,8 @@ pass and the build is clean. Not on the phone.
      goes black after 6 s untouched with the countdown large and dim; a
      tap only wakes it; a quiet line if the phone refuses to keep the
      screen on. Checked in the preview at 375 px, light and dark; 329
-     tests and the build pass. **Next:** the owner's say-so to publish,
-     then phone item 9. Step 3's "go back to the exercise" item and step 4
+     tests and the build pass. Published 3 December (`5ba7ef8`).
+     **Next:** phone item 9. Step 3's "go back to the exercise" item and step 4
      (remove the test card) are still to do.
   4. `choosing-routine-and-exercise.md` part A: spaces first on Today's "+"
      and Plan's day "+".
