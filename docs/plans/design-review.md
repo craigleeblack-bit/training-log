@@ -262,11 +262,29 @@ whole session on the phone.
 
 ### 4. Week and Plan
 
-- [ ] Week: `--text-title` header; day labels line up with the middle of
+- [x] Week: `--text-title` header; day labels line up with the middle of
   their block; Rest as a `.note`-styled line.
-- [ ] Plan: pieces on `--r-md`; "Programmes" under its own label rather
+- [x] Plan: pieces on `--r-md`; "Programmes" under its own label rather
   than "Routines"; the space rows as a `.list`.
-- [ ] Edit routine: the "needs kit" warning as a warning `.note`.
+- [x] Edit routine: the "needs kit" warning as a warning `.note`.
+
+*Built 3 December 2026.* Week's whole section is on the tokens: the title
+28/700, the range and half-width names 14, blocks on `--r-lg`. Each row
+centres its day label (`align-items: center`), so the label sits on the
+middle of its block however tall the block grows; the date always takes a
+30 px circle, filled only for today. Rest is a grey note strip (`--surface-2`,
+`--r-md`, 12 × 16, 20 px icon), one per empty day. Plan on the phone:
+pieces and the week card on the tokens; the space folds keep their unfold
+behaviour but now use the list card's measurements (52 px rows, 12 × 16,
+hairlines between). Programmes left the folds for a section of their own
+(label with a "+", then a `.list` of programmes with progress or
+"Active"; with none, a note: "Optional: a plan that changes week by
+week."). The wide workspace is unchanged (out of scope). Edit routine's
+kit warning is `Note warn` with the info icon, on the phone and in the wide
+workspace; `.kit-warning` is gone. Checked at 375 px, light and dark
+(Week, Plan with a space open and with and without a programme, Edit
+routine with a missing-kit exercise) and the warning at 1200 px; 323 tests
+and the build pass.
 
 ### 5. Timer, Review, Library, Settings
 

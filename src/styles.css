@@ -3142,20 +3142,21 @@ button {
 
 /* ── Plan on the phone: the week as jigsaw pieces ───────────
    Each day is a grey label piece, then a tinted piece per routine whose
-   round tab plugs into the piece before it, then a dashed "+". */
+   round tab plugs into the piece before it, then a dashed "+". Pieces on
+   --r-md, the card on --r-lg (design review step 4). */
 .jig-week {
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* rows never grow wider than the card */
-  gap: 6px;
-  padding: 10px;
-  border-radius: 22px;
+  gap: var(--sp-2);
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .jig-day {
   display: flex;
-  gap: 4px;
+  gap: var(--sp-1);
   min-height: 48px;
 }
 
@@ -3164,7 +3165,7 @@ button {
   flex-wrap: wrap;
   flex: 1;
   min-width: 0;
-  gap: 6px 4px;
+  gap: var(--sp-2) var(--sp-1);
 }
 
 .jig-label {
@@ -3172,10 +3173,10 @@ button {
   place-items: center;
   width: 52px;
   flex: none;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
 }
 
@@ -3184,13 +3185,13 @@ button {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
   flex: 1 1 96px; /* two fit on a line; a third goes to the next */
   min-width: 0;
   min-height: 48px;
-  padding: 0 10px 0 12px;
+  padding: 0 var(--sp-2) 0 var(--sp-3);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--tint);
   color: var(--ink);
   text-align: left;
@@ -3221,8 +3222,8 @@ button {
 
 .jig-name {
   min-width: 0;
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3236,7 +3237,7 @@ button {
   flex: none;
   padding: 0;
   border: 1.5px dashed var(--edge);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: none;
   color: var(--muted);
 }
@@ -3256,25 +3257,28 @@ button {
   height: 18px;
 }
 
-/* ── Plan on the phone: routines folded into their spaces ─── */
+/* ── Plan on the phone: routines folded into their spaces ───
+   The spaces are rows of a list card (the .list measurements: 52 px rows,
+   12 × 16 padding, hairlines between); the open one unfolds in place. */
 .fold-list {
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
-.fold {
-  border-bottom: 1px solid var(--line);
+.fold + .fold,
+.fold + .fold-new {
+  border-top: 1px solid var(--line);
 }
 
 .fold-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   width: 100%;
-  min-height: 60px;
-  padding: 0 16px;
+  min-height: var(--row-min);
+  padding: var(--sp-3) var(--sp-4);
   border: 0;
   background: none;
   color: var(--ink);
@@ -3291,12 +3295,12 @@ button {
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 11px;
+  border-radius: var(--r-md);
   background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
   color: var(--tone, var(--accent));
 }
 
-/* Programmes, "No space" and New space: grey, not a space colour. */
+/* "No space" and New space: grey, not a space colour. */
 .fold-ico.plain {
   background: var(--surface-2);
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
@@ -3310,13 +3314,13 @@ button {
 .fold-name {
   flex: 1;
   min-width: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
 .fold-count {
-  font-size: 0.94rem;
+  font-size: var(--text-small);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -3339,18 +3343,18 @@ button {
 .fold-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  padding: 0 12px 12px;
+  gap: var(--sp-2);
+  padding: 0 var(--sp-3) var(--sp-3);
 }
 
-/* A routine (or programme) inside an open space: its name and its days. */
+/* A routine inside an open space: its name and its days. */
 .fold-item {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-3);
   min-height: 48px;
-  padding: 6px 14px;
-  border-radius: 12px;
+  padding: var(--sp-2) var(--sp-4);
+  border-radius: var(--r-md);
   background: var(--bg);
   color: var(--ink);
 }
@@ -3362,15 +3366,15 @@ button {
 .fi-name {
   flex: 1;
   min-width: 0;
-  font-size: 0.94rem;
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--weight-regular);
   overflow-wrap: anywhere;
 }
 
 .fi-meta {
   flex: none;
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -3378,20 +3382,29 @@ button {
   color: var(--ok-ink);
 }
 
+/* Programmes, in their own list card under their own label. */
+.prog-list > a {
+  color: var(--ink);
+}
+
+.prog-list > a > .ico {
+  color: var(--faint);
+}
+
 /* The dashed "+" (a new routine already in this space) and the way into the space itself. */
 .fold-tail {
   display: flex;
-  gap: 6px;
+  gap: var(--sp-2);
 }
 
 .fold-add {
   display: grid;
   place-items: center;
   flex: 1;
-  height: 44px;
+  height: var(--tap);
   padding: 0;
   border: 1.5px dashed var(--edge);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: none;
   color: var(--muted);
 }
@@ -3399,10 +3412,10 @@ button {
 .fold-space {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   flex: none;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--bg);
   color: var(--muted);
 }
@@ -3419,7 +3432,7 @@ button {
 }
 
 .fold-new .fold-name {
-  font-weight: 500;
+  font-weight: var(--weight-regular);
   color: var(--muted);
 }
 
@@ -3712,13 +3725,6 @@ button {
   font-weight: 600;
 }
 
-.kit-warning {
-  margin-top: -4px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: var(--warn-ink);
-}
-
 .kit-filter {
   justify-self: start;
   padding: 0;
@@ -3930,20 +3936,21 @@ button {
   }
 }
 
-/* ── The week: one row per day, a straight block per routine ── */
+/* ── The week: one row per day, a straight block per routine ──
+   Sizes from src/tokens.css (design review step 4). */
 .week-head .titles {
   gap: 0;
 }
 
 .week-head h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
-  line-height: 1.15;
+  line-height: var(--leading-tight);
 }
 
 .week-range {
-  font-size: 0.88rem;
+  font-size: var(--text-small);
   color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3954,13 +3961,13 @@ button {
 .week-arrows {
   display: flex;
   flex: none;
-  border-radius: 22px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .week-arrows .icon-btn {
-  border-radius: 22px;
+  border-radius: var(--r-pill);
 }
 
 .week-arrows .icon-btn .ico {
@@ -3969,21 +3976,23 @@ button {
 }
 
 .week-hint {
-  font-size: 0.94rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
 .week-rows {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
-/* A day: its short name and date on the left, its blocks (or "Rest") on the right. */
+/* A day: its short name and date on the left, its blocks (or "Rest") on the
+   right. The label is centred on the row, so it lines up with the middle of
+   its block however tall the block grows. */
 .wk-row {
   display: grid;
   grid-template-columns: 48px minmax(0, 1fr);
-  gap: 8px;
-  align-items: stretch;
+  gap: var(--sp-2);
+  align-items: center;
 }
 
 .wk-date {
@@ -3991,15 +4000,20 @@ button {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  gap: 2px; /* the day and its date read as one label */
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
 .wk-date b {
-  font-size: 1.06rem;
-  font-weight: 600;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -4010,41 +4024,36 @@ button {
 
 /* Today: the name in ink and the date in a filled circle. */
 .wk-row.today .wk-date {
-  font-weight: 700;
   color: var(--ink);
 }
 
 .wk-row.today .wk-date b {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
   background: var(--accent);
   color: var(--accent-ink);
-  font-size: 0.94rem;
+  font-size: var(--text-small);
 }
 
+/* Nothing on: "Rest" as a note (information, not an action). */
 .wk-rest-line {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  align-self: center;
-  padding: 0 14px;
-  font-size: 0.88rem;
-  font-weight: 500;
+  gap: var(--sp-3);
+  min-height: var(--row-min);
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
 .wk-rest-line .ico {
-  width: 18px;
-  height: 18px;
+  width: var(--icon-note);
+  height: var(--icon-note);
 }
 
 .wk-blocks {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 
 .wk-blocks.two {
@@ -4056,18 +4065,18 @@ button {
 .wk-block {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   min-height: 60px;
-  padding: 8px 14px;
+  padding: var(--sp-2) var(--sp-4);
   border: 1.5px solid var(--tone, var(--accent));
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   color: var(--ink);
 }
 
 .wk-blocks.two .wk-block {
-  gap: 10px;
-  padding: 8px 12px;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
 }
 
 .wk-block:active {
@@ -4092,8 +4101,8 @@ button {
 .wk-block b {
   flex: 1;
   min-width: 0;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -4105,7 +4114,7 @@ button {
   -webkit-line-clamp: 2;
   overflow: hidden;
   overflow-wrap: break-word;
-  font-size: 0.94rem;
+  font-size: var(--text-small);
 }
 
 .wk-block.done {
@@ -4120,7 +4129,7 @@ button {
 }
 
 .wk-block.skipped b {
-  font-weight: 500;
+  font-weight: var(--weight-regular);
 }
 
 .wk-block.skipped .wb-ico {

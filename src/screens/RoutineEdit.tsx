@@ -6,7 +6,7 @@ import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCat
 import { linkAbove, normaliseGroups, updateRoutine } from '../lib/logging';
 import { routineCopy } from '../lib/planning';
 import { kitList, missingIn } from '../lib/equipment';
-import { Chips, Field, Icon, IconPicker, Page, SectionTitle, Sheet, useFeedback } from '../ui';
+import { Chips, Field, Icon, IconPicker, Note, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { activityLabel, guessActivity, knownActivity, pictureOf } from '../lib/activities';
 import { ACTIVITY_OPTIONS, ActivityIcon, ExercisePicture } from '../icons';
 import RoutineTable from './RoutineTable';
@@ -364,10 +364,11 @@ export default function RoutineEdit({
       </div>
     </div>
   );
+  // A warning note (design review step 4), not a line of coloured text.
   const kitWarning = impossible > 0 && (
-    <p className="kit-warning">
+    <Note warn icon={Icon.info}>
       {impossible} exercise{impossible === 1 ? ' needs' : 's need'} kit {space?.name} does not have. They are marked below.
-    </p>
+    </Note>
   );
   // The routine's icon: the one picked, or a guess from its name.
   const activity = knownActivity(routine.activity) ?? guessActivity(routine.name, space?.name);

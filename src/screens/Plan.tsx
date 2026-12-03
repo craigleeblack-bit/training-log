@@ -8,7 +8,7 @@ import { activityOf, spaceIconOf } from '../lib/activities';
 import { movedDay, routinesByDay, withDay } from '../lib/planning';
 import { makeFullRoutine, newProgramme, newRoutine, newSingleRoutine, takeOffDay } from '../actions';
 import { ActivityIcon, SpaceIcon } from '../icons';
-import { Icon, Page, SectionTitle, Sheet, useFeedback } from '../ui';
+import { Icon, Note, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { SpaceForm, SpacesSection } from './Spaces';
 import { displayColour } from '../lib/colours';
 import { ExercisePicker } from './RoutineEdit';
@@ -250,21 +250,18 @@ function Fold({
   );
 }
 
-/** Routines folded into their spaces, then programmes folded the same way. One open at a time. */
+/**
+ * Routines folded into their spaces, one open at a time, then "New space". Programmes have their
+ * own section under their own label (`ProgrammeList`, design review step 4).
+ */
 function FoldedLists({
   spaces,
   routines,
-  programmes,
-  workouts,
   onNewRoutine,
-  onNewProgramme,
 }: {
   spaces: Space[];
   routines: Routine[];
-  programmes: Programme[];
-  workouts: Workout[];
   onNewRoutine: (spaceId: string) => void;
-  onNewProgramme: () => void;
 }) {
   const [open, setOpen] = useState<string | undefined>(lastOpen);
   const [newSpace, setNewSpace] = useState(false);
@@ -315,27 +312,30 @@ function FoldedLists({
           {orphans.map(routineRow)}
         </Fold>
       )}
-      <Fold id="programmes" open={open === 'programmes'} onToggle={toggle} name="Programmes" count={programmes.length} iconEl={Icon.chart}>
-        {programmes.map((p) => {
-          const prog = programmeProgress(p, workouts);
-          return (
-            <Link key={p.id} to={`/programme/${p.id}`} className="fold-item">
-              <span className="fi-name">{p.name}</span>
-              <span className={`fi-meta${p.active ? ' ok' : ''}`}>{p.active ? 'Active' : `${prog.done} of ${prog.total}`}</span>
-            </Link>
-          );
-        })}
-        <div className="fold-tail">
-          <button type="button" className="fold-add" aria-label="New programme" onClick={onNewProgramme}>
-            {Icon.plus}
-          </button>
-        </div>
-      </Fold>
       <button type="button" className="fold-head fold-new" onClick={() => setNewSpace(true)}>
         <span className="fold-ico plain">{Icon.plus}</span>
         <span className="fold-name">New space</span>
       </button>
       {newSpace && <SpaceForm onClose={() => setNewSpace(false)} />}
+    </div>
+  );
+}
+
+/** The programmes on the phone: one list card, each with its progress or "Active". */
+function ProgrammeList({ programmes, workouts }: { programmes: Programme[]; workouts: Workout[] }) {
+  if (!programmes.length) return <Note>Optional: a plan that changes week by week.</Note>;
+  return (
+    <div className="list prog-list">
+      {programmes.map((p) => {
+        const prog = programmeProgress(p, workouts);
+        return (
+          <Link key={p.id} to={`/programme/${p.id}`}>
+            <span className="fi-name">{p.name}</span>
+            <span className={`fi-meta${p.active ? ' ok' : ''}`}>{p.active ? 'Active' : `${prog.done} of ${prog.total}`}</span>
+            {Icon.chevRight}
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -468,12 +468,19 @@ export default function PlanScreen({
         <FoldedLists
           spaces={spaces}
           routines={sortedRoutines}
-          programmes={sortedProgrammes}
-          workouts={workouts}
           // A space's own "+" already knows the space, so nothing is asked.
           onNewRoutine={(spaceId) => void create({ kind: 'routine' }, spaceId)}
-          onNewProgramme={() => make({ kind: 'programme' })}
         />
+        <SectionTitle
+          action={
+            <button className="add" aria-label="New programme" onClick={() => make({ kind: 'programme' })}>
+              {Icon.plus}
+            </button>
+          }
+        >
+          Programmes
+        </SectionTitle>
+        <ProgrammeList programmes={sortedProgrammes} workouts={workouts} />
         {sheets}
       </Page>
     );
