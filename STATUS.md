@@ -26,8 +26,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    - Lock the phone through round 2, unlock after: are all rounds there?
    - Tap a round's dot afterwards and change its reps.
    - The complex with its old EMOM timer: does it open on EMOM by itself?
-3. **Try an AMRAP (built 3 December 2026 on `further-development`, not
-   published: it reaches the phone only once the owner says to publish).**
+3. **Try an AMRAP (published 3 December 2026 with the owner's say-so,
+   `4965c22`; the run passed and the live site carries it; reopen the app
+   once, Settings should end "· 4965c22").**
    A few minutes:
    - On any weights exercise, tap the line under the name, choose AMRAP and
      set the Time cap to 1:00. Is "Start AMRAP · 1:00" clear?
