@@ -53,7 +53,12 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    the middle of its row; on Plan, Programmes has its own heading under
    the spaces; an exercise needing kit the space lacks shows a tinted
    warning box in Edit routine. Does any of it look off?
-6. **Design review step 3, the doing screens (published; reopen the app
+6. **Design review step 5, Timer, Review, Library, Settings (built 3
+   December 2026 on `further-development`, not published: needs the
+   owner's say-so).** A minute: Timer's New tiles are two to a row and
+   "Countdown" fits; Review shows no "–" tiles; Library's empty sections
+   are grey notes; Settings' fields look the same as elsewhere.
+7. **Design review step 3, the doing screens (published; reopen the app
    once, Settings should end "· 7bf3717").** A whole
    session: Today's card (start one, come back: ringed play button and
    "In progress"); the routine list and its "⋯"; on the exercise screen,
@@ -61,23 +66,23 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    weight with the small ones, and find Sets, Rest, the note and Last time
    under ⓘ. Does anything you need feel too far away? This unblocks
    `exercise-methods.md`'s screen step.
-7. **Rest alarm test, the rest of it (published).** First results are in
+8. **Rest alarm test, the rest of it (published).** First results are in
    `docs/plans/rest-timer.md` (music never dipped; the beep is barely
    heard; the new alarm is clearer but a bit much). Still needed for step
    3: with the phone **locked** straight after the tap, did the
    notification show on the lock screen, did tapping it open the app, how
    late did the card say each went off, and the same with "In 3 min".
-8. **One-exercise sessions and the weight (published; reopen the app
+9. **One-exercise sessions and the weight (published; reopen the app
    once, Settings should end "· 0f078d7").** Today's
    card for a single exercise (or a one-exercise routine) opens the
    exercise itself; "Finish exercise" finishes the session and ticks the
    card. Change a set's weight, go back and in again: it stays. Log a set
    at a new weight: the next set offers that weight.
-9. **Routine changed by the day** (published): checklist under Next.
-10. **Version line and no quick session** (published): Settings ends with
+10. **Routine changed by the day** (published): checklist under Next.
+11. **Version line and no quick session** (published): Settings ends with
    the version; Today's "+" opens on Single exercise; an old quick session
    still opens from History.
-11. **Design review step 1** (published): Settings, the big titles, cards in
+12. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
 ## Published 2 December 2026 (commit `0f078d7`): fixes from the owner's phone report
@@ -440,8 +445,8 @@ pass and the build is clean. Not on the phone.
   too far away. **Step 3** (the doing screens) built 2 December 2026 on
   `further-development` and published the same day (`7bf3717`, see "In
   progress"). **Step 4** (Week and Plan) built and published 3 December
-  2026 (`eca1481`). **Next:** step 5 (Timer, Review, Library, Settings),
-  then step 6 (the sweep).
+  2026 (`eca1481`). **Step 5** (Timer, Review, Library, Settings) built 3 December
+  2026, not yet published. **Next:** step 6 (the sweep).
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`):
   **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`

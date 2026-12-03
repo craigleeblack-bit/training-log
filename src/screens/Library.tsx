@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, uid, type Note, type NoteKind } from '../db/schema';
 import { useAskClaude } from '../actions';
-import { Field, Icon, Page, SectionTitle, Sheet, useFeedback } from '../ui';
+import { Field, Icon, Note as InfoNote, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 
 /** Turns bare http(s) addresses into links; everything else stays text. */
 function linkify(text: string): ReactNode[] {
@@ -119,35 +119,41 @@ export function Library() {
         </button>
       </div>
 
+      {/* An empty section is a note saying what goes there, not an empty card (design review step 5). */}
       <SectionTitle action={<button onClick={() => setAdding('note')}>+ Add</button>}>My notes</SectionTitle>
-      <div className="card flush">
-        {mine.map((n) => (
-          <Link key={n.id} to={`/note/${n.id}`} className="row">
-            <div className="grow">
-              <div className="title">{n.title}</div>
-            </div>
-            {Icon.chevRight}
-          </Link>
-        ))}
-        {!mine.length && <div className="empty">Protocols and reminders to keep to hand.</div>}
-      </div>
+      {mine.length ? (
+        <div className="card flush">
+          {mine.map((n) => (
+            <Link key={n.id} to={`/note/${n.id}`} className="row">
+              <div className="grow">
+                <div className="title">{n.title}</div>
+              </div>
+              {Icon.chevRight}
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <InfoNote>Protocols and reminders to keep to hand.</InfoNote>
+      )}
 
       <SectionTitle action={<button onClick={() => setAdding('book')}>+ Add</button>}>Books and resources</SectionTitle>
-      <div className="card flush">
-        {books.map((n) => (
-          <Link key={n.id} to={`/note/${n.id}`} className="row">
-            <div className="grow">
-              <div className="title">{n.title}</div>
-              {n.author && <div className="sub">{n.author}</div>}
-            </div>
-            {Icon.chevRight}
-          </Link>
-        ))}
-        {!books.length && <div className="empty">List books from your Claude Project to ask about them here.</div>}
-      </div>
-      <p className="sub">
+      {books.length > 0 && (
+        <div className="card flush">
+          {books.map((n) => (
+            <Link key={n.id} to={`/note/${n.id}`} className="row">
+              <div className="grow">
+                <div className="title">{n.title}</div>
+                {n.author && <div className="sub">{n.author}</div>}
+              </div>
+              {Icon.chevRight}
+            </Link>
+          ))}
+        </div>
+      )}
+      <InfoNote icon={Icon.info}>
+        {books.length ? '' : 'List books from your Claude Project to ask about them here. '}
         The books live in your Claude Project, not in this app.
-      </p>
+      </InfoNote>
 
       {adding && <NoteForm kind={adding} onClose={() => setAdding(undefined)} />}
     </Page>
@@ -165,7 +171,7 @@ export function NoteScreen() {
   if (!note) {
     return (
       <Page title="Library" back="/library">
-        <div className="empty">This item no longer exists.</div>
+        <InfoNote>This item no longer exists.</InfoNote>
       </Page>
     );
   }
@@ -193,7 +199,8 @@ export function NoteScreen() {
       }
     >
       {note.author && <p className="muted" style={{ marginTop: -8 }}>{note.author}</p>}
-      {note.body.trim() && <div className="card note-body">{renderBody(note.body)}</div>}
+      {/* The note's text, as a note: information to read, not an action. */}
+      {note.body.trim() && <div className="note note-body">{renderBody(note.body)}</div>}
       <button className="btn primary" onClick={() => ask(() => context)}>
         Ask Claude about this
       </button>

@@ -592,14 +592,15 @@ button {
 }
 
 /* ── Forms ───────────────────────────────────────────────── */
+/* A labelled field. Label and input sizes on the tokens (design review step 5). */
 .field {
   display: grid;
-  gap: 5px;
+  gap: var(--sp-1);
 }
 
 .field > span {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -608,10 +609,10 @@ button {
 .field select,
 .field textarea {
   width: 100%;
-  min-height: 44px;
-  padding: 9px 12px;
+  min-height: var(--tap);
+  padding: var(--sp-2) var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface);
   outline: none;
 }
@@ -693,12 +694,12 @@ button {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--muted);
-  font-size: 0.76rem;
-  font-weight: 620;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
 }
 
@@ -1014,13 +1015,13 @@ button {
 
 .num input {
   width: 100%;
-  min-height: 44px;
-  padding: 8px 34px 8px 10px;
+  min-height: var(--tap);
+  padding: var(--sp-2) 34px var(--sp-2) var(--sp-3); /* 34 px on the right leaves room for the unit */
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: var(--surface);
-  font-size: 1.05rem;
-  font-weight: 560;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   outline: none;
 }
@@ -1031,7 +1032,7 @@ button {
 
 .num input::placeholder {
   color: var(--faint);
-  font-weight: 450;
+  font-weight: var(--weight-regular);
 }
 
 .num span {
@@ -1039,7 +1040,7 @@ button {
   right: 9px;
   top: 50%;
   transform: translateY(-50%);
-  font-size: 0.74rem;
+  font-size: var(--text-label);
   color: var(--muted);
   pointer-events: none;
 }
@@ -1463,30 +1464,36 @@ button {
   color: var(--ink);
 }
 
+/* Review's totals: two to a row, cards on the tokens. An odd one out at the
+   end spans the row, so there is never a lone tile (design review step 5). */
 .stat-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--sp-3);
 }
 
 .stat {
   display: grid;
-  gap: 2px;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  gap: var(--sp-1);
+  padding: var(--sp-4);
+  border-radius: var(--r-lg);
   background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.stat-grid > .stat:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 
 .stat b {
-  font-size: 1.4rem;
-  font-weight: 680;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
 .stat small {
-  font-size: 0.8rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -1820,24 +1827,25 @@ button {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
-.note-body {
+.note.note-body {
+  display: block;
   white-space: pre-wrap;
-  font-size: 0.97rem;
+  font-size: var(--text-body); /* read in full, so body size rather than a note's small type */
 }
 
 .note-body h3 {
-  margin: 14px 0 4px;
-  font-size: 1rem;
-  font-weight: 650;
+  margin: var(--sp-3) 0 var(--sp-1);
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
 }
 
 .note-body ul {
-  margin: 4px 0;
-  padding-left: 20px;
+  margin: var(--sp-1) 0;
+  padding-left: var(--sp-5);
 }
 
 .note-body p {
-  margin: 6px 0;
+  margin: var(--sp-2) 0;
 }
 
 /* Links are ink with an underline; there is no separate link colour. */
@@ -3801,31 +3809,33 @@ button {
 }
 
 /* Saved timers: kind icon, name and a short summary; tap to edit, play to start. */
+/* The list card's measurements (design review step 5): 52 px rows at least,
+   16 px in from the edges, hairlines between. */
 .saved-timers {
-  padding: 4px 0;
+  padding: 0;
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--r-lg);
 }
 
 .st-row {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-right: 12px;
+  gap: var(--sp-1);
+  padding-right: var(--sp-3);
 }
 
 .st-row + .st-row {
-  border-top: 1px solid var(--surface-2);
+  border-top: 1px solid var(--line);
 }
 
 .st-open {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-3);
   flex: 1;
   min-width: 0;
-  min-height: 64px;
-  padding: 8px 8px 8px 16px;
+  min-height: var(--row-min);
+  padding: var(--sp-3) var(--sp-2) var(--sp-3) var(--sp-4);
   border: 0;
   background: none;
   color: var(--ink);
@@ -3843,7 +3853,7 @@ button {
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 11px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
 }
@@ -3859,21 +3869,21 @@ button {
 }
 
 .st-text b {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
 .st-text small {
-  font-size: 0.82rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
 .st-play {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: var(--tap);
+  height: var(--tap);
   flex: none;
   padding: 0;
   border: 0;
@@ -3893,25 +3903,26 @@ button {
   fill: currentColor;
 }
 
-/* New: four equal tiles, each opening the new-timer form for its kind. */
+/* New: a tile per kind, two to a row, the icon beside its label so every
+   label fits at body size ("Countdown" was cramped in a quarter). */
 .new-timers {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3);
 }
 
 .nt-tile {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  min-height: 84px;
-  padding: 8px 2px;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 56px;
+  padding: var(--sp-3) var(--sp-4);
   border: 0;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
   color: var(--ink);
+  text-align: left;
 }
 
 .nt-tile:active {
@@ -3925,15 +3936,10 @@ button {
 }
 
 .nt-tile span {
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-/* A small phone: "Countdown" still fits its quarter of the width. */
-@media (max-width: 359px) {
-  .nt-tile span {
-    font-size: 0.72rem;
-  }
+  min-width: 0;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  overflow-wrap: anywhere;
 }
 
 /* ── The week: one row per day, a straight block per routine ──

@@ -68,11 +68,13 @@ export function ProgressBody() {
     .filter((x): x is NonNullable<typeof x> => !!x)
     .sort((a, b) => Number(b.fresh) - Number(a.fresh) || b.top.date.localeCompare(a.top.date));
 
+  // A stat with nothing behind it (no effort logged, nothing lifted, no route) is left out rather
+  // than shown as "–" (design review step 5). An odd one out spans the row (styles.css).
   const tiles = [
     { value: String(s.sessions), label: 'Sessions' },
     { value: formatMinutes(s.minutes), label: 'Training time' },
-    { value: s.avgRpe != null ? s.avgRpe.toFixed(1) : '–', label: 'Average RPE' },
-    { value: s.volume ? formatVolume(s.volume) : '–', label: 'Volume lifted' },
+    ...(s.avgRpe != null ? [{ value: s.avgRpe.toFixed(1), label: 'Average RPE' }] : []),
+    ...(s.volume ? [{ value: formatVolume(s.volume), label: 'Volume lifted' }] : []),
     ...(s.metres ? [{ value: formatDistance(s.metres, unit), label: 'Distance tracked' }] : []),
     { value: `${s.streak} week${s.streak === 1 ? '' : 's'}`, label: 'In a row' },
   ];

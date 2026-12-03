@@ -288,11 +288,38 @@ and the build pass.
 
 ### 5. Timer, Review, Library, Settings
 
-- [ ] Timer: saved timers as a `.list`; "New" tiles fit their labels.
-- [ ] Review: stat tiles on one grid with no orphan; a stat with no data
+- [x] Timer: saved timers as a `.list`; "New" tiles fit their labels.
+- [x] Review: stat tiles on one grid with no orphan; a stat with no data
   ("–") is left out.
-- [ ] Library: notes and empty states as `.note`.
-- [ ] Settings: `--text-heading` title; cards on the tokens.
+- [x] Library: notes and empty states as `.note`.
+- [x] Settings: `--text-heading` title; cards on the tokens.
+
+*Built 3 December 2026.* Small decisions:
+- **Timer:** the saved timers keep their own markup (a row with an edit
+  button and a play button) but take the list card's measurements (52 px
+  rows, 12 × 16, hairlines in `--line`). The New tiles are two to a row
+  with the icon beside the label, at body size, so "Countdown" fits on any
+  phone; the small-phone shrink rule is gone.
+- **Review:** Average RPE and Volume lifted are left out when there is
+  nothing behind them (Distance already was). Any odd last tile spans the
+  row (`.stat-grid > .stat:last-child:nth-child(odd)`), so no lone tile.
+  Tiles are cards now (shadow, no border), values 20/700, labels 14.
+- **Library:** an empty "My notes" is a note saying what goes there, not
+  an empty card; "Books and resources" ends with one info note (with the
+  "list books" hint while there are none). A note's own page shows its
+  text in a `.note` box, at body size since it is read in full. The
+  `Note` component is imported as `InfoNote` there, as the database has
+  a `Note` type.
+- **Settings:** the title and cards were already on the tokens (step 1).
+  What was off-scale on it were shared form parts, now on the tokens
+  everywhere: field labels 14/600, inputs and number fields `--r-md`
+  with body-size text (number fields 600), the unit 12, badges 12/600.
+  The Rest alarm test card is left alone (it is temporary); its `.seg`
+  buttons are for the sweep.
+Checked at 375 px, light and dark: Timer with a saved timer, Review (four
+tiles, no "–"), Library empty and with a note, a note's page, Settings top
+and bottom (measured: type 12/14/16/20, weights 400/600, corners 8/12/16/
+pill, outside the alarm card); 323 tests and the build pass.
 
 ### 6. Sweep
 
