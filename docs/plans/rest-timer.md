@@ -119,16 +119,46 @@ reported: heard it? music paused or dipped? how late? Results go here.
 
 ### 2. Clearer sounds and the Rest button
 
-- [ ] A new end-of-rest alarm: three rising bursts, repeated twice (about
+- [x] A new end-of-rest alarm: three rising bursts, repeated twice (about
   2 seconds), a tone with more bite than a sine (square or triangle,
   filtered), near full volume; the 3-2-1 pips lower and distinct; a longer
   vibration. Same for every timer's finish, so Timer tab timers gain too.
-- [ ] The Log button reads **Rest** when a rest follows (else **Log**). If
+- [x] The Log button reads **Rest** when a rest follows (else **Log**). If
   design review step 3 is built first, this goes in its new Log button.
   *Design review step 3 was built first (2 December 2026):* the button's
   words come from one function, `logLabel` in `src/screens/SessionFlow.tsx`;
   what follows ("then rest 1:00") is `nextNote`, shown on the button's
   right. Relabel there, and drop the right-hand note if "Rest" says it.
+
+**Built 3 December 2026** (`src/sounds.ts`, `src/timerContext.tsx`,
+`src/lib/afterSet.ts` with its test, `src/screens/SessionFlow.tsx`):
+- **The alarm** (`finishChime`, every timer's finish): the trial's three
+  rising bursts played twice, now mostly a **triangle wave** (0.6) with a
+  little square (0.15) for bite, through a 2500 Hz filter. Louder than the
+  old sine at 0.35, softer than the trial's square at 0.9. Longer vibration
+  (400-150-400-150-800 ms).
+- **3-2-1 pips:** a lower triangle note (494 Hz, 0.5), so they are not
+  mistaken for the alarm. **Round-to-round note** (work / rest begins): a
+  triangle note at 0.55, louder than before.
+- **The spoken voice:** it was already at the most a web page can ask for
+  (volume 1; the phone's own volume decides the rest). It used to start at
+  the same moment as the round-change note, which could mask its first
+  word; it now waits 0.35 s for the note to finish. If it is still missed,
+  the louder round-change note carries the change on its own.
+- **The alarm test card** (still in Settings until step 4) now offers "Old
+  beep", "Loud trial alarm" and "New alarm" side by side, so the owner can
+  compare them over music.
+- **The button:** reads **Rest** when logging the set starts a rest, with
+  no note on its right (its spoken label says "Log set 1 and rest 1:00");
+  **Log** otherwise (last set, no rest set, a finished session); "Log,
+  left · then right" on a first side; "Log · then Pull-ups" in a superset.
+  One rule, `whatFollows` in `src/lib/afterSet.ts`, decides both the words
+  and whether a rest actually starts, so they cannot disagree.
+
+Checked in the dev preview at 375 px: "Log" with no rest, "Rest" once a
+rest is set, tapping it starts the rest, the rest ends on set 2, no console
+errors; every sound plays without error. 329 tests and the build pass.
+**Not heard on the phone**: whether it is "in between" is the owner's call.
 
 ### 3. The rest screen held on (option A, chosen 2 December 2026)
 

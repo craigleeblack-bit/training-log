@@ -6,12 +6,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { SectionTitle, useFeedback } from '../ui';
-import { finishChime, newAlarm, unlockAudio } from '../sounds';
+import { finishChime, oldChime, trialAlarm, unlockAudio } from '../sounds';
 
-type Kind = 'beep' | 'alarm' | 'note' | 'both';
+type Kind = 'beep' | 'trial' | 'alarm' | 'note' | 'both';
 
+// Since step 2, "New alarm" is the one every timer now plays (between the two
+// below); the old beep and the loud trial stay here to compare until step 4.
 const KINDS: { kind: Kind; label: string }[] = [
-  { kind: 'beep', label: "Today's beep" },
+  { kind: 'beep', label: 'Old beep' },
+  { kind: 'trial', label: 'Loud trial alarm' },
   { kind: 'alarm', label: 'New alarm' },
   { kind: 'note', label: 'Notification' },
   { kind: 'both', label: 'Notification + new alarm' },
@@ -75,8 +78,9 @@ export default function AlarmTest() {
     timer.current = window.setTimeout(() => {
       // How late the page woke up: with the screen locked, Chrome slows a hidden page's timers.
       const late = Math.max(0, Math.round((Date.now() - at) / 1000));
-      if (kind === 'beep') finishChime(true, true);
-      if (kind === 'alarm' || kind === 'both') newAlarm();
+      if (kind === 'beep') oldChime();
+      if (kind === 'trial') trialAlarm();
+      if (kind === 'alarm' || kind === 'both') finishChime(true, true);
       if (kind === 'note' || kind === 'both') void notify(late).catch(() => toast('Could not show a notification.'));
       setWaiting(undefined);
       setResult(`${KINDS.find((k) => k.kind === kind)?.label}: went off ${late} s late${document.hidden ? ', screen off' : ''}.`);

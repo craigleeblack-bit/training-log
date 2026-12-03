@@ -55,6 +55,7 @@ import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRu
 import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
 import { newRecords } from '../lib/stats';
 import { displayColour } from '../lib/colours';
+import { whatFollows, type AfterSet } from '../lib/afterSet';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -160,13 +161,14 @@ function LineStepper({
 }
 
 /**
- * What the Log button says. One place, so the rest timer plan can make it say "Rest" when a rest
- * follows (`docs/plans/rest-timer.md`, step 2). What follows the set ("then rest 1:00") is
- * shown on the button's right, from `nextNote`.
+ * What the Log button says. It just says **Rest** when logging the set starts a rest (the owner's
+ * decision, `docs/plans/rest-timer.md` step 2), else **Log**. What follows otherwise ("then
+ * right", "then Pull-ups") is shown on the button's right.
  */
-function logLabel({ editing, setNo, side }: { editing: boolean; setNo: number; side: string }): string {
+function logLabel({ editing, setNo, side, rests }: { editing: boolean; setNo: number; side: string; rests?: boolean }): string {
   const sideWord = side ? `, ${side}` : '';
-  return editing ? `Update set ${setNo}${sideWord}` : `Log${sideWord}`;
+  if (editing) return `Update set ${setNo}${sideWord}`;
+  return rests ? 'Rest' : `Log${sideWord}`;
 }
 
 /* ── One exercise at a time: log a set, rest, repeat ──────── */
@@ -187,7 +189,7 @@ export function FocusExercise({
   onPlanChanged,
   onSetDone,
   groupNote,
-  nextNote,
+  after,
   rest,
   onRest,
   timerRow,
@@ -223,8 +225,8 @@ export function FocusExercise({
   onSetDone: (more: boolean) => void;
   /** "Superset 1 of 2", when this exercise is done in turn with others. */
   groupNote?: string;
-  /** What follows a logged set: "then rest 1:30", "then Pull-ups". */
-  nextNote: string;
+  /** What follows a logged set (a rest, the next exercise of a superset…), given whether sets are left. */
+  after: (more: boolean) => AfterSet;
   /** Rest between sets, in seconds. */
   rest?: number;
   /** Lengthen or shorten the rest, by seconds. */
@@ -331,6 +333,10 @@ export function FocusExercise({
   const sideWord = slot?.side === 'L' ? 'left' : slot?.side === 'R' ? 'right' : '';
   /** On the first side of a pair, the other one: the Log button says "then right". */
   const otherSide = slot?.side === 'L' ? 'right' : 'left';
+  /** Sets of this exercise still to do once this one is logged. */
+  const moreAfter = !!slot && slots.some((s) => s.setNo !== slot.setNo && !slotLogged(s));
+  /** What logging this set leads to, when it closes the set (with sides, the second side). */
+  const follows = closesSet && !editing && !timed ? after(moreAfter) : undefined;
 
   /** What a set tile shows: one value, or left / right. */
   const tileText = (setNo: number): string => {
@@ -372,7 +378,7 @@ export function FocusExercise({
     // An edit changes nothing else; a first side is followed at once by the other. A round logged
     // by hand in an EMOM or Intervals has no rest after it.
     if (editing || !closesSet || timed) return;
-    onSetDone(slots.some((s) => s.setNo !== slot.setNo && !slotLogged(s)));
+    onSetDone(moreAfter);
   };
 
   /** Take a set out altogether; the sets after it move up. */
@@ -1061,10 +1067,14 @@ export function FocusExercise({
         ) : (
           <>
             {/* One tap logs exactly what is shown: last time's numbers unless changed. */}
-            <button className="btn primary big block spread" onClick={log}>
-              <span>{logLabel({ editing, setNo: current, side: sideWord })}</span>
+            <button
+              className="btn primary big block spread"
+              onClick={log}
+              aria-label={follows?.kind === 'rest' ? `Log ${unit.toLowerCase()} ${current} and rest ${formatSeconds(follows.seconds)}` : undefined}
+            >
+              <span>{logLabel({ editing, setNo: current, side: sideWord, rests: follows?.kind === 'rest' })}</span>
               <span className="then">
-                {closesSet ? nextNote : `then ${otherSide}`}
+                {!closesSet ? `then ${otherSide}` : follows?.kind === 'turn' ? `then ${follows.name}` : ''}
                 {Icon.arrow}
               </span>
             </button>
@@ -1786,16 +1796,26 @@ export function ExerciseFlow({
     else await savedHint(true);
   };
 
+  /** What follows a set (`src/lib/afterSet.ts`): the Log button's words and `afterSet` both use it. */
+  const follows = (more: boolean) =>
+    whatFollows({
+      turnNext: turnNext && nameOf(turnNext),
+      more,
+      othersLeft: group.some((i) => i.id !== item.id && !complete(i)),
+      rest: restFor(item),
+      live,
+    });
+
   /** After a set: the next exercise in the round, or rest and go again. Finishing is left to you. */
   const afterSet = (more: boolean) => {
-    if (turnNext) {
+    const next = follows(more);
+    if (next.kind === 'turn' && turnNext) {
       setCurrentId(turnNext.id);
       return;
     }
     const again = group.find((i) => (i.id === item.id ? more : !complete(i)));
-    if (!again) return;
-    const rest = restFor(item);
-    if (rest && live) timer.start(countdownPhases(rest), REST_TIMER);
+    if (next.kind === 'done' || !again) return;
+    if (next.kind === 'rest') timer.start(countdownPhases(next.seconds), REST_TIMER);
     setCurrentId(again.id);
   };
 
@@ -1874,7 +1894,7 @@ export function ExerciseFlow({
           groupNote={groupNote}
           info={info}
           onInfo={setInfo}
-          nextNote={turnNext ? `then ${nameOf(turnNext)}` : restFor(item) ? `then rest ${formatSeconds(restFor(item)!)}` : ''}
+          after={follows}
           rest={restFor(item)}
           onRest={(by) => void changeRest(item, by)}
           timerRow={(close) => (

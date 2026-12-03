@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from './db/schema';
 import { adjustRounds, positionAt, skipTo, type Phase, type TimerPosition, type TimerSpec } from './lib/timer';
 import { useWakeLock } from './lib/wakeLock';
-import { beep, buzz, finishChime } from './sounds';
+import { beep, buzz, finishChime, phaseCue, pip } from './sounds';
 
 interface TimerState {
   name: string;
@@ -87,11 +87,19 @@ export function useTimer(): TimerApi {
 
 // The sounds themselves (beep, buzz, the finish chime) are in src/sounds.ts.
 
-function say(text: string): void {
+/**
+ * Say something aloud. Its volume is already the most a web page can ask for (1): the phone's
+ * own volume decides the rest. The owner sometimes missed it (rest-timer plan, step 2), so
+ * after a cue note it waits `after` seconds for the note to finish instead of being masked by it.
+ */
+function say(text: string, after = 0): void {
   try {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+    const u = new SpeechSynthesisUtterance(text);
+    u.volume = 1;
+    if (after > 0) window.setTimeout(() => window.speechSynthesis.speak(u), after * 1000);
+    else window.speechSynthesis.speak(u);
   } catch {
     /* unsupported */
   }
@@ -191,11 +199,12 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     if (!running) return;
     const phase = position.phase;
     if (position.index !== lastIndex.current) {
-      if (lastIndex.current >= 0) {
-        tone(phase?.kind === 'work' ? 1047 : 660, 320);
+      const cued = lastIndex.current >= 0;
+      if (cued) {
+        if (prefs.sound) phaseCue(phase?.kind === 'work');
         shake(300);
       }
-      if (prefs.voice && phase && (lastIndex.current >= 0 || phase.kind === 'prep')) say(spoken(phase));
+      if (prefs.voice && phase && (cued || phase.kind === 'prep')) say(spoken(phase), cued && prefs.sound ? 0.35 : 0);
       lastIndex.current = position.index;
       lastSecond.current = -1;
     }
@@ -203,7 +212,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     const secs = Math.ceil(position.remaining);
     if (secs <= 3 && secs >= 1 && secs !== lastSecond.current && phase.seconds > 5) {
       lastSecond.current = secs;
-      tone(520, 110);
+      if (prefs.sound) pip();
     }
     if (
       prefs.halfway &&

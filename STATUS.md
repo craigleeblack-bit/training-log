@@ -383,9 +383,15 @@ pass and the build is clean. Not on the phone.
   independent first:
   1. ~~`version-number.md`~~ **done, published** (`3bc4fa9`).
   2. ~~`remove-quick-session.md`~~ **done, published**.
-  3. `rest-timer.md` step 1: **built and published**; waiting for the
-     owner's alarm test (top of the phone list). Then step 2: clearer
-     sounds, the Log button says "Rest".
+  3. `rest-timer.md` step 1: **built and published**; the test showed a
+     locked phone misses a 3-minute alarm, so the owner chose option A
+     (screen held on, dark pocket screen). **Step 2 built** 3 December on
+     `further-development` (not published): a new alarm between the old
+     beep and the loud trial (triangle with a little square, about 0.75),
+     lower 3-2-1 pips, a louder round-change note with the voice after it;
+     the Log button reads **Rest** when a rest follows (`whatFollows`,
+     `src/lib/afterSet.ts`). Checked in the preview at 375 px; 329 tests
+     and the build pass. Not heard on the phone.
   4. `choosing-routine-and-exercise.md` part A: spaces first on Today's "+"
      and Plan's day "+".
   5. Same plan, part B: the exercise picker's chips become Recent, Push,
