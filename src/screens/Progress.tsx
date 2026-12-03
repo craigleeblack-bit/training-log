@@ -6,6 +6,7 @@ import { hasValue } from '../db/queries';
 import { BarChart, type Point } from '../charts';
 import { isoDate, niceDate } from '../lib/dates';
 import { formatMinutes, formatVolume, records, summarise, weeksAgo, type Week } from '../lib/stats';
+import { shownAs } from '../lib/bodyweight';
 import { formatDistance } from '../lib/track';
 import { useDistanceUnit } from '../trackContext';
 import { Chips, Field, Icon, SectionTitle } from '../ui';
@@ -61,7 +62,7 @@ export function ProgressBody() {
   const bests = data.exercises
     .filter((e) => trained.has(e.id))
     .map((e) => {
-      const all = records(data.sets.filter((x) => x.exerciseId === e.id && allDone.has(x.workoutId) && hasValue(x)), e.measure);
+      const all = records(data.sets.filter((x) => x.exerciseId === e.id && allDone.has(x.workoutId) && hasValue(x)), shownAs(e));
       const top = all.find((r) => r.label === 'Best estimated 1RM') ?? all[all.length - 1];
       return top && { e, top, fresh: inScope.has(top.workoutId) };
     })

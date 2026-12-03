@@ -1,4 +1,5 @@
 import type { AppDB, ComplexPart, Exercise, ExerciseMethod, Measure, Programme, ProgrammeSlot, Routine, RoutineItem, SetEntry, Workout } from './schema';
+import { bodyText, shownAs, type ShownAs } from '../lib/bodyweight';
 import { addDays, daysBetween, inWeek, weekDates, weekdayIndex } from '../lib/dates';
 
 export const slotKey = (s: Pick<ProgrammeSlot, 'week' | 'day'>): string => `${s.week}-${s.day}`;
@@ -255,7 +256,7 @@ export async function lastRoutineSession(
     const e = exercises.get(g.exerciseId);
     const mine = g.sets.sort((a, b) => a.setNo - b.setNo || (a.side ?? '').localeCompare(b.side ?? ''));
     if (!e || !mine.length) return [];
-    return [{ itemId: g.itemId, exerciseId: g.exerciseId, name: e.name, summary: setsLine(mine, e.measure) }];
+    return [{ itemId: g.itemId, exerciseId: g.exerciseId, name: e.name, summary: setsLine(mine, shownAs(e)) }];
   });
   return { workout, lines };
 }
@@ -264,14 +265,15 @@ export async function lastRoutineSession(
  * The shortest honest description of a few sets: "3 × 10 @ 16 kg" when every set was the same,
  * otherwise each set in turn ("16 kg × 10, 10, 8").
  */
-export function setsLine(sets: SetEntry[], measure: Measure): string {
-  const rows = sets.filter(hasValue);
+export function setsLine(sets: SetEntry[], measure: ShownAs): string {
+  const rows = shownRows(sets, measure);
   const n = rows.length;
   const same = <K extends keyof SetEntry>(k: K) => rows.every((r) => r[k] === rows[0][k]);
   if (n > 1 && !rows.some((r) => r.side) && same('reps') && same('weight') && same('count') && same('seconds') && same('metres')) {
     const r = rows[0];
     if (measure === 'weight_reps' && r.reps != null)
       return `${n} × ${r.reps}${r.weight != null ? ` @ ${formatWeight(r.weight, r.count)}` : ''}`;
+    if (measure === 'bodyweight' && r.reps != null) return `${n} × ${r.reps}${r.weight ? ` @ ${bodyText(r.weight, r.count)}` : ''}`;
     if (measure === 'reps' && r.reps != null) return `${n} × ${r.reps}`;
     if (measure === 'rounds' && r.reps != null)
       return `${n} × ${r.reps} rounds${r.weight != null ? ` @ ${formatWeight(r.weight, r.count)}` : ''}`;
@@ -279,6 +281,10 @@ export function setsLine(sets: SetEntry[], measure: Measure): string {
   }
   return summariseSets(rows, measure);
 }
+
+/** The sets worth showing. For a body weight exercise, nothing added (0 kg) reads the same as no weight. */
+export const shownRows = (sets: SetEntry[], measure: ShownAs): SetEntry[] =>
+  sets.filter(hasValue).map((s) => (measure === 'bodyweight' && s.weight === 0 ? { ...s, weight: undefined, count: undefined } : s));
 
 export function hasValue(s: SetEntry): boolean {
   return [s.reps, s.weight, s.seconds, s.metres].some((v) => typeof v === 'number' && !Number.isNaN(v));
@@ -318,12 +324,18 @@ const trim = (n: number): string => String(Math.round(n * 100) / 100);
 export const formatWeight = (weight: number, count?: number): string =>
   `${count && count > 1 ? `${count} × ` : ''}${trim(weight)} kg`;
 
-/** Load moved by one set: weight × implements × reps. Zero when it is not a weighted set. */
+/**
+ * Load moved by one set: weight × implements × reps. Zero when it is not a weighted set, or when the
+ * weight is help taken off a body weight exercise (below 0).
+ */
 export const setVolume = (s: Pick<SetEntry, 'weight' | 'reps' | 'count'>): number =>
-  (s.weight ?? 0) * (s.count ?? 1) * (s.reps ?? 0);
+  Math.max(0, s.weight ?? 0) * (s.count ?? 1) * (s.reps ?? 0);
 
-export function formatSet(s: SetEntry, measure: Measure): string {
+export function formatSet(s: SetEntry, measure: ShownAs): string {
   switch (measure) {
+    case 'bodyweight':
+      if (s.reps == null) return '';
+      return s.weight ? `${bodyText(s.weight, s.count)} × ${s.reps}` : `${s.reps}`;
     case 'weight_reps':
       if (s.weight != null && s.reps != null) return `${formatWeight(s.weight, s.count)} × ${s.reps}`;
       if (s.reps != null) return `${s.reps} reps`;
@@ -356,8 +368,9 @@ export const complexTotals = (parts: ComplexPart[], rounds: number): string =>
 export const totalRounds = (sets: SetEntry[]): number => sets.reduce((a, s) => a + (s.reps ?? 0), 0);
 
 /** Compact one-line summary: "60 kg × 8, 8, 7" when the weight is constant. */
-export function summariseSets(sets: SetEntry[], measure: Measure): string {
-  const rows = sets.filter(hasValue);
+export function summariseSets(sets: SetEntry[], measure: ShownAs): string {
+  const rows = shownRows(sets, measure);
+  const weightText = (r: SetEntry) => (measure === 'bodyweight' ? bodyText(r.weight, r.count) : formatWeight(r.weight!, r.count));
   if (!rows.length) return '';
   // Sides logged apart read as left/right pairs: "16 kg × 8/7, 8/8 (L/R)".
   if (rows.some((r) => r.side)) {
@@ -366,14 +379,16 @@ export function summariseSets(sets: SetEntry[], measure: Measure): string {
     const pairs = nos.map((n) => `${value(rows.find((r) => r.setNo === n && r.side === 'L'))}/${value(rows.find((r) => r.setNo === n && r.side === 'R'))}`);
     const w = rows[0].weight;
     const sameWeight = w != null && rows.every((r) => r.weight === w && r.reps != null);
-    return `${sameWeight ? `${formatWeight(w, rows[0].count)} × ` : ''}${pairs.join(', ')} (L/R)`;
+    return `${sameWeight ? `${weightText(rows[0])} × ` : ''}${pairs.join(', ')} (L/R)`;
   }
-  if (measure === 'weight_reps') {
+  if (measure === 'weight_reps' || measure === 'bodyweight') {
     const weights = new Set(rows.map((r) => `${r.count ?? 1}:${r.weight}`));
     if (weights.size === 1 && rows[0].weight != null && rows.every((r) => r.reps != null)) {
-      return `${formatWeight(rows[0].weight, rows[0].count)} × ${rows.map((r) => r.reps).join(', ')}`;
+      return `${weightText(rows[0])} × ${rows.map((r) => r.reps).join(', ')}`;
     }
   }
+  // Weight added to some sets only: say which, "BW + 10 kg × 5, BW × 8".
+  if (measure === 'bodyweight' && rows.some((r) => r.weight != null)) return rows.map((r) => `${weightText(r)} × ${r.reps ?? '–'}`).join(', ');
   return rows.map((r) => formatSet(r, measure)).join(', ');
 }
 

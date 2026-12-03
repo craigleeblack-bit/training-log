@@ -16,6 +16,7 @@ import { loggedLine } from '../lib/method';
 import { useAskClaude } from '../actions';
 import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCategory } from '../lib/categories';
 import { MOVEMENTS, MOVEMENT_LABEL, guessedMovementOf, movementOf } from '../lib/movement';
+import { canUseBodyWeight, guessBodyweight, shownAs, usesBodyWeight, type ShownAs } from '../lib/bodyweight';
 import { cleanUrl, videoFor, videoSearchUrl } from '../lib/videos';
 import { BODY_WEIGHT_KEY, METRIC_LABEL, METRIC_UNIT, metricsFor, metricValue, records, sideGap, type Metric } from '../lib/stats';
 import { LineChart } from '../charts';
@@ -135,10 +136,13 @@ const metricText = (metric: Metric, v: number): string =>
       ? Math.round(v).toLocaleString('en-GB')
       : String(Math.round(v * 10) / 10);
 
-function ProgressCard({ sessions, measure, bodyWeight }: { sessions: ExerciseSession[]; measure: Measure; bodyWeight?: number }) {
+function ProgressCard({ sessions, measure, bodyWeight }: { sessions: ExerciseSession[]; measure: ShownAs; bodyWeight?: number }) {
   const nav = useNavigate();
   const timed = sessions.some((s) => s.sets.some((x) => x.seconds != null && x.metres));
-  const options = metricsFor(measure, { bodyWeight, timed });
+  const all = sessions.flatMap((s) => s.sets);
+  // A workload needs a body weight: the one in Settings, or one saved with the sets.
+  const known = bodyWeight ?? all.find((x) => x.bodyWeight)?.bodyWeight;
+  const options = metricsFor(measure, { bodyWeight: known, timed, added: all.some((x) => x.weight) });
   const [chosen, setMetric] = useState<Metric>(options[0]);
   const metric = options.includes(chosen) ? chosen : options[0];
   const series = [...sessions]
@@ -147,7 +151,7 @@ function ProgressCard({ sessions, measure, bodyWeight }: { sessions: ExerciseSes
     .filter((p): p is { s: ExerciseSession; v: number } => p.v != null)
     .slice(-30);
   const points = series.map((p) => ({ label: niceDate(p.s.date).slice(4), title: niceDate(p.s.date), value: p.v }));
-  const bests = records(sessions.flatMap((s) => s.sets), measure);
+  const bests = records(all, measure);
   const gap = sideGap(sessions[0]?.sets ?? []);
   if (points.length < 2 && !bests.length) return null;
   // A pace is best when lowest; everything else when highest.
@@ -187,7 +191,7 @@ function ProgressCard({ sessions, measure, bodyWeight }: { sessions: ExerciseSes
       )}
       {metric === 'volume' && <p className="sub">Weight × reps, summed over sets.</p>}
       {metric === 'bodyload' && <p className="sub">Approximate: (body weight + added) × reps.</p>}
-      {measure === 'reps' && !bodyWeight && (
+      {(measure === 'reps' || measure === 'bodyweight') && !known && (
         <p className="sub">
           Charted as total reps. Add body weight in{' '}
           <Link className="link" to="/settings">
@@ -280,6 +284,17 @@ function EditForm({ exercise, onClose }: { exercise: Exercise; onClose: () => vo
         <input type="checkbox" checked={!!e.unilateral} onChange={(ev) => set({ unilateral: ev.target.checked || undefined })} />
         Done one side at a time (log left and right)
       </label>
+      {canUseBodyWeight(e.measure) && (
+        <label className="inline">
+          <input
+            type="checkbox"
+            checked={usesBodyWeight(e)}
+            // Back to the guess clears the override, so it keeps following the name.
+            onChange={(ev) => set({ bodyweight: ev.target.checked === guessBodyweight(e.name) ? undefined : ev.target.checked })}
+          />
+          Body weight exercise (log any weight added)
+        </label>
+      )}
       {e.measure === 'rounds' && (
         <div className="field">
           <span>What one round is made of</span>
@@ -463,14 +478,14 @@ export function ExerciseDetail() {
         Ask Claude about this
       </button>
 
-      <ProgressCard key={e.measure} sessions={history} measure={e.measure} bodyWeight={bodyWeight} />
+      <ProgressCard key={shownAs(e)} sessions={history} measure={shownAs(e)} bodyWeight={bodyWeight} />
 
       <SectionTitle>History</SectionTitle>
       <div className="card flush">
         {history.slice(0, 30).map((h) => (
           <Link key={h.workoutId} to={`/workout/${h.workoutId}`} className="row">
             <div className="grow">
-              <div className="title">{loggedLine(h.sets, e.measure, h.method, h.straight)}</div>
+              <div className="title">{loggedLine(h.sets, shownAs(e), h.method, h.straight)}</div>
               <div className="sub">
                 {niceDate(h.date)}
                 {e.parts?.length && totalRounds(h.sets) ? ` · ${complexTotals(e.parts, totalRounds(h.sets))}` : ''}

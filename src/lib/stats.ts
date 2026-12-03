@@ -1,5 +1,6 @@
 import type { Exercise, Measure, SetEntry, Track, Workout } from '../db/schema';
 import { formatSeconds, formatWeight, hasValue, setVolume } from '../db/queries';
+import { bodyText, effectiveLoad, shownAs, type ShownAs } from './bodyweight';
 import { addDays, daysBetween, parseIso } from './dates';
 
 export interface StatsInput {
@@ -137,7 +138,7 @@ const best = <T,>(list: T[], score: (x: T) => number | undefined): T | undefined
 const load = (s: SetEntry): number | undefined => (s.weight != null ? s.weight * (s.count ?? 1) : undefined);
 
 /** The bests for one exercise, from sets in finished sessions (pass those in). */
-export function records(sets: SetEntry[], measure: Measure): Record_[] {
+export function records(sets: SetEntry[], measure: ShownAs): Record_[] {
   const out: Record_[] = [];
   const add = (label: string, s: SetEntry | undefined, value: (s: SetEntry) => string) => {
     if (s) out.push({ label, value: value(s), date: s.date, workoutId: s.workoutId });
@@ -155,18 +156,23 @@ export function records(sets: SetEntry[], measure: Measure): Record_[] {
     }
     add('Best estimated 1RM', best(sets, e1rm), (s) => `${Math.round(e1rm(s)!)} kg, from ${formatWeight(s.weight!, s.count)} × ${s.reps}`);
   }
-  if (measure === 'reps' || measure === 'rounds') {
-    add(measure === 'reps' ? 'Most reps in a set' : 'Most rounds in a set', best(sets, (s) => s.reps), (s) => String(s.reps));
+  // Body weight: the most added, and the most reps. No estimated 1RM.
+  if (measure === 'bodyweight') {
+    add('Most weight added', best(sets.filter((s) => (s.weight ?? 0) > 0), load), (s) => `${bodyText(s.weight, s.count)} × ${s.reps ?? '?'}`);
+  }
+  if (measure === 'reps' || measure === 'bodyweight' || measure === 'rounds') {
+    add(measure !== 'rounds' ? 'Most reps in a set' : 'Most rounds in a set', best(sets, (s) => s.reps), (s) => String(s.reps));
   }
   if (measure === 'time') add('Longest hold', best(sets, (s) => s.seconds), (s) => formatSeconds(s.seconds!));
   if (measure === 'distance') add('Farthest', best(sets, (s) => s.metres), (s) => `${s.metres} m`);
   return out;
 }
 
-export type Metric = 'top' | 'volume' | 'bodyload' | 'e1rm' | 'reps' | 'time' | 'hold' | 'distance' | 'pace';
+export type Metric = 'top' | 'added' | 'volume' | 'bodyload' | 'e1rm' | 'reps' | 'time' | 'hold' | 'distance' | 'pace';
 
 export const METRIC_LABEL: Record<Metric, string> = {
   top: 'Top weight',
+  added: 'Weight added',
   volume: 'Workload',
   bodyload: 'Workload (approx.)',
   e1rm: 'Est. 1RM',
@@ -179,6 +185,7 @@ export const METRIC_LABEL: Record<Metric, string> = {
 
 export const METRIC_UNIT: Record<Metric, string> = {
   top: 'kg',
+  added: 'kg',
   volume: 'kg',
   bodyload: 'kg',
   e1rm: 'kg',
@@ -202,8 +209,10 @@ export interface MetricContext {
  * The ways an exercise's progress can be charted, most telling first. A bodyweight exercise only
  * has a workload once a body weight is set; a distance only has a pace once times are logged.
  */
-export function metricsFor(measure: Measure, ctx: MetricContext & { timed?: boolean } = {}): Metric[] {
+export function metricsFor(measure: ShownAs, ctx: MetricContext & { timed?: boolean; added?: boolean } = {}): Metric[] {
   switch (measure) {
+    case 'bodyweight':
+      return ['reps', ...(ctx.added ? (['added'] as const) : []), ...(ctx.bodyWeight ? (['bodyload'] as const) : [])];
     case 'weight_reps':
       return ['top', 'reps', 'volume', 'e1rm'];
     case 'reps':
@@ -219,12 +228,18 @@ export function metricsFor(measure: Measure, ctx: MetricContext & { timed?: bool
 
 /**
  * A session's workload: the weight moved, summed over every set (weight × reps). For a bodyweight
- * exercise it counts the body weight plus anything added, so it needs the body weight to mean anything.
+ * exercise it counts the body weight plus anything added (`effectiveLoad`): the body weight saved with
+ * the set, else the one in Settings. With neither, there is no workload.
  */
 export function workload(sets: SetEntry[], measure: Measure, ctx: MetricContext = {}): number | undefined {
   if (measure === 'weight_reps') return sum(sets.map((s) => setVolume(s) || undefined));
-  if (measure === 'reps' && ctx.bodyWeight) {
-    return sum(sets.map((s) => (s.reps != null ? (ctx.bodyWeight! + (load(s) ?? 0)) * s.reps : undefined)));
+  if (measure === 'reps') {
+    return sum(
+      sets.map((s) => {
+        const each = effectiveLoad(s, ctx.bodyWeight);
+        return s.reps != null && each != null ? each * s.reps : undefined;
+      }),
+    );
   }
   return undefined;
 }
@@ -242,6 +257,7 @@ const max = (vals: (number | undefined)[]): number | undefined => {
 export function metricValue(sets: SetEntry[], metric: Metric, ctx: MetricContext = {}): number | undefined {
   switch (metric) {
     case 'top':
+    case 'added':
       return max(sets.map(load));
     case 'volume':
       return workload(sets, 'weight_reps');
@@ -292,7 +308,13 @@ export function newRecords(input: StatsInput, workoutId: string, exercises: Exer
       const old = max(before.map(score));
       return top && old != null && score(top)! > old ? top : undefined;
     };
-    if (ex.measure === 'weight_reps') {
+    if (shownAs(ex) === 'bodyweight') {
+      // Sets from before weight could be added count as nothing added.
+      const heavy = beat((x) => load(x) ?? 0);
+      const reps = beat((x) => x.reps);
+      if (heavy) out.push(`${ex.name}: heaviest yet, ${bodyText(heavy.weight, heavy.count)} × ${heavy.reps ?? '?'}`);
+      else if (reps) out.push(`${ex.name}: most in a set yet, ${reps.reps}`);
+    } else if (ex.measure === 'weight_reps') {
       const heavy = beat(load);
       const strong = beat(e1rm);
       if (heavy) out.push(`${ex.name}: heaviest yet, ${formatWeight(heavy.weight!, heavy.count)} × ${heavy.reps ?? '?'}`);

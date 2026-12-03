@@ -1,6 +1,8 @@
 import { db, uid, type Exercise, type Measure, type Routine, type RoutineItem, type SetEntry, type Side, type Workout } from '../db/schema';
-import { formatSeconds, hasValue, loadCount } from '../db/queries';
+import { formatSeconds, hasValue, loadCount, loadNumber } from '../db/queries';
+import { bodyText, usesBodyWeight, type ShownAs } from './bodyweight';
 import { isStraight } from './method';
+import { BODY_WEIGHT_KEY } from './stats';
 
 export type NumKey = 'weight' | 'reps' | 'seconds' | 'metres';
 export type SetValues = Partial<Record<NumKey, number | undefined>>;
@@ -22,6 +24,20 @@ export const COLUMNS: Record<Measure, Column[]> = {
   time: [{ key: 'seconds', unit: 'sec', label: 'Time', step: 5 }],
   distance: [{ key: 'metres', unit: 'm', label: 'Distance', step: 5 }, WEIGHT],
 };
+
+/** A body weight exercise's weight: what is added. */
+const ADDED: Column = { ...WEIGHT, label: 'Added weight' };
+
+/** What is logged for an exercise: its measure's columns, with an added weight for a body weight one. */
+export const columnsFor = (e: Pick<Exercise, 'name' | 'measure' | 'bodyweight'>): Column[] =>
+  usesBodyWeight(e) ? [ADDED, ...COLUMNS.reps] : COLUMNS[e.measure];
+
+/** The added weight in a routine's load: "BW + 10 kg" → 10, "−20 kg" (a band) → −20, "Bodyweight" → 0. */
+export function plannedAdded(load?: string): number {
+  const n = loadNumber(load) ?? 0;
+  // A minus counts only before the first number, so a range ("10-15 kg") is not below zero.
+  return n && /^\D*[-−]\s*\d/.test(load ?? '') ? -n : n;
+}
 
 export const BACK_OPTIONS = ['Fine', 'Aware of it', 'Sore', 'Flare-up'] as const;
 export const RPE = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
@@ -219,8 +235,11 @@ export const fmtDuration = (n: number): string => (n >= 60 ? formatSeconds(n) : 
 const trim = (n: number): string => String(Math.round(n * 100) / 100);
 
 /** Shortest readable form of one set, for the small set tiles: "16 × 8", "45 s", "30 m". */
-export function compactSet(s: SetValues, measure: Measure): string {
+export function compactSet(s: SetValues, measure: ShownAs): string {
   switch (measure) {
+    case 'bodyweight':
+      if (s.reps == null) return '';
+      return s.weight ? `${bodyText(s.weight)} × ${s.reps}` : String(s.reps);
     case 'weight_reps':
       if (s.weight != null && s.reps != null) return `${trim(s.weight)} × ${s.reps}`;
       if (s.reps != null) return String(s.reps);
@@ -249,6 +268,8 @@ export async function saveSet(
   side?: Side,
 ): Promise<void> {
   const id = entryId(workout.id, item.id, setNo, side);
+  // A body weight exercise's set keeps the body weight of the day. Correcting a set leaves what it has.
+  const body = usesBodyWeight(exercise) ? (await db.settings.get(BODY_WEIGHT_KEY))?.value : undefined;
   await db.transaction('rw', db.sets, async () => {
     const current = await db.sets.get(id);
     const next: SetEntry = {
@@ -259,6 +280,7 @@ export async function saveSet(
       date: workout.date,
       setNo,
       ...(side ? { side } : {}),
+      ...(!current && typeof body === 'number' ? { bodyWeight: body } : {}),
       ...current,
       ...changes,
       at: Date.now(),

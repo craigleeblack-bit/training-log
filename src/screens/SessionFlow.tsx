@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type ExerciseMethod, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
-import { describeParts, formatSeconds, hasValue, lastTime, loadNumber, repsNumber } from '../db/queries';
+import { describeParts, formatSeconds, hasValue, lastTime, loadCount, loadNumber, repsNumber } from '../db/queries';
 import { isoDate, niceDate } from '../lib/dates';
 import { countdownPhases } from '../lib/timer';
 import { expectedWeight, lastTimeSet } from '../lib/nextSet';
@@ -10,7 +10,8 @@ import { attachedTimer } from '../lib/exerciseTimer';
 import { buildWorkoutContext } from '../lib/claude';
 import {
   BACK_OPTIONS,
-  COLUMNS,
+  columnsFor,
+  plannedAdded,
   REST_TIMER,
   RPE,
   compactSet,
@@ -44,7 +45,7 @@ import { routineFromWorkout } from '../lib/planning';
 import { ExercisePicture } from '../icons';
 import { exercisePath } from '../lib/restReturn';
 import { useTimer, useTimerPrefs } from '../timerContext';
-import { Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
+import { Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, parseSigned, useFeedback } from '../ui';
 import { ExercisePicker } from './RoutineEdit';
 import { VideoButton } from './Exercises';
 import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, usePresets, type TimerSheet } from './ExerciseTimer';
@@ -68,7 +69,8 @@ import {
 } from '../lib/method';
 import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRun';
 import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
-import { newRecords } from '../lib/stats';
+import { BODY_WEIGHT_KEY, newRecords } from '../lib/stats';
+import { bodyText, shownAs } from '../lib/bodyweight';
 import { displayColour } from '../lib/colours';
 import { whatFollows, type AfterSet } from '../lib/afterSet';
 
@@ -141,19 +143,22 @@ function HeroStepper({
 }
 
 /**
- * A smaller value on one line, "− 12 kg +": the weight, usually. Its own component so the body
- * weight plan can change its words ("Body weight + 0 kg", `docs/plans/body-weight.md`).
+ * A smaller value on one line, "− 12 kg +": the weight, usually. For a body weight exercise it is
+ * what is added, "Body weight + 10 kg", with the total under it when the body weight is known.
  */
 function LineStepper({
   col,
   name,
   value,
+  body,
   onType,
   onBump,
 }: {
   col: Column;
   name: string;
   value: number | undefined;
+  /** A body weight exercise: the weight is added to the body's. */
+  body?: { total?: number };
   onType: (v: number | undefined) => void;
   onBump: (by: number) => void;
 }) {
@@ -167,7 +172,23 @@ function LineStepper({
       <button type="button" className="line-pm" aria-label={`Less ${word}`} onClick={() => bump(-col.step)}>
         {Icon.minus}
       </button>
-      <NumInput className="line-value" ariaLabel={`${name} ${col.label}`} value={value} placeholder="0" unit={col.unit} onCommit={onType} />
+      {body ? (
+        <div className="body-value">
+          <small>Body weight</small>
+          <NumInput
+            className="line-value"
+            ariaLabel={`${name} ${col.label}`}
+            value={value ?? 0}
+            unit={col.unit}
+            parse={parseSigned}
+            format={(n) => `${n < 0 ? '−' : '+'} ${Math.abs(n)}`}
+            onCommit={(v) => onType(v ?? 0)}
+          />
+          {body.total != null && <small>{body.total} kg in all</small>}
+        </div>
+      ) : (
+        <NumInput className="line-value" ariaLabel={`${name} ${col.label}`} value={value} placeholder="0" unit={col.unit} onCommit={onType} />
+      )}
       <button type="button" className="line-pm" aria-label={`More ${word}`} onClick={() => bump(col.step)}>
         {Icon.plus}
       </button>
@@ -321,7 +342,11 @@ export function FocusExercise({
     [exercise.id, workout.id, workout.date, workout.startedAt],
   );
 
-  const cols = COLUMNS[exercise.measure];
+  const cols = columnsFor(exercise);
+  // A body weight exercise (pull-ups): the weight is what is added, and its line says so.
+  const shown = shownAs(exercise);
+  const bw = shown === 'bodyweight';
+  const bodySetting = useLiveQuery(() => getSetting<number>(BODY_WEIGHT_KEY), []);
   // The large number (reps, usually) and the small lines under it (the weight, usually).
   const hero = heroColumn(cols);
   const lines = cols.filter((c) => c !== hero);
@@ -350,7 +375,7 @@ export function FocusExercise({
   const expected = (s: Slot): SetValues => {
     const prev = lastTimeSet(last?.sets, s.setNo, s.side);
     return {
-      weight: expectedWeight(s.setNo, s.side, last?.sets, entries.filter(hasValue), loadNumber(item.load)),
+      weight: expectedWeight(s.setNo, s.side, last?.sets, entries.filter(hasValue), bw ? plannedAdded(item.load) : loadNumber(item.load)) ?? (bw ? 0 : undefined),
       reps: (straight ? ladderTotal(item.rungs!, item.eachSide) : item.repsBySet?.[s.setNo - 1]) ?? prev?.reps ?? repsNumber(item.reps),
       seconds: prev?.seconds,
       metres: prev?.metres,
@@ -365,17 +390,24 @@ export function FocusExercise({
     return { ...out, ...edits };
   };
   const vals = slot ? valuesFor(slot, draft[slotKey]) : {};
+  /** The body weight a set counts: the one saved with it, else the one in Settings. */
+  const bodyNow = (slot && slotLogged(slot)?.bodyWeight) ?? bodySetting;
+  const total = bodyNow ? round2(bodyNow + (vals.weight ?? 0) * (loadCount(item.load) ?? 1)) : undefined;
+  const body = bw ? { total } : undefined;
+  /** The least a value can be: an added weight goes below 0 for a band, to minus the body weight. */
+  const least = (key: NumKey) => (bw && key === 'weight' ? -(bodyNow ?? 300) : 0);
 
   const type = (key: NumKey, v: number | undefined) => {
     if (!slot) return;
-    setDraft((d) => ({ ...d, [slotKey]: { ...d[slotKey], [key]: v } }));
+    const kept = v == null ? v : Math.max(least(key), v);
+    setDraft((d) => ({ ...d, [slotKey]: { ...d[slotKey], [key]: kept } }));
   };
   const bump = (key: NumKey, by: number) => {
     if (!slot) return;
     // Read the latest draft inside the update, so a value typed a moment ago is the starting point.
     setDraft((d) => {
       const from = valuesFor(slot, d[slotKey])[key] ?? 0;
-      return { ...d, [slotKey]: { ...d[slotKey], [key]: Math.max(0, round2(from + by)) } };
+      return { ...d, [slotKey]: { ...d[slotKey], [key]: Math.max(least(key), round2(from + by)) } };
     });
   };
 
@@ -394,7 +426,7 @@ export function FocusExercise({
   const tileText = (setNo: number): string => {
     if (sides.length === 1) {
       const e = slotLogged({ setNo });
-      return e ? compactSet(e, exercise.measure) : '';
+      return e ? compactSet(e, shown) : '';
     }
     const side = (s: Side) => {
       const e = slotLogged({ setNo, side: s });
@@ -405,7 +437,8 @@ export function FocusExercise({
 
   const log = async () => {
     if (!slot) return;
-    if (!cols.some((c) => vals[c.key] != null)) {
+    // An added weight alone is not a set: a body weight exercise needs its reps.
+    if (!cols.some((c) => vals[c.key] != null && !(bw && c.key === 'weight'))) {
       toast('Enter a value first.');
       return;
     }
@@ -446,7 +479,7 @@ export function FocusExercise({
     if (entry && setNo !== current) {
       const ok = await confirm({
         title: `Remove set ${setNo}?`,
-        body: `It has ${compactSet(entry, exercise.measure)} logged.`,
+        body: `It has ${compactSet(entry, shown)} logged.`,
         action: 'Remove set',
         danger: true,
       });
@@ -488,7 +521,7 @@ export function FocusExercise({
       {last && (
         <div className="ex-last">
           <small>Last time, {niceDate(last.date)}</small>
-          <b>{loggedLine(last.sets, exercise.measure, last.method, last.straight)}</b>
+          <b>{loggedLine(last.sets, shown, last.method, last.straight)}</b>
         </div>
       )}
       {/* Only from the same kind of ladder: one total a time through can't copy left and right
@@ -654,7 +687,7 @@ export function FocusExercise({
               <small>Up next</small>
               <b>{current != null ? `${exercise.name}, ${unit.toLowerCase()} ${current} of ${rows}` : exercise.name}</b>
             </div>
-            {current != null && <b className="amount">{compactSet(vals, exercise.measure)}</b>}
+            {current != null && <b className="amount">{compactSet(vals, shown)}</b>}
           </div>
         </div>
         <div className="s-foot" onPointerDown={touched}>
@@ -683,7 +716,8 @@ export function FocusExercise({
     [hero, ...lines]
       .map((c) => {
         const n = v[c.key];
-        if (n == null) return '';
+        if (n == null || (bw && c.key === 'weight' && !n)) return '';
+        if (bw && c.key === 'weight') return bodyText(n);
         if (c.key === 'seconds') return fmtDuration(n);
         return `${n} ${c.key === 'reps' ? (exercise.measure === 'rounds' ? 'rounds' : 'reps') : c.unit}`;
       })
@@ -912,6 +946,7 @@ export function FocusExercise({
               {lines.map((c) => (
                 <LineStepper
                   key={`${slotKey}:${c.key}`}
+                  body={body}
                   col={c}
                   name={exercise.name}
                   value={vals[c.key]}
@@ -941,6 +976,7 @@ export function FocusExercise({
               {lines.map((c) => (
                 <LineStepper
                   key={`${slotKey}:${c.key}`}
+                  body={body}
                   col={c}
                   name={exercise.name}
                   value={vals[c.key]}
@@ -1076,6 +1112,7 @@ export function FocusExercise({
             {lines.map((c) => (
               <LineStepper
                 key={`${slotKey}:${c.key}`}
+                body={body}
                 col={c}
                 name={exercise.name}
                 value={vals[c.key]}

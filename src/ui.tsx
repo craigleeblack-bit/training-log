@@ -519,6 +519,13 @@ export function parseNumber(s: string): number | undefined {
   return Number.isFinite(n) && n >= 0 ? n : undefined;
 }
 
+/** A number that may be below zero, as typed or as shown: "+ 10", "−5", "-5". */
+export function parseSigned(s: string): number | undefined {
+  const t = s.trim();
+  const n = parseNumber(t.replace(/^[+−-]\s*/, ''));
+  return n != null && /^[−-]/.test(t) ? -n : n;
+}
+
 /** "90" → 90 seconds, "1:30" → 90 seconds. */
 export function parseDuration(s: string): number | undefined {
   const t = s.trim();

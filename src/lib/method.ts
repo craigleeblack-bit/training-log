@@ -11,7 +11,8 @@
  * Everything here is pure: the screens call these and never repeat the sums.
  */
 import type { ExerciseMethod, Measure, RoutineItem, SetEntry, TimerPreset } from '../db/schema';
-import { formatWeight, hasValue, repsNumber, setsLine } from '../db/queries';
+import { formatWeight, hasValue, repsNumber, setsLine, shownRows } from '../db/queries';
+import { bodyText, type ShownAs } from './bodyweight';
 import { buildPhases, clock, type Phase, type TimerSpec } from './timer';
 
 export type Format = 'sets' | 'ladder' | ExerciseMethod['kind'];
@@ -315,10 +316,10 @@ export function formatFromTimer(preset: Pick<TimerPreset, 'spec'>): ExerciseMeth
  * throughout, and the reps make a Down, Up or Up and down ladder. Anything else gets History's
  * usual line (`setsLine`, which is `summariseSets` for sets that differ), so nothing is hidden.
  */
-export function ladderLine(sets: SetEntry[], measure: Measure): string {
-  const rows = sets.filter(hasValue);
+export function ladderLine(sets: SetEntry[], measure: ShownAs): string {
+  const rows = shownRows(sets, measure);
   const fallback = () => setsLine(rows, measure);
-  if (measure !== 'weight_reps' && measure !== 'reps') return fallback();
+  if (measure !== 'weight_reps' && measure !== 'reps' && measure !== 'bodyweight') return fallback();
   if (!rows.length || rows.some((r) => r.reps == null)) return fallback();
 
   const sided = rows.some((r) => r.side);
@@ -343,7 +344,8 @@ export function ladderLine(sets: SetEntry[], measure: Measure): string {
   const sameWeight = rows.every((r) => r.weight === first.weight && (r.count ?? 1) === (first.count ?? 1));
   if (!sameWeight) return fallback();
 
-  const weight = first.weight != null ? `${formatWeight(first.weight, first.count)} × ` : '';
+  const weight =
+    first.weight == null ? '' : `${measure === 'bodyweight' ? bodyText(first.weight, first.count) : formatWeight(first.weight, first.count)} × `;
   return `${weight}${reps.join('-')}${sided ? ' each side' : ''}`;
 }
 
@@ -505,18 +507,18 @@ export type StraightLadder = Pick<RoutineItem, 'rungs' | 'eachSide'>;
  * ("12 kg × 5-4-3-2-1 each side") and anything else as History's usual line ("3 × 8 @ 16 kg").
  * `method` and `straight` are what the session's copy of the exercise had, if anything.
  */
-export function loggedLine(sets: SetEntry[], measure: Measure, method?: ExerciseMethod, straight?: StraightLadder): string {
+export function loggedLine(sets: SetEntry[], measure: ShownAs, method?: ExerciseMethod, straight?: StraightLadder): string {
   if (!method && straight?.rungs && straight.rungs.length >= 2) {
     const line = setsLine(sets.filter(hasValue), measure);
     return line ? `Ladder ${ladderText(straight.rungs)}${straight.eachSide ? ' each side' : ''} · ${line}` : '';
   }
   if (!method) return ladderLine(sets, measure);
-  const rows = sets.filter(hasValue);
+  const rows = shownRows(sets, measure);
   // An AMRAP's one total with no weight says what it counts: "23 reps", not a bare "23".
   const only = rows.length === 1 ? rows[0] : undefined;
   const total =
-    method.kind === 'amrap' && only?.reps != null && only.weight == null && (measure === 'reps' || measure === 'rounds')
-      ? `${only.reps} ${measure === 'reps' ? 'reps' : 'rounds'}`
+    method.kind === 'amrap' && only?.reps != null && only.weight == null && (measure === 'reps' || measure === 'bodyweight' || measure === 'rounds')
+      ? `${only.reps} ${measure === 'rounds' ? 'rounds' : 'reps'}`
       : undefined;
   const line = total ?? setsLine(rows, measure);
   return line ? `${formatLabel({ method })} · ${line}` : '';

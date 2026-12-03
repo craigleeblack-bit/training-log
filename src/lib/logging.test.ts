@@ -27,7 +27,10 @@ import {
   setsDone,
   swapItem,
   ungroupItems,
+  entryId,
+  plannedAdded,
 } from './logging';
+import { BODY_WEIGHT_KEY } from './stats';
 
 const press: Exercise = { id: 'press', name: 'Press', measure: 'weight_reps', links: [] };
 const squat: Exercise = { id: 'squat', name: 'Squat', measure: 'weight_reps', links: [] };
@@ -47,6 +50,29 @@ const workout = (over: Partial<Workout> = {}): Workout => ({
 });
 
 const reps = async () => (await db.sets.where('workoutId').equals('w1').sortBy('setNo')).map((s) => [s.setNo, s.reps]);
+
+describe('body weight exercises', () => {
+  const pullUps: Exercise = { id: 'pu', name: 'Pull-ups', measure: 'reps', links: [] };
+  const session = { id: 'bw', date: '2026-11-24', startedAt: 1, spaceId: 's', title: 't', logStyle: 'sets', status: 'in_progress', items: [] } as Workout;
+  const item: RoutineItem = { id: 'i', exerciseId: 'pu', sets: 3 };
+  const saved = (setNo: number) => db.sets.get(entryId('bw', 'i', setNo));
+
+  it('keeps the body weight of the day with each set, and a later change leaves it alone', async () => {
+    await saveSet(session, item, pullUps, 1, { reps: 5, weight: 10 });
+    expect((await saved(1))?.bodyWeight).toBeUndefined(); // None set yet.
+    await db.settings.put({ key: BODY_WEIGHT_KEY, value: 80 });
+    await saveSet(session, item, pullUps, 2, { reps: 5, weight: 10 });
+    await db.settings.put({ key: BODY_WEIGHT_KEY, value: 85 });
+    await saveSet(session, item, pullUps, 2, { reps: 6 }); // Corrected later.
+    expect(await saved(2)).toMatchObject({ reps: 6, weight: 10, bodyWeight: 80 });
+    await saveSet(session, item, { ...pullUps, bodyweight: false }, 3, { reps: 5 });
+    expect((await saved(3))?.bodyWeight).toBeUndefined();
+  });
+
+  it('reads the added weight from the plan', () => {
+    expect(['BW + 10 kg', '10 kg', '−20 kg', 'Band -20 kg', '10-15 kg', 'Bodyweight', undefined].map(plannedAdded)).toEqual([10, 10, -20, -20, 10, 0, 0]);
+  });
+});
 
 beforeEach(async () => {
   for (const t of TABLES) await db.table(t).clear();

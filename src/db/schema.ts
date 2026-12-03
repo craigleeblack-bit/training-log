@@ -67,6 +67,11 @@ export interface Exercise {
   adjustments?: string;
   /** A technique video to watch. */
   video?: string;
+  /**
+   * A body weight exercise (pull-ups): the weight logged is what was added. When not chosen, it is
+   * guessed from the name (`src/lib/bodyweight.ts`). Optional and not indexed: no new database version.
+   */
+  bodyweight?: boolean;
   /** Logged one side at a time by default. */
   unilateral?: boolean;
   /** The kit it needs, when chosen; otherwise it is guessed from the name and section. */
@@ -226,6 +231,11 @@ export interface SetEntry {
   note?: string;
   /** How many implements the weight is per: 2 for a pair of 16 kg kettlebells. */
   count?: number;
+  /**
+   * For a body weight exercise: the body weight in Settings when the set was logged, so changing
+   * the setting later does not rewrite it. `weight` is then what was added (below 0 for a band).
+   */
+  bodyWeight?: number;
   /** Which side, for a set logged left and right separately. */
   side?: Side;
   /** When it was logged (ms). Older sets do not have it. */

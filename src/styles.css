@@ -2203,6 +2203,30 @@ button {
   color: var(--muted);
 }
 
+/* A body weight exercise: "Body weight", what is added, and the total. */
+.body-value {
+  display: grid;
+  justify-items: center;
+  min-width: 132px;
+}
+
+.body-value small {
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+
+.body-value .line-value input {
+  width: 5ch;
+}
+
+/* As wide as what is in it, so the line stays in the middle. */
+@supports (field-sizing: content) {
+  .body-value .line-value input {
+    width: auto;
+    field-sizing: content;
+  }
+}
+
 /* Every set logged. */
 .all-done {
   display: grid;

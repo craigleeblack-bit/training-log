@@ -111,6 +111,15 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    still opens from History.
 14. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
+15. **Choosing, body weight and going back (built on
+   `further-development`, not published until the owner says so).**
+   - Today's "+": a space, then its routine. Quicker than the long list?
+   - "+" → Single exercise opens on Recent. Is anything in the wrong group?
+     (Its edit screen has "Group when choosing".)
+   - A pull-up or push-up set says "Body weight + 0 kg". Add some weight and
+     log it. Does its History read right?
+   - Start a rest, then open the Timer tab. When it ends, are you taken back
+     to the exercise, and is that welcome?
 
 ## Published 2 December 2026 (commit `0f078d7`): fixes from the owner's phone report
 
@@ -446,18 +455,19 @@ pass and the build is clean. Not on the phone.
      tap only wakes it; a quiet line if the phone refuses to keep the
      screen on. Checked in the preview at 375 px, light and dark; 329
      tests and the build pass. Published 3 December (`5ba7ef8`).
-     **Next:** phone item 10. Step 3's "go back to the exercise" item and step 4
-     (remove the test card) are still to do.
-  4. `choosing-routine-and-exercise.md` part A: spaces first on Today's "+"
-     and Plan's day "+".
-  5. Same plan, part B: the exercise picker's chips become Recent, Push,
-     Pull, Legs, Core, Mobility, Other.
-  6. `body-weight.md` steps 1–2 (logic, edit switch); step 3 (the logging
-     line) inside or after design review step 3.
-  7. ~~`rest-timer.md` step 3~~: option A built (item 3). Alarms with
+     **Next:** phone item 10. Going back to the exercise when a rest ends is
+     **built** 3 December (not published). Step 4 (remove the test card) waits
+     for the owner to be happy with the alarm.
+  4. `choosing-routine-and-exercise.md`, both parts: **built** 3 December on
+     `further-development` (not published). **Next:** the phone item "Choosing,
+     body weight and going back".
+  5. `body-weight.md`, all three steps: **built** 3 December on
+     `further-development` (not published). Same phone item. 371 tests and
+     the build pass.
+  6. ~~`rest-timer.md` step 3~~: option A built (item 3). Alarms with
      the phone locked (for the gym) are a later decision, likely a real
      Android app.
-  8. `exercise-methods.md`, **revised 2 December after the owner played
+  7. `exercise-methods.md`, **revised 2 December after the owner played
      step 3** (format pill on the exercise screen; Ladder its own format;
      EMOM's ring clock), ahead of items 3–7. **Step 1 built** 2 December
      on `further-development`: `src/lib/method.ts` with its test
