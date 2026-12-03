@@ -1,13 +1,15 @@
 /**
  * The exercise's format: the pill under its name and the sheet it opens
- * (`docs/plans/exercise-methods.md`, steps 2 and 3). The sheet offers Sets, Ladder, EMOM and
- * Intervals; AMRAP joins in step 4. Edit routine is to use the same sheet (step 5), so it
+ * (`docs/plans/exercise-methods.md`, steps 2 to 4). The sheet offers all five formats: Sets,
+ * Ladder, EMOM, AMRAP and Intervals. Edit routine is to use the same sheet (step 5), so it
  * only reports changes and leaves saving them to the screen that shows it.
  */
 import type { ExerciseMethod, Measure, RoutineItem } from '../db/schema';
 import { formatSeconds } from '../db/queries';
 import {
+  CAP_MAX,
   FIRST_METHOD,
+  FORMATS,
   FORMAT_NAME,
   LADDER_MAX,
   LENGTH_MAX,
@@ -15,6 +17,7 @@ import {
   asTimed,
   isTimed,
   runLength,
+  stepCap,
   type Format,
   asLadder,
   asSets,
@@ -130,7 +133,7 @@ export function FormatSheet({
   rest?: number;
   /** Each side cannot change once a set is logged: those sets were saved per side, or not. */
   sidesFixed: boolean;
-  /** EMOM and Intervals are offered (not inside a superset or circuit). */
+  /** EMOM, AMRAP and Intervals are offered (not inside a superset or circuit). */
   timedOffered: boolean;
   /**
    * Asked before switching format: switching to or from a timed format with something logged
@@ -148,9 +151,9 @@ export function FormatSheet({
 }) {
   const format = formatOf(item);
   const ladder = format === 'ladder';
-  // Only the formats built so far (AMRAP is step 4); Ladder only for exercises counted in reps;
-  // EMOM and Intervals not inside a superset or circuit, whose turn-taking a clock would fight.
-  const offered = (['sets', 'ladder', 'emom', 'intervals'] as const).filter(
+  // Ladder only for exercises counted in reps; EMOM, AMRAP and Intervals not inside a superset or
+  // circuit, whose turn-taking a clock would fight.
+  const offered = FORMATS.filter(
     (f) => f === 'sets' || (f === 'ladder' ? ladderFits(measure) : timedOffered || f === format),
   );
   const method = item.method;
@@ -179,7 +182,8 @@ export function FormatSheet({
   const choose = async (f: Format) => {
     if (f === format) return;
     if (!(await onSwitch(f))) return;
-    if (f === 'emom' || f === 'intervals') {
+    if (f === 'amrap') onItem((i) => asTimed(i, FIRST_METHOD.amrap));
+    else if (f === 'emom' || f === 'intervals') {
       // From one timed format to the other, the rounds stay.
       onItem((i) => asTimed(i, { ...FIRST_METHOD[f], ...(i.method && i.method.kind !== 'amrap' ? { rounds: i.method.rounds } : {}) }));
     } else if (f === 'sets') onItem(asSets);
@@ -299,7 +303,7 @@ export function FormatSheet({
   );
 }
 
-/** EMOM's Rounds and Every; Intervals' Work, Rest and Rounds; and how long it takes in all. */
+/** AMRAP's Time cap; EMOM's Rounds and Every; Intervals' Work, Rest and Rounds; and how long it takes. */
 function TimedRows({
   method: m,
   tune,
@@ -307,7 +311,27 @@ function TimedRows({
   method: ExerciseMethod;
   tune: (kind: ExerciseMethod['kind'], step: (m: ExerciseMethod) => ExerciseMethod) => void;
 }) {
-  if (m.kind === 'amrap') return null;
+  if (m.kind === 'amrap') {
+    return (
+      <>
+        <div className="plan-row">
+          <PlusMinus
+            name="Time cap"
+            value={lengthText(m.seconds)}
+            less="A shorter time cap"
+            more="A longer time cap"
+            canLess={m.seconds > 5}
+            canMore={m.seconds < CAP_MAX}
+            onLess={() => tune('amrap', (x) => (x.kind === 'amrap' ? { ...x, seconds: stepCap(x.seconds, -1) } : x))}
+            onMore={() => tune('amrap', (x) => (x.kind === 'amrap' ? { ...x, seconds: stepCap(x.seconds, 1) } : x))}
+          />
+        </div>
+        <p className="format-result" aria-live="polite">
+          As many as you can in {lengthText(m.seconds)}, logged as one total
+        </p>
+      </>
+    );
+  }
   const rounds = (
     <PlusMinus
       name="Rounds"

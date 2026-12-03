@@ -299,38 +299,62 @@ export function ladderLine(sets: SetEntry[], measure: Measure): string {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Timed formats on the exercise screen (step 3: EMOM and Intervals)
+// Timed formats on the exercise screen (step 3: EMOM and Intervals; step 4: AMRAP)
 
 /** EMOM, AMRAP and Intervals run on the timer; Sets and Ladder are logged set by set. */
 export const isTimed = (f: Format): boolean => f === 'emom' || f === 'amrap' || f === 'intervals';
 
-/** What a new EMOM or Intervals starts at, picked from the sheet. */
+/** What a new EMOM, AMRAP or Intervals starts at, picked from the sheet. */
 export const FIRST_METHOD = {
   emom: { kind: 'emom', every: 60, rounds: 10 },
+  amrap: { kind: 'amrap', seconds: 300 },
   intervals: { kind: 'intervals', work: 30, rest: 30, rounds: 8 },
-} as const satisfies Record<'emom' | 'intervals', ExerciseMethod>;
+} as const satisfies Record<ExerciseMethod['kind'], ExerciseMethod>;
 
 /** Most rounds a timed format may have, and the longest length: a stuck + stays in check. */
 export const ROUNDS_MAX = 60;
 export const LENGTH_MAX = 600;
 
+/** The longest AMRAP cap: half an hour. */
+export const CAP_MAX = 1800;
+
+/**
+ * An AMRAP's cap one tap longer or shorter: 5 seconds under a minute (so a short test cap such as
+ * 0:20 can be set), 15 seconds up to 5 minutes, then a minute at a time up to half an hour.
+ */
+export function stepCap(seconds: number, dir: 1 | -1): number {
+  const s = Math.round(seconds);
+  const step = dir > 0 ? (s >= 300 ? 60 : s >= 60 ? 15 : 5) : s > 300 ? 60 : s > 60 ? 15 : 5;
+  return Math.min(CAP_MAX, Math.max(5, s + dir * step));
+}
+
+/**
+ * How a format saves what is logged: set by set (Sets, Ladder), one entry a round (EMOM,
+ * Intervals), or one total (AMRAP). Switching between two that save differently, with something
+ * logged, asks to clear it first.
+ */
+export function savesAs(f: Format): 'sets' | 'rounds' | 'total' {
+  if (f === 'amrap') return 'total';
+  return isTimed(f) ? 'rounds' : 'sets';
+}
+
 /**
  * The exercise in a timed format: one entry a round, so `sets` follows the rounds (the routine
- * list then ticks it when every round is saved); no per-set targets and no sides (rounds are not
- * logged per side).
+ * list then ticks it when every round is saved), or one set for an AMRAP's total; no per-set
+ * targets and no sides (rounds are not logged per side).
  */
 export function asTimed(item: RoutineItem, method: ExerciseMethod): RoutineItem {
   const next: RoutineItem = { ...item, method };
-  if (method.kind !== 'amrap') next.sets = method.rounds;
+  next.sets = method.kind === 'amrap' ? 1 : method.rounds;
   delete next.repsBySet;
   delete next.eachSide;
   return next;
 }
 
 /**
- * The format an attached saved timer gives an exercise that has none of its own: an EMOM or
- * intervals timer on a plain Sets exercise outside a superset. A ladder or a method chosen on the
- * exercise wins; AMRAP waits for step 4 (its timer keeps the header button until then).
+ * The format an attached saved timer gives an exercise that has none of its own: an EMOM, AMRAP
+ * or intervals timer on a plain Sets exercise outside a superset. A ladder or a method chosen on
+ * the exercise wins.
  */
 export function timerMethod(
   item: Pick<RoutineItem, 'method' | 'repsBySet'>,
@@ -338,8 +362,7 @@ export function timerMethod(
   inGroup: boolean,
 ): ExerciseMethod | undefined {
   if (!preset || inGroup || formatOf(item) !== 'sets') return undefined;
-  const m = formatFromTimer(preset);
-  return m && m.kind !== 'amrap' ? m : undefined;
+  return formatFromTimer(preset);
 }
 
 /**

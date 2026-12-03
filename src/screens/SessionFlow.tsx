@@ -50,9 +50,9 @@ import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, u
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { TickOffExercise } from './TickOffExercise';
 import { FormatPill, FormatSheet } from './FormatSheet';
-import { FORMAT_NAME, asTimed, formatFromTimer, formatOf, isTimed, runLength, timerMethod, type Format } from '../lib/method';
-import { clearLogged, clearRound } from '../lib/methodRun';
-import { endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
+import { FORMAT_NAME, asTimed, formatFromTimer, formatOf, isTimed, runLength, savesAs, timerMethod, type Format } from '../lib/method';
+import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRun';
+import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
 import { newRecords } from '../lib/stats';
 import { displayColour } from '../lib/colours';
 
@@ -249,15 +249,19 @@ export function FocusExercise({
   const [formatOpen, setFormatOpen] = useState(false);
   const format = formatOf(item);
   const ladder = format === 'ladder';
-  /** EMOM or Intervals: rounds run on the timer and save themselves (AMRAP is step 4). */
+  /** EMOM or Intervals: rounds run on the timer and save themselves. */
   const method = item.method && item.method.kind !== 'amrap' ? item.method : undefined;
   const timed = !!method;
+  /** AMRAP (step 4): the cap runs down while the reps are tapped; the total is logged as one set. */
+  const amrap = item.method?.kind === 'amrap' ? item.method : undefined;
   /** "Set", or in a ladder "Rung", or in an EMOM or Intervals "Round". */
   const unit = ladder ? 'Rung' : timed ? 'Round' : 'Set';
   const [prefs] = useTimerPrefs();
   // The run under way, when it is this exercise's and its timer is still going.
   const run = useMethodRun();
   const running = !!run && run.workoutId === workout.id && run.itemId === item.id && timer.active && timer.owner === run.id;
+  /** This exercise's AMRAP has ended (cap or End early): its total waits to be logged. */
+  const ended = amrap && run && run.workoutId === workout.id && run.itemId === item.id && run.total != null ? run : undefined;
   // Only sessions before this one: filling in a past day never shows a later session as "Last time".
   const last = useLiveQuery(
     () => lastTime(db, exercise.id, { workoutId: workout.id, date: workout.date, startedAt: workout.startedAt }),
@@ -265,6 +269,12 @@ export function FocusExercise({
   );
 
   const cols = COLUMNS[exercise.measure];
+  // The large number (reps, usually) and the small lines under it (the weight, usually).
+  const hero = heroColumn(cols);
+  const lines = cols.filter((c) => c !== hero);
+  /** An AMRAP's taps count reps (or rounds); a distance or time is typed at the end. */
+  const countsReps = hero.key === 'reps';
+  const tapWord = exercise.measure === 'rounds' ? 'round' : 'rep';
   const rows = setCount(item, entries);
   const range = Array.from({ length: rows }, (_, i) => i + 1);
   // One slot to fill per set, or two when left and right are logged apart.
@@ -294,7 +304,8 @@ export function FocusExercise({
   };
 
   const valuesFor = (s: Slot, edits: SetValues | undefined): SetValues => {
-    const base = slotLogged(s) ?? expected(s);
+    // An ended AMRAP offers the reps tapped as its total, to correct before Log.
+    const base = slotLogged(s) ?? (ended && s.setNo === 1 ? amrapValues(ended.values, ended.total, countsReps) : expected(s));
     const out: SetValues = {};
     for (const c of cols) out[c.key] = base[c.key];
     return { ...out, ...edits };
@@ -342,6 +353,14 @@ export function FocusExercise({
     }
     const fill: SetValues = {};
     for (const c of cols) fill[c.key] = vals[c.key];
+    if (amrap) {
+      // The total is the exercise's one set; logging it again corrects it. No rest follows.
+      await saveAmrap(workout.id, item.id, fill, pin);
+      if (ended) clearMethodRun();
+      setDraft({});
+      setPicked(undefined);
+      return;
+    }
     if (pin) await changePlan(workout.id, item.id, (i) => (i.method ? i : asTimed(i, pin)));
     await saveSet(workout, item, exercise, slot.setNo, fill, slot.side);
     setDraft((d) => {
@@ -358,8 +377,9 @@ export function FocusExercise({
 
   /** Take a set out altogether; the sets after it move up. */
   const remove = async (setNo: number) => {
-    if (timed) {
-      // A round keeps its number: only its entry goes, and it shows as a ring again.
+    if (timed || amrap) {
+      // A round keeps its number: only its entry goes, and it shows as a ring again. An AMRAP's
+      // total goes, and Start is offered again.
       await clearRound(workout.id, item.id, setNo);
       setPicked(undefined);
       return;
@@ -486,17 +506,17 @@ export function FocusExercise({
   };
 
   /**
-   * Switching to or from EMOM or Intervals with something logged asks first, and clears it:
-   * sets and rounds are saved differently. Sets ↔ Ladder, and EMOM ↔ Intervals, never ask.
+   * Switching between formats that save differently (set by set, a round each, one AMRAP total)
+   * with something logged asks first, and clears it. Sets ↔ Ladder, and EMOM ↔ Intervals, never ask.
    */
   const allowSwitch = async (to: Format): Promise<boolean> => {
-    if (isTimed(to) === isTimed(format)) return true;
+    if (savesAs(to) === savesAs(format)) return true;
     const n = new Set(entries.filter(hasValue).map((e) => e.setNo)).size;
     if (!n) return true;
     const what = timed ? 'round' : 'set';
     const ok = await confirm({
       title: `Clear ${n} logged ${what}${n === 1 ? '' : 's'}?`,
-      body: `${isTimed(to) ? `${FORMAT_NAME[to]} saves one entry a round` : `${FORMAT_NAME[to]} is logged set by set`}, so what is logged for ${exercise.name} today is removed.`,
+      body: `${FORMAT_NAME[to]} ${{ sets: 'is logged set by set', rounds: 'saves one entry a round', total: 'saves one total' }[savesAs(to)]}, so what is logged for ${exercise.name} today is removed.`,
       action: `Clear and switch`,
       danger: true,
     });
@@ -584,9 +604,6 @@ export function FocusExercise({
     );
   }
 
-  const hero = heroColumn(cols);
-  const lines = cols.filter((c) => c !== hero);
-
   /** What each round is done at, small: "15 reps · 24 kg". */
   const roundWhat = (v: SetValues) =>
     [hero, ...lines]
@@ -670,6 +687,79 @@ export function FocusExercise({
     );
   }
 
+  // An AMRAP under way: the cap counting down in the ring, and under it the reps so far with a
+  // large + to tap as each is done (optional). Nothing is saved until the total is logged.
+  if (running && run && amrap && pos) {
+    const phase = pos.phase;
+    const total = phase?.seconds ?? 1;
+    const ring = 2 * Math.PI * 126;
+    const prep = phase?.kind === 'prep';
+    const taps = timer.laps.length;
+    return (
+      <>
+        <div className="s-body ex-log method-run">
+          <div className="ex-top">
+            <h1 className="ex-name">{exercise.name}</h1>
+            <FormatPill item={item} disabled onOpen={() => undefined} />
+          </div>
+          <div className={`rest-ring${prep ? ' prep' : ' work'}`}>
+            <svg viewBox="0 0 280 280" aria-hidden>
+              <circle className="track" cx="140" cy="140" r="126" />
+              <circle
+                className="arc"
+                cx="140"
+                cy="140"
+                r="126"
+                transform="rotate(-90 140 140)"
+                strokeDasharray={ring}
+                strokeDashoffset={ring * (1 - Math.min(1, pos.remaining / total))}
+              />
+            </svg>
+            <div className="face">
+              {prep && <span className="word">Get ready</span>}
+              <span className="clock" role="timer" aria-live="off">
+                {formatSeconds(Math.ceil(pos.remaining))}
+              </span>
+              <span className="of">of {formatSeconds(total)}</span>
+            </div>
+          </div>
+          {countsReps && (
+            <div className="amrap-tap">
+              <button type="button" className="line-pm" aria-label={`One ${tapWord} fewer`} disabled={!taps} onClick={timer.undoLap}>
+                {Icon.minus}
+              </button>
+              <div className="amrap-count" aria-live="polite">
+                <b>{taps}</b>
+                <small>{tapWord}s so far</small>
+              </div>
+              <button type="button" className="hero-pm amrap-plus" aria-label={`One more ${tapWord}`} disabled={prep} onClick={timer.lap}>
+                {Icon.plus}
+              </button>
+            </div>
+          )}
+          <p className="run-what">{roundWhat({ ...run.values, [hero.key]: undefined })}</p>
+        </div>
+        <div className="s-foot">
+          {timer.running ? (
+            <button className="btn outline big block" onClick={timer.pause}>
+              {Icon.pause}
+              Pause
+            </button>
+          ) : (
+            <button className="btn primary big block" onClick={timer.resume}>
+              {Icon.play}
+              Resume
+            </button>
+          )}
+          <button className="quiet" onClick={() => void endMethodRun(timer)}>
+            End early
+          </button>
+        </div>
+        {infoSheet}
+      </>
+    );
+  }
+
   /** Start an EMOM or Intervals from the first round not yet logged, at the numbers shown. */
   const startRun = () => {
     if (!method || !firstOpen) return;
@@ -691,6 +781,149 @@ export function FocusExercise({
     });
   };
   const roundsLeft = timed && firstOpen && !picked;
+
+  if (amrap) {
+    const entry = logged(1);
+    // Before Start: nothing logged, no total waiting, none being corrected.
+    const before = !entry && !ended && !picked;
+    const done = !!entry && !picked;
+    /** Start the AMRAP at the weight shown; what was shown is offered again at the end. */
+    const startAmrap = () => {
+      const fill: SetValues = {};
+      for (const c of cols) fill[c.key] = vals[c.key];
+      startMethodRun(timer, {
+        workoutId: workout.id,
+        itemId: item.id,
+        name: exercise.name,
+        method: amrap,
+        done: 0,
+        values: fill,
+        pin: !!pin,
+        prep: prefs.prep,
+      });
+    };
+    const discard = async () => {
+      const ok = await confirm({
+        title: 'Discard this AMRAP?',
+        body: ended?.total ? `The ${ended.total} ${tapWord}${ended.total === 1 ? '' : 's'} tapped are not logged.` : 'Nothing is logged.',
+        action: 'Discard',
+        danger: true,
+      });
+      if (!ok) return;
+      clearMethodRun();
+      setDraft({});
+    };
+    return (
+      <>
+        <div className="s-body ex-log">
+          <div className="ex-top">
+            <h1 className="ex-name">{exercise.name}</h1>
+            {/* While a total waits to be logged the format stays as it is. */}
+            <FormatPill item={item} disabled={!!ended && !entry} onOpen={() => setFormatOpen(true)} />
+            {ended && !entry && (
+              <span className="set-line">
+                {/* "Finished" fits both the cap running out and End early. */}
+                {ended.total ? `Finished · ${ended.total} ${tapWord}${ended.total === 1 ? '' : 's'} tapped` : 'Finished · enter your total'}
+              </span>
+            )}
+            {editing && <span className="set-line">Correcting the total</span>}
+          </div>
+
+          {before ? (
+            <div className="ex-values">
+              <div className="amrap-cap">
+                <span className="cap-clock">{formatSeconds(amrap.seconds)}</span>
+                <span className="hero-word">time cap</span>
+              </div>
+              {lines.map((c) => (
+                <LineStepper
+                  key={`${slotKey}:${c.key}`}
+                  col={c}
+                  name={exercise.name}
+                  value={vals[c.key]}
+                  onType={(v) => type(c.key, v)}
+                  onBump={(by) => bump(c.key, by)}
+                />
+              ))}
+            </div>
+          ) : done ? (
+            <div className="all-done">
+              <span className="bigcheck">{Icon.check}</span>
+              <b>{roundWhat(entry)}</b>
+              <button type="button" className="quiet-link" onClick={() => setPicked({ setNo: 1 })}>
+                Correct the total
+              </button>
+            </div>
+          ) : (
+            <div className="ex-values">
+              <HeroStepper
+                key={`${slotKey}:${hero.key}`}
+                col={hero}
+                name={exercise.name}
+                value={vals[hero.key]}
+                onType={(v) => type(hero.key, v)}
+                onBump={(by) => bump(hero.key, by)}
+              />
+              {lines.map((c) => (
+                <LineStepper
+                  key={`${slotKey}:${c.key}`}
+                  col={c}
+                  name={exercise.name}
+                  value={vals[c.key]}
+                  onType={(v) => type(c.key, v)}
+                  onBump={(by) => bump(c.key, by)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="s-foot">
+          {before ? (
+            <>
+              <button className="btn primary big block spread" onClick={startAmrap}>
+                <span>Start AMRAP · {runLength(amrap)}</span>
+                <span className="then">{Icon.play}</span>
+              </button>
+              <button className="quiet" onClick={onFinish}>
+                Finish exercise
+              </button>
+            </>
+          ) : done ? (
+            <button className="btn primary big block" onClick={onFinish}>
+              Finish exercise
+              {Icon.check}
+            </button>
+          ) : (
+            <>
+              <button className="btn primary big block" onClick={log}>
+                {editing ? 'Update the total' : 'Log the total'}
+              </button>
+              <div className="quiet-pair">
+                {editing && (
+                  <button className="quiet" onClick={() => remove(1)}>
+                    Clear the total
+                  </button>
+                )}
+                {ended && !editing ? (
+                  <button className="quiet" onClick={() => void discard()}>
+                    Discard
+                  </button>
+                ) : (
+                  <button className="quiet" onClick={() => setPicked(undefined)}>
+                    {editing ? 'Done' : 'Cancel'}
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+
+        {infoSheet}
+        {formatSheet}
+      </>
+    );
+  }
 
   const setLine =
     current == null
@@ -1529,17 +1762,17 @@ export function ExerciseFlow({
   const groupNote = group.length > 1 ? `${group.length > 2 ? 'Circuit' : 'Superset'}, ${group.indexOf(item) + 1} of ${group.length}` : undefined;
   const restFor = (i: RoutineItem) => i.rest ?? group.find((g) => g.rest)?.rest;
 
-  // An attached EMOM or intervals timer, on an exercise with no format of its own, is its format
+  // An attached EMOM, AMRAP or intervals timer, on an exercise with no format of its own, is its format
   // (the owner's answer, 2 December 2026); saved only when a round is logged or the sheet changed.
   const preset = presets && attachedTimer(exercise, presets);
   const inGroup = group.length > 1;
   const pin = timerMethod(item, preset, inGroup);
   const plan = pin ? asTimed(item, pin) : item;
-  // The header's one-tap timer button stays for a countdown or stopwatch (and AMRAP until step 4),
-  // and for any timer that cannot be the format (in a superset, or on a ladder). An EMOM or
-  // intervals timer that is the format runs from the screen's Start instead.
+  // The header's one-tap timer button stays for a countdown or stopwatch, and for any timer that
+  // cannot be the format (in a superset, or on a ladder). An EMOM, AMRAP or intervals timer that
+  // is the format runs from the screen's Start instead.
   const fromTimer = preset && formatFromTimer(preset);
-  const timerIsFormat = !!pin || (!!fromTimer && fromTimer.kind !== 'amrap' && isTimed(formatOf(item)));
+  const timerIsFormat = !!pin || (!!fromTimer && isTimed(formatOf(item)));
   const leaveTimer = async () => {
     await attachTimer(exercise.id, undefined);
     if (preset) toast(`${preset.name} detached from ${exercise.name}.`);

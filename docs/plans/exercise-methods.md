@@ -369,9 +369,63 @@ total is the large number, to correct, and Log saves it as one set.
   tap count under it; at the end the total becomes the large number and
   Log saves one set (no `MethodTicker` rounds: `roundsDue` gives none for
   AMRAP).
-- [ ] **4. AMRAP.** The cap, the running ring with the tap count, the total
+- [x] **4. AMRAP.** The cap, the running ring with the tap count, the total
   at the end, one set saved. Check: test for the saved set; preview with a
   0:20 cap.
+  **Built 3 December 2026** on `further-development` (not published). The
+  sheet offers all five formats (they fit one row at 375 px); AMRAP has
+  Time cap − 5:00 + and "As many as you can in 5:00, logged as one total".
+  Before Start: the cap as the large value, the weight line, "Start AMRAP ·
+  5:00 ▶". Running: the same ring as EMOM counting the cap down, under it
+  "6 reps so far" with a large + and a small − to undo a tap, the weight
+  under that, Pause and End early. At the end: "Finished · 6 reps tapped",
+  the total as the large number with the weight line, "Log the total" and
+  Discard. Logged: "8 reps · 19 kg" in the done card, "Correct the total",
+  Finish exercise. Code: `saveAmrap`, `amrapValues` and `MethodRun.total`
+  in `src/lib/methodRun.ts`; `stepCap`, `savesAs`, `CAP_MAX` and
+  `FIRST_METHOD.amrap` in `src/lib/method.ts`; `clearMethodRun` in
+  `src/screens/MethodRun.tsx`. Tests: 9 more in `src/lib/methodRun.test.ts`
+  (the total saved as set 1, a correction replacing it, ended early, the
+  attached timer's AMRAP written with it, the routine list ticking it, the
+  cap's steps, the switch question). 314 tests and the build pass. Checked
+  in the preview at 375 px, light and dark: AMRAP from the pill, the cap
+  stepped down to 0:20, run with 7 taps and one undone, reloaded mid-run
+  (count kept), cap ran out, total corrected 6 → 8 and logged (one set,
+  8 × 19 kg, run record cleared), corrected again to 9 (still one set),
+  cleared, run again and ended early with 3 taps, Discard, then Sets with
+  a total logged ("Clear 1 logged set?"); EMOM's screen unchanged. Small
+  decisions:
+  - **The tap count is the shared timer's round counter** (`lap`,
+    `undoLap`, the Timer tab's "Round done"), so it survives a reload or
+    another screen as the timer does. Taps count only for exercises counted
+    in reps or rounds; a time or distance AMRAP has no +, and its total is
+    typed at the end.
+  - **The total waits for Log**, as the plan says, rather than saving
+    itself: when the cap runs out (the ticker sees it, on any screen) or on
+    End early, the run record keeps the count as `total` and frees the
+    timer. The screen shows it until Log or Discard (which asks first). With
+    no taps, the large number starts from last time's total.
+  - **One set:** choosing AMRAP sets `sets` to 1 (the routine list then
+    ticks it once the total is logged), and back to Sets keeps that 1.
+    Logging again corrects set 1; "Clear the total" offers Start again.
+  - **The switch question** now follows how a format saves (`savesAs`: set
+    by set, a round each, one total), so AMRAP ↔ EMOM or Intervals asks too
+    ("Clear 3 logged rounds?"); EMOM ↔ Intervals and Sets ↔ Ladder still
+    never ask.
+  - **New AMRAP** is 5:00. The cap steps 5 s under a minute (so 0:20 can be
+    set for a try), 15 s to 5:00, then a minute, from 0:05 to 30:00.
+  - **The pill is not tappable** while an AMRAP runs or its total waits.
+  - **Attached AMRAP timer** now becomes the format like EMOM's
+    (`timerMethod`), so its header button goes; the format is written to
+    the routine with the total.
+  - No dots for an AMRAP (one set); the ring shows "Get ready" in grey
+    first, then the cap in ink with no word.
+  **Step 5 starts with:** Edit routine's exercise sheet in
+  `src/screens/` (find where `parseLadder` and "Different reps each set"
+  are used) to show `FormatSheet`; History, "Last time" and the Claude
+  context to use `formatLabel` and `ladderLine` (an AMRAP's one set reads
+  as today's line, "8 × 19 kg", which may want "AMRAP 5:00 · 8 reps");
+  tick-off exercises with a method show its timer card.
 - [ ] **5. Everywhere else.** Edit routine's exercise sheet uses the same
   format sheet (replacing the Sets, Rest, "Different reps each set" and
   "left and right" fields there; the typed custom ladder stays as a field

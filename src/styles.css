@@ -2629,6 +2629,74 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* An AMRAP under way (exercise-methods step 4): the reps so far, a small − to undo a tap, and a
+   large + to tap as each rep is done, big enough to hit mid-set. */
+.amrap-tap {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.amrap-tap .line-pm {
+  justify-self: end;
+}
+
+.amrap-tap .line-pm:disabled,
+.amrap-plus:disabled {
+  opacity: 0.4;
+}
+
+.amrap-count {
+  display: grid;
+  justify-items: center;
+  min-width: 96px;
+}
+
+.amrap-count b {
+  font-size: 2.6rem;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.amrap-count small {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+.hero-pm.amrap-plus {
+  justify-self: start;
+  width: 80px;
+  height: 80px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.hero-pm.amrap-plus .ico {
+  width: 34px;
+  height: 34px;
+}
+
+/* After an AMRAP is logged: "Correct the total" under it, centred like the rest of the card. */
+.all-done .quiet-link {
+  justify-self: center;
+}
+
+/* Before an AMRAP starts, its cap is the large value. */
+.amrap-cap {
+  display: grid;
+  justify-items: center;
+}
+
+.cap-clock {
+  font-size: var(--text-hero);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Two quiet choices side by side under a button: "Remove this round", "Done". */
 .quiet-pair {
   display: flex;

@@ -1,12 +1,16 @@
 /**
- * An EMOM or Intervals run on the exercise screen, and the rounds it saves
- * (`docs/plans/exercise-methods.md`, step 3).
+ * An EMOM, Intervals or AMRAP run on the exercise screen, and what it saves
+ * (`docs/plans/exercise-methods.md`, steps 3 and 4).
  *
  * The run itself is the shared timer (`src/timerContext.tsx`), tagged with the run's id. Beside it
  * the app keeps this small record: which exercise, which round the timer's first round stands for,
  * what each round is saved as, and how many rounds have been saved. Rounds are saved from the
  * timer's clock, so rounds that passed while the phone slept or another screen was open are
  * caught up the next time the app looks (`MethodTicker`, `src/screens/MethodRun.tsx`).
+ *
+ * An AMRAP has no rounds: the reps are tapped as they are done (the timer's round counter), and
+ * when the cap runs out or it is ended early the run keeps the count (`total`) for the screen to
+ * show as the large number, to correct. Log saves it as one set (`saveAmrap`).
  */
 import { db, type ExerciseMethod, type RoutineItem } from '../db/schema';
 import { hasValue } from '../db/queries';
@@ -34,6 +38,11 @@ export interface MethodRun {
   pin?: boolean;
   /** When the run began (ms), so a record is never mistaken for a stale one in its first moments. */
   startedAt: number;
+  /**
+   * An AMRAP that has ended (the cap ran out, or End early): the reps tapped during it, 0 if none.
+   * The run is kept until its total is logged or discarded.
+   */
+  total?: number;
 }
 
 /** The rounds of a run due to be saved now: their round numbers, in order. Pure. */
@@ -74,4 +83,31 @@ export async function clearLogged(workoutId: string, itemId: string): Promise<nu
   const rows = await db.sets.where('workoutId').equals(workoutId).filter((s) => s.itemId === itemId).toArray();
   await db.sets.bulkDelete(rows.map((r) => r.id));
   return rows.filter(hasValue).length;
+}
+
+/**
+ * What an ended AMRAP offers to log: the values shown at Start (the weight), with the reps tapped
+ * as the total. With nothing tapped, or for an exercise not counted in reps (a distance, say), the
+ * values stay as they were, to be corrected on the screen.
+ */
+export function amrapValues(values: SetValues, taps: number | undefined, countsReps: boolean): SetValues {
+  return countsReps && taps ? { ...values, reps: taps } : { ...values };
+}
+
+/**
+ * Save an AMRAP's total as the exercise's one set (set 1), or correct it: saving again replaces
+ * it. With `method` (the exercise's attached AMRAP timer, not yet its format), the format is
+ * written to the session and the routine with it. Gives back whether it was saved.
+ */
+export async function saveAmrap(workoutId: string, itemId: string, values: SetValues, method?: ExerciseMethod): Promise<boolean> {
+  const workout = await db.workouts.get(workoutId);
+  let item = workout?.items.find((i) => i.id === itemId);
+  const exercise = item && (await db.exercises.get(item.exerciseId));
+  if (!workout || !item || !exercise) return false;
+  if (method && !item.method) {
+    await changePlan(workout.id, item.id, (i) => (i.method ? i : asTimed(i, method)));
+    item = asTimed(item, method);
+  }
+  await saveSet(workout, item, exercise, 1, values);
+  return true;
 }

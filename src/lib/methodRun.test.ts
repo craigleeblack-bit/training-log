@@ -2,16 +2,17 @@
  * EMOM and Intervals rounds that save themselves (`docs/plans/exercise-methods.md`, step 3): on
  * time, exactly on the interval, caught up after the phone slept, ended early, corrected, carried
  * on after ending early; the attached timer's format written with the first round; and switching
- * to or from a timed format with sets logged.
+ * to or from a timed format with sets logged. AMRAP (step 4): its total saved as one set,
+ * corrected, and written with the attached timer's format.
  * Made-up examples only: this repository is public.
  */
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db, TABLES, type Exercise, type ExerciseMethod, type Routine } from '../db/schema';
 import { startWorkout } from '../actions';
-import { changePlan, saveSet, setsDone } from './logging';
-import { asSets, asTimed, formatOf, roundsDone, runLength, runPhases, timerMethod, workRoundsDone } from './method';
-import { clearLogged, clearRound, roundsDue, saveRounds, type MethodRun } from './methodRun';
+import { changePlan, saveSet, setCount, setsDone } from './logging';
+import { asSets, asTimed, formatOf, roundsDone, runLength, runPhases, savesAs, stepCap, timerMethod, workRoundsDone } from './method';
+import { amrapValues, clearLogged, clearRound, roundsDue, saveAmrap, saveRounds, type MethodRun } from './methodRun';
 
 const swing: Exercise = { id: 'e-swing', name: 'Practice swing', measure: 'weight_reps', links: [] };
 
@@ -152,13 +153,14 @@ describe('rounds that save themselves', () => {
 });
 
 describe('the attached timer as the format', () => {
-  it('an EMOM timer on a plain exercise is its format; not in a superset, a ladder, or for AMRAP yet', () => {
+  it('an EMOM or AMRAP timer on a plain exercise is its format; not in a superset or a ladder', () => {
     const timer = { spec: { mode: 'emom' as const, every: 60, rounds: 10 } };
     expect(timerMethod({}, timer, false)).toEqual({ kind: 'emom', every: 60, rounds: 10 });
     expect(timerMethod({}, timer, true)).toBeUndefined();
     expect(timerMethod({ repsBySet: [3, 2, 1] }, timer, false)).toBeUndefined();
     expect(timerMethod({ method: { kind: 'emom', every: 30, rounds: 4 } }, timer, false)).toBeUndefined();
-    expect(timerMethod({}, { spec: { mode: 'amrap', seconds: 300 } }, false)).toBeUndefined();
+    expect(timerMethod({}, { spec: { mode: 'amrap', seconds: 300 } }, false)).toEqual({ kind: 'amrap', seconds: 300 });
+    expect(timerMethod({}, { spec: { mode: 'amrap', seconds: 300 } }, true)).toBeUndefined();
     expect(timerMethod({}, { spec: { mode: 'countdown', seconds: 60 } }, false)).toBeUndefined();
   });
 
@@ -210,5 +212,87 @@ describe('switching to or from a timed format', () => {
     await clearLogged(b, 'i1');
     expect(await rounds(a)).toEqual([[1, 10, undefined]]);
     expect(await rounds(b)).toEqual([]);
+  });
+});
+
+describe('AMRAP: the total saved as one set', () => {
+  const amrap: ExerciseMethod = { kind: 'amrap', seconds: 20 };
+  const entries = async (workoutId: string) => db.sets.where('workoutId').equals(workoutId).toArray();
+
+  it('becomes one set to do, whatever the sets were, and has no rounds to tick', async () => {
+    const item = asTimed({ id: 'x', exerciseId: swing.id, sets: 3, reps: '10', repsBySet: [5, 4, 3], eachSide: true }, amrap);
+    expect(item).toMatchObject({ sets: 1, method: amrap });
+    expect(item.repsBySet).toBeUndefined();
+    expect(item.eachSide).toBeUndefined();
+    // The ticker saves nothing for an AMRAP, however long it has run.
+    const run = { firstRound: 1, ticked: 0, method: amrap };
+    expect(roundsDue(run, runPhases(amrap, 0, PREP), 999)).toEqual([]);
+    expect(runLength(amrap)).toBe('0:20');
+  });
+
+  it('offers the reps tapped as the total, keeping the weight; untapped, what was shown', () => {
+    expect(amrapValues({ reps: 10, weight: 16 }, 23, true)).toEqual({ reps: 23, weight: 16 });
+    expect(amrapValues({ reps: 10, weight: 16 }, 0, true)).toEqual({ reps: 10, weight: 16 });
+    expect(amrapValues({ reps: 10, weight: 16 }, undefined, true)).toEqual({ reps: 10, weight: 16 });
+    // A distance AMRAP: taps are not metres.
+    expect(amrapValues({ metres: 900 }, 12, false)).toEqual({ metres: 900 });
+  });
+
+  it('saves the total as set 1, and a correction replaces it rather than adding a set', async () => {
+    const workoutId = await startWorkout({ spaceId: 's1', routine, date: '2026-12-02' });
+    await changePlan(workoutId, 'i1', (i) => asTimed(i, amrap));
+    expect(await saveAmrap(workoutId, 'i1', amrapValues({ reps: 10, weight: 16 }, 23, true))).toBe(true);
+    expect(await rounds(workoutId)).toEqual([[1, 23, 16]]);
+
+    // Corrected on the screen afterwards: still one set.
+    await saveAmrap(workoutId, 'i1', { reps: 25, weight: 16 });
+    expect(await rounds(workoutId)).toEqual([[1, 25, 16]]);
+
+    // The routine list counts the exercise as done: one set of one.
+    const item = await sessionItem(workoutId);
+    const logged = await entries(workoutId);
+    expect(setsDone(item, logged)).toBe(setCount(item, logged));
+  });
+
+  it('ended early with a partial count saves just that', async () => {
+    const workoutId = await startWorkout({ spaceId: 's1', routine, date: '2026-12-02' });
+    await changePlan(workoutId, 'i1', (i) => asTimed(i, amrap));
+    await saveAmrap(workoutId, 'i1', amrapValues({ reps: 10, weight: 16 }, 7, true));
+    expect(await rounds(workoutId)).toEqual([[1, 7, 16]]);
+  });
+
+  it("writes the attached timer's AMRAP to the session and the routine with the total", async () => {
+    const workoutId = await startWorkout({ spaceId: 's1', routine, date: '2026-12-02' });
+    expect((await sessionItem(workoutId)).method).toBeUndefined();
+    await saveAmrap(workoutId, 'i1', { reps: 30, weight: 16 }, amrap);
+    for (const item of [await sessionItem(workoutId), await routineItem()]) {
+      expect(item.method).toEqual(amrap);
+      expect(item.sets).toBe(1);
+    }
+    expect(await rounds(workoutId)).toEqual([[1, 30, 16]]);
+  });
+
+  it('gives back false when the session is gone', async () => {
+    expect(await saveAmrap('no-such-session', 'i1', { reps: 5 })).toBe(false);
+  });
+
+  it('asks before switching to or from AMRAP with something logged, as with the other formats', () => {
+    expect(savesAs('amrap')).toBe('total');
+    expect(savesAs('emom')).toBe('rounds');
+    expect(savesAs('intervals')).toBe('rounds');
+    expect(savesAs('sets')).toBe('sets');
+    expect(savesAs('ladder')).toBe('sets');
+  });
+
+  it('steps the cap by 5 s under a minute, 15 s to 5 min, then a minute, within 0:05 and 30:00', () => {
+    expect(stepCap(300, -1)).toBe(285);
+    expect(stepCap(60, -1)).toBe(55);
+    expect(stepCap(25, -1)).toBe(20);
+    expect(stepCap(5, -1)).toBe(5);
+    expect(stepCap(55, 1)).toBe(60);
+    expect(stepCap(60, 1)).toBe(75);
+    expect(stepCap(300, 1)).toBe(360);
+    expect(stepCap(360, -1)).toBe(300);
+    expect(stepCap(1800, 1)).toBe(1800);
   });
 });
