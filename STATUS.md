@@ -59,8 +59,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    "· 8f6be49").** A minute: Timer's New tiles are two to a row and
    "Countdown" fits; Review shows no "–" tiles; Library's empty sections
    are grey notes; Settings' fields look the same as elsewhere.
-7. **Design review step 6, the sweep (built 3 December 2026 on
-   `further-development`, not published: needs the owner's say-so).** A
+7. **Design review step 6, the sweep (published 3 December 2026 with the
+   owner's say-so, `d68ec18`; the run passed and the live site carries it;
+   reopen the app once, Settings should end "· d68ec18").** A
    few minutes, any screens: everything should look much as before, with
    small changes in spacing (some notes and bars a few pixels roomier),
    and older screens (Calendar, a programme, Passes, Edit routine, a
@@ -454,8 +455,9 @@ pass and the build is clean. Not on the phone.
   `further-development` and published the same day (`7bf3717`, see "In
   progress"). **Step 4** (Week and Plan) built and published 3 December
   2026 (`eca1481`). **Step 5** (Timer, Review, Library, Settings) built and published 3
-  December 2026 (`8f6be49`). **Step 6** (the sweep) built 3 December 2026
-  on `further-development`, not yet published; that finishes the plan.
+  December 2026 (`8f6be49`). **Step 6** (the sweep) built and published 3
+  December 2026 (`d68ec18`); the plan is finished, waiting only on the
+  owner trying it on the phone.
 
 - **Routine changed by the day** (`docs/plans/routine-from-day.md`):
   **published** 1 December 2026 with the owner's say-so (commits `6f7cb3c`
