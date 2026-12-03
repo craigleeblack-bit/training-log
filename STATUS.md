@@ -378,6 +378,16 @@ pass and the build is clean. Not on the phone.
 
 ## Next
 
+- **Ladder straight through** (`docs/plans/continuous-ladder.md`, planned
+  3 December 2026; the owner answered all three design questions). Ladder
+  gets "Rest between rungs" (as now) or "Straight through": all rungs in
+  one set, the total logged once ("Ladder · 3 × 5→1 each side"), rest only
+  after the whole ladder. Two steps: logic with tests, then the sheet and
+  the exercise screen. New optional field `RoutineItem.rungs`, no database
+  version; ladders already logged are untouched. Not built yet; don't build
+  it while another session edits `src/screens/SessionFlow.tsx` (rest timer
+  steps 2–3).
+
 - **Six changes, planned 2 December 2026** (the owner answered every design
   question; answers are in each plan). Suggested order, small and
   independent first:
