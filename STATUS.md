@@ -111,8 +111,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    still opens from History.
 14. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
-15. **Choosing, body weight and going back (built on
-   `further-development`, not published until the owner says so).**
+15. **Choosing, body weight and going back (published 3 December 2026
+   with the owner's say-so, `a6d6674`; the run passed and the live site
+   carries it; reopen the app once, Settings should end "· a6d6674").**
    - Today's "+": a space, then its routine. Quicker than the long list?
    - "+" → Single exercise opens on Recent. Is anything in the wrong group?
      (Its edit screen has "Group when choosing".)
@@ -456,13 +457,13 @@ pass and the build is clean. Not on the phone.
      screen on. Checked in the preview at 375 px, light and dark; 329
      tests and the build pass. Published 3 December (`5ba7ef8`).
      **Next:** phone item 10. Going back to the exercise when a rest ends is
-     **built** 3 December (not published). Step 4 (remove the test card) waits
+     **built and published** 3 December (`a6d6674`). Step 4 (remove the test card) waits
      for the owner to be happy with the alarm.
-  4. `choosing-routine-and-exercise.md`, both parts: **built** 3 December on
-     `further-development` (not published). **Next:** the phone item "Choosing,
+  4. `choosing-routine-and-exercise.md`, both parts: **built and published**
+     3 December (`a6d6674`). **Next:** the phone item "Choosing,
      body weight and going back".
-  5. `body-weight.md`, all three steps: **built** 3 December on
-     `further-development` (not published). Same phone item. 371 tests and
+  5. `body-weight.md`, all three steps: **built and published** 3 December
+     (`a6d6674`). Same phone item. 371 tests and
      the build pass.
   6. ~~`rest-timer.md` step 3~~: option A built (item 3). Alarms with
      the phone locked (for the gym) are a later decision, likely a real
