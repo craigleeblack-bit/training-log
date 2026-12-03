@@ -174,6 +174,13 @@ export function asStraight(item: RoutineItem, rungs: number[] = item.rungs ?? it
   return next;
 }
 
+/** A ladder's rungs, whichever kind it is: `rungs` straight through, `repsBySet` rest between. */
+export const ladderRungs = (item: Pick<RoutineItem, 'method' | 'rungs' | 'repsBySet'>): number[] =>
+  (isStraight(item) ? item.rungs : item.repsBySet) ?? [];
+
+/** A ladder with new rungs, staying the kind it is (the sheet's Low, High, shape and typed ladder). */
+export const withRungs = (item: RoutineItem, rungs: number[]): RoutineItem => (isStraight(item) ? asStraight(item, rungs) : asLadder(item, rungs));
+
 // ---------------------------------------------------------------------------------------------
 // The pill's label
 

@@ -1,7 +1,8 @@
 /**
  * The exercise's format: the pill under its name and the sheet it opens
  * (`docs/plans/exercise-methods.md`, steps 2 to 5). The sheet offers all five formats: Sets,
- * Ladder, EMOM, AMRAP and Intervals. Edit routine uses the same fields (`FormatFields`, inside
+ * Ladder, EMOM, AMRAP and Intervals. A ladder is done with rest between rungs or straight through
+ * (`docs/plans/continuous-ladder.md`). Edit routine uses the same fields (`FormatFields`, inside
  * its exercise sheet) and the wide routine table the same sheet, so the fields only report
  * changes and leave saving them to the screen that shows them.
  */
@@ -24,10 +25,15 @@ import {
   type Format,
   asLadder,
   asSets,
+  asStraight,
   firstLadder,
   formatLabel,
   formatOf,
+  isStraight,
   ladderFits,
+  ladderRungs,
+  ladderTotal,
+  withRungs,
   ladderReps,
   ladderShape,
   type LadderShape,
@@ -181,7 +187,8 @@ export function FormatFields({
 
   // The ladder's builder, read back from its targets. A typed ladder the builder could not make
   // (3 5 7 10) is shown as it is, with Low and High from its ends, until the builder is touched.
-  const reps = item.repsBySet ?? [];
+  const straight = isStraight(item);
+  const reps = ladderRungs(item);
   const custom = ladder && ladderShape(reps) === 'custom';
   const build = buildOf(reps);
   /**
@@ -191,11 +198,24 @@ export function FormatFields({
   const rebuild = (step: (b: Build) => Partial<Build>) =>
     onItem((i) => {
       if (formatOf(i) !== 'ladder') return i;
-      const b = { ...buildOf(i.repsBySet!), ...step(buildOf(i.repsBySet!)) };
+      const now = buildOf(ladderRungs(i));
+      const b = { ...now, ...step(now) };
       const low = Math.max(1, b.low);
       const high = Math.min(LADDER_MAX, b.high);
-      return high > low ? asLadder(i, ladderReps(low, high, b.shape ?? 'down')) : i;
+      // The ladder stays the kind it is: straight through keeps its times through.
+      return high > low ? withRungs(i, ladderReps(low, high, b.shape ?? 'down')) : i;
     });
+
+  /**
+   * Rest between rungs or Straight through. They save differently (a set per rung, or one total
+   * each time through), so with something logged the screen asks before clearing it.
+   */
+  const chooseKind = async (through: boolean) => {
+    if (through === straight) return;
+    const change = through ? (i: RoutineItem) => asStraight(i) : (i: RoutineItem) => asLadder(i, ladderRungs(i));
+    if (!(await onSwitch(change(item), through ? 'Straight through' : 'Rest between rungs'))) return;
+    onItem((i) => (formatOf(i) === 'ladder' ? change(i) : i));
+  };
 
   /** The change a format makes to the exercise. */
   const changeTo = (f: Format): ((i: RoutineItem) => RoutineItem) => {
@@ -216,6 +236,18 @@ export function FormatFields({
     if (!(await onSwitch(change(item), FORMAT_NAME[f]))) return;
     onItem(change);
   };
+
+  const setsRow = (
+    <PlusMinus
+      name="Sets"
+      value={String(sets)}
+      less="Remove the last set"
+      more="Add a set"
+      canLess={sets > 1}
+      onLess={onRemoveSet}
+      onMore={onAddSet}
+    />
+  );
 
   const restRow = (
     <PlusMinus
@@ -241,7 +273,7 @@ export function FormatFields({
         }}
       />
       <span>
-        Each side, left then right
+        {ladder ? 'Each side, left and right on each rung' : 'Each side, left then right'}
         {sidesFixed && <small>Fixed once a set is logged</small>}
       </span>
     </label>
@@ -298,26 +330,38 @@ export function FormatFields({
               </button>
             ))}
           </div>
+          <div className="seg format-seg" role="group" aria-label="Rest in the ladder">
+            {[false, true].map((through) => (
+              <button
+                key={String(through)}
+                type="button"
+                className={through === straight ? 'on' : undefined}
+                aria-pressed={through === straight}
+                onClick={() => void chooseKind(through)}
+              >
+                {through ? 'Straight through' : 'Rest between rungs'}
+              </button>
+            ))}
+          </div>
           <p className="format-result" aria-live="polite">
             {custom ? `Custom: ${reps.join(' ')}` : reps.join(' ')}
             {item.eachSide ? ', each side' : ''}
+            {straight ? ` · ${ladderTotal(reps, item.eachSide)} ${measure === 'rounds' ? 'rounds' : 'reps'} a set` : ''}
           </p>
-          {typedLadder && <TypedLadder reps={reps} onLadder={(typed) => onItem((i) => asLadder(i, typed))} />}
-          <div className="plan-row">{restRow}</div>
+          {typedLadder && (
+            <TypedLadder reps={reps} label={straight ? 'Or type the rungs' : undefined} onLadder={(typed) => onItem((i) => withRungs(i, typed))} />
+          )}
+          {/* Straight through: the sets are the times through, and the rest comes after each one. */}
+          <div className="plan-row">
+            {straight && setsRow}
+            {restRow}
+          </div>
           {sidesRow}
         </>
       ) : (
         <>
           <div className="plan-row">
-            <PlusMinus
-              name="Sets"
-              value={String(sets)}
-              less="Remove the last set"
-              more="Add a set"
-              canLess={sets > 1}
-              onLess={onRemoveSet}
-              onMore={onAddSet}
-            />
+            {setsRow}
             {restRow}
           </div>
           {sidesRow}
@@ -331,7 +375,7 @@ export function FormatFields({
  * Any ladder, typed: "3, 5, 7, 10". It follows the builder above it, and what is typed is kept
  * once it reads as two rungs or more (one would read back as Sets).
  */
-function TypedLadder({ reps, onLadder }: { reps: number[]; onLadder: (reps: number[]) => void }) {
+function TypedLadder({ reps, label = 'Or type the reps of each set', onLadder }: { reps: number[]; label?: string; onLadder: (reps: number[]) => void }) {
   const shown = reps.join(', ');
   const [text, setText] = useState(shown);
   // The builder changed the ladder: show its rungs, unless they are what is typed already.
@@ -339,7 +383,7 @@ function TypedLadder({ reps, onLadder }: { reps: number[]; onLadder: (reps: numb
     setText((t) => (parseLadder(t)?.join(', ') === shown ? t : shown));
   }, [shown]);
   return (
-    <Field label="Or type the reps of each set">
+    <Field label={label}>
       <input
         value={text}
         inputMode="numeric"

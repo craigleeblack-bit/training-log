@@ -1993,6 +1993,18 @@ button {
   margin-top: var(--sp-1);
 }
 
+/* A ladder done straight through: its rungs in order, as small numbers under the dots (each
+   side shows every rung twice, left and right). The total is the large number below. */
+.rung-line {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.25em;
+  overflow-wrap: anywhere;
+}
+
 /* The format pill under the exercise's name: one line saying how it is done. */
 .format-pill {
   display: inline-flex;

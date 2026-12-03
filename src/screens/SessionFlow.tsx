@@ -50,7 +50,21 @@ import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, u
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { TickOffExercise } from './TickOffExercise';
 import { FormatPill, FormatSheet } from './FormatSheet';
-import { FORMAT_NAME, SAVES_AS_WORDS, asTimed, formatFromTimer, formatOf, isTimed, itemLine, loggedLine, runLength, savesAs, timerMethod } from '../lib/method';
+import {
+  FORMAT_NAME,
+  SAVES_AS_WORDS,
+  asTimed,
+  formatFromTimer,
+  formatOf,
+  isStraight,
+  isTimed,
+  itemLine,
+  ladderTotal,
+  loggedLine,
+  runLength,
+  savesAs,
+  timerMethod,
+} from '../lib/method';
 import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRun';
 import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
 import { newRecords } from '../lib/stats';
@@ -280,7 +294,13 @@ export function FocusExercise({
   // The format sheet, opened from the pill under the name.
   const [formatOpen, setFormatOpen] = useState(false);
   const format = formatOf(item);
-  const ladder = format === 'ladder';
+  /**
+   * A ladder done straight through (`docs/plans/continuous-ladder.md`): logged like plain sets,
+   * one total each time through, with the rungs shown as a line of small numbers.
+   */
+  const straight = isStraight(item);
+  /** A ladder with rest between rungs: one set per rung, each dot carrying its rung's reps. */
+  const ladder = format === 'ladder' && !straight;
   /** EMOM or Intervals: rounds run on the timer and save themselves. */
   const method = item.method && item.method.kind !== 'amrap' ? item.method : undefined;
   const timed = !!method;
@@ -322,14 +342,15 @@ export function FocusExercise({
   const current = slot?.setNo;
   const slotKey = slot ? keyOf(slot) : '';
 
-  // What a set is expected to be: the plan's own target for that set if it has one (a ladder),
-  // else the same set last time, else last time's final set, else the plan. A weight changed
-  // earlier today carries into the sets after it (`expectedWeight`, src/lib/nextSet.ts).
+  // What a set is expected to be: the plan's own target for that set if it has one (a ladder's
+  // rung, or a straight ladder's total), else the same set last time, else last time's final set,
+  // else the plan. A weight changed earlier today carries into the sets after it
+  // (`expectedWeight`, src/lib/nextSet.ts).
   const expected = (s: Slot): SetValues => {
     const prev = lastTimeSet(last?.sets, s.setNo, s.side);
     return {
       weight: expectedWeight(s.setNo, s.side, last?.sets, entries.filter(hasValue), loadNumber(item.load)),
-      reps: item.repsBySet?.[s.setNo - 1] ?? prev?.reps ?? repsNumber(item.reps),
+      reps: (straight ? ladderTotal(item.rungs!, item.eachSide) : item.repsBySet?.[s.setNo - 1]) ?? prev?.reps ?? repsNumber(item.reps),
       seconds: prev?.seconds,
       metres: prev?.metres,
     };
@@ -370,7 +391,7 @@ export function FocusExercise({
 
   /** What a set tile shows: one value, or left / right. */
   const tileText = (setNo: number): string => {
-    if (!item.eachSide) {
+    if (sides.length === 1) {
       const e = slotLogged({ setNo });
       return e ? compactSet(e, exercise.measure) : '';
     }
@@ -469,7 +490,9 @@ export function FocusExercise({
           <b>{loggedLine(last.sets, exercise.measure, last.method, last.straight)}</b>
         </div>
       )}
-      {last && !anyLogged && current != null && (
+      {/* Only from the same kind of ladder: one total a time through can't copy left and right
+          rung by rung, nor the other way round. */}
+      {last && !anyLogged && current != null && straight === !!last.straight && (
         <button type="button" className="same-last" onClick={repeatLast}>
           {Icon.check}
           <span>Same as last time, every set</span>
@@ -1021,7 +1044,14 @@ export function FocusExercise({
             {setLine && <span className="set-line">{setLine}</span>}
           </div>
 
-          {current != null && item.eachSide && (
+          {/* Straight through: both sides are in the one total, so no Left / Right. */}
+          {straight && (
+            <p className="rung-line" aria-label={`Rungs: ${item.rungs!.join(', ')}${item.eachSide ? ', each side' : ''}`}>
+              {item.rungs!.flatMap((r) => (item.eachSide ? [r, r] : [r])).join(' ')}
+            </p>
+          )}
+
+          {current != null && sides.length > 1 && (
             <Chips
               className="two"
               options={SIDES}

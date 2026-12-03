@@ -116,7 +116,8 @@ Right chips, and the Log button is today's `logLabel`.
   `LastTime`, `ExerciseSession`, `src/lib/claude.ts`); `ItemTemplate`,
   `lastItemFor`; `targetLine`. Done: `npm test` passes with the new tests
   below.
-- [ ] **2. The sheet and the exercise screen.** The Rest between rungs |
+- [x] **2. The sheet and the exercise screen.** (Built 3 December 2026;
+  preview checks passed, see STATUS.) The Rest between rungs |
   Straight through choice, Sets ±, the result line and the side wording in
   `FormatFields` (`src/screens/FormatSheet.tsx`), so the pill's sheet,
   Edit routine and the wide table all get it; `TypedLadder` writes `rungs`

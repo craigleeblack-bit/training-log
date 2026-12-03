@@ -16,6 +16,8 @@ import {
   ladderShape,
   ladderTotal,
   isStraight,
+  ladderRungs,
+  withRungs,
   loggedLine,
   methodPhases,
   roundsDone,
@@ -383,6 +385,13 @@ describe('a ladder done straight through', () => {
     const three = { ...straight, sets: 3 };
     expect(asStraight(three, [4, 3, 2, 1])).toMatchObject({ sets: 3, rungs: [4, 3, 2, 1] });
     expect(asStraight(between, [3, 2, 1]).sets).toBe(1);
+  });
+
+  it('new rungs from the sheet keep the ladder the kind it is', () => {
+    expect(ladderRungs(straight)).toEqual([5, 4, 3, 2, 1]);
+    expect(ladderRungs(between)).toEqual([5, 4, 3, 2, 1]);
+    expect(withRungs({ ...straight, sets: 3 }, [3, 2, 1])).toMatchObject({ sets: 3, rungs: [3, 2, 1] });
+    expect(withRungs(between, [3, 2, 1])).toMatchObject({ sets: 3, repsBySet: [3, 2, 1] });
   });
 
   it('back to Sets keeps the times through and takes the total as its reps', () => {

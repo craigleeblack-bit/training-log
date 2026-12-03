@@ -398,8 +398,21 @@ pass and the build is clean. Not on the phone.
   (`straightIn` carries the session's ladder into History, Last time and
   the Claude context), one entry per set even each side, and `savesAs`
   now reads the item, so switching between the two kinds with sets logged
-  asks first. 344 tests and the build pass. **Next:** step 2, the sheet
-  and the exercise screen.
+  asks first. **Step 2 built** 3 December on `further-development` (not
+  published): the sheet's Rest between rungs | Straight through, Sets
+  beside Rest, "3 2 1, each side · 12 reps a set", "Each side, left and
+  right on each rung"; the exercise screen shows plain dots, the rung line
+  (3 3 2 2 1 1) and the total as the large number, no Left / Right; "Same
+  as last time" only from the same kind of ladder. Checked in the preview
+  at 375 px, light and dark: a 3→1 each side ladder straight through × 2
+  logged (rest only after set 1; set 2 corrected to 10), the switch back
+  asked "Clear 2 logged sets?", History and Last time read "Ladder 3→1
+  each side · 12 kg × 12, 10", the next session set itself up the same,
+  Edit routine saved an old ladder exactly as it was, and the wide table
+  at 1200 px changed a straight ladder's sets. An old ladder's History
+  line was not logged in the preview (its tests pass). 345 tests and the
+  build pass. **Next:** the owner's say-so to publish, then the phone
+  checklist in the plan.
 
 - **Six changes, planned 2 December 2026** (the owner answered every design
   question; answers are in each plan). Suggested order, small and
