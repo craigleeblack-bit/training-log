@@ -37,7 +37,16 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    - When it finishes: correct the total, Log it. Then "Correct the total"
      once more. Does it read right?
    - Start another and End early: are the reps tapped still there?
-4. **Design review step 3, the doing screens (published; reopen the app
+4. **Formats in Edit routine and History (built 3 December 2026 on
+   `further-development`, not published: it reaches the phone only once
+   the owner says to publish).** A few minutes:
+   - In Edit routine, open an exercise you set up as a ladder before: does
+     it open on Ladder with the right rungs and Each side? Save it.
+   - Set another exercise to EMOM there. Does the routine row and, on the
+     exercise screen, the pill say the same?
+   - After logging it, does the exercise's History read "EMOM · …" and the
+     ladder "12 kg × 5-4-3-2-1 each side"?
+5. **Design review step 3, the doing screens (published; reopen the app
    once, Settings should end "· 7bf3717").** A whole
    session: Today's card (start one, come back: ringed play button and
    "In progress"); the routine list and its "⋯"; on the exercise screen,
@@ -45,23 +54,23 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    weight with the small ones, and find Sets, Rest, the note and Last time
    under ⓘ. Does anything you need feel too far away? This unblocks
    `exercise-methods.md`'s screen step.
-5. **Rest alarm test, the rest of it (published).** First results are in
+6. **Rest alarm test, the rest of it (published).** First results are in
    `docs/plans/rest-timer.md` (music never dipped; the beep is barely
    heard; the new alarm is clearer but a bit much). Still needed for step
    3: with the phone **locked** straight after the tap, did the
    notification show on the lock screen, did tapping it open the app, how
    late did the card say each went off, and the same with "In 3 min".
-6. **One-exercise sessions and the weight (published; reopen the app
+7. **One-exercise sessions and the weight (published; reopen the app
    once, Settings should end "· 0f078d7").** Today's
    card for a single exercise (or a one-exercise routine) opens the
    exercise itself; "Finish exercise" finishes the session and ticks the
    card. Change a set's weight, go back and in again: it stays. Log a set
    at a new weight: the next set offers that weight.
-7. **Routine changed by the day** (published): checklist under Next.
-8. **Version line and no quick session** (published): Settings ends with
+8. **Routine changed by the day** (published): checklist under Next.
+9. **Version line and no quick session** (published): Settings ends with
    the version; Today's "+" opens on Single exercise; an old quick session
    still opens from History.
-9. **Design review step 1** (published): Settings, the big titles, cards in
+10. **Design review step 1** (published): Settings, the big titles, cards in
    dark mode, a sub-page such as Exercises.
 
 ## Published 2 December 2026 (commit `0f078d7`): fixes from the owner's phone report
@@ -388,8 +397,14 @@ pass and the build is clean. Not on the phone.
      (survives a reload); at the end the total large, to correct, and "Log
      the total" saves one set (correcting it later replaces it). Checked in
      the preview at 375 px with a 0:20 cap, light and dark; 314 tests and
-     the build pass. **Next: step 5**, Edit routine, History and the
-     Claude context.
+     the build pass. **Step 5 built** 3 December on `further-development`
+     (not published), the plan's last: Edit routine's exercise sheet and
+     the wide table use the same format fields; History, "Last time" and
+     the Claude context say the format ("EMOM · 3 × 1:00 · 3 × 15 @ 24
+     kg", ladders as "12 kg × 5-4-3-2-1 each side"); a tick-off exercise
+     with a format shows its timer card. Checked in the preview at 375 px
+     and 1200 px, light and dark; 323 tests and the build pass. **Next:**
+     the owner's say-so to publish step 5.
   Design review step 3 is built and published (2 December); items
   1–5 don't touch it. Each plan has an "Overlap" section.
 

@@ -426,13 +426,72 @@ total is the large number, to correct, and Log saves it as one set.
   context to use `formatLabel` and `ladderLine` (an AMRAP's one set reads
   as today's line, "8 × 19 kg", which may want "AMRAP 5:00 · 8 reps");
   tick-off exercises with a method show its timer card.
-- [ ] **5. Everywhere else.** Edit routine's exercise sheet uses the same
+- [x] **5. Everywhere else.** Edit routine's exercise sheet uses the same
   format sheet (replacing the Sets, Rest, "Different reps each set" and
   "left and right" fields there; the typed custom ladder stays as a field
   under Ladder); the wide routine table shows the label; History, "Last
   time" and the Claude context use `formatLabel` and `ladderLine`;
   tick-off exercises with a method show its timer card. Check: `npm test`,
   `npm run build`, preview of Edit routine and History.
+  **Built 3 December 2026** on `further-development` (not published).
+  Edit routine's exercise sheet opens with the five formats and the chosen
+  one's numbers (the same fields as the pill's sheet), then Reps, Load, the
+  superset tick and the note; Save keeps it all. The wide table has a
+  Format column (the pill's label; a click opens the format sheet) in
+  place of Sets and Rest. History on an exercise's page, "Last time" under
+  ⓘ and the Claude context read "12 kg × 3-2-1 each side", "EMOM · 3 ×
+  1:00 · 3 × 15 @ 24 kg", "AMRAP · 5:00 · 23 reps". A tick-off exercise
+  with a format shows it as its tag and timer card. Code: `FormatFields`
+  and `TypedLadder` in `src/screens/FormatSheet.tsx`; `itemLine` and
+  `loggedLine` in `src/lib/method.ts`; `methodIn`, and `method` on
+  `LastTime` and `ExerciseSession`, in `src/db/queries.ts`. Tests: 8 more
+  in `method.test.ts` (an older ladder each side and plain sides read and
+  edit as before; the list line; `loggedLine`; `methodIn`) and 1 in
+  `db.test.ts` (Last time and History carry the EMOM). 323 tests and the
+  build pass. Checked in the preview: Edit routine at 375 px, light and
+  dark (an older 5→1 ladder each side opened as Ladder and saved untouched
+  with nothing changed; a typed 3, 5, 7, 10 read "Custom" and the field
+  followed the builder; closing without Save changed nothing; a plain
+  each-side exercise switched to EMOM saved with sides dropped and sets
+  10; AMRAP has no Reps field; a time exercise is not offered Ladder); the
+  wide workspace at 1200 px, light and dark (Format column, two quick
+  taps on High − both counted); History, "Last time" and the Claude text
+  for a seeded session; a tick-off EMOM's card started its timer. No
+  console errors. Small decisions:
+  - **Fields, not a sheet on a sheet:** Edit routine's exercise sheet holds
+    the format's fields itself (`FormatFields`); the exercise screen and
+    the wide table keep `FormatSheet`, which wraps the same fields.
+  - **Nothing saves until Save** in Edit routine, as before: the fields
+    work on a copy, so an exercise opened and saved untouched is stored
+    exactly as it was (checked).
+  - **The typed ladder** ("Or type the reps of each set") sits under Ladder
+    in Edit routine and the wide table only; it is kept once it reads as
+    two rungs or more, and follows the builder when Low, High or the shape
+    is tapped.
+  - **Reps:** hidden for a Ladder (its rungs) and an AMRAP (its total is
+    counted); called "Reps each round" for EMOM and Intervals.
+  - **Supersets:** no superset tick for an exercise done as an EMOM, AMRAP
+    or Intervals, nor with one above that is ("Not with an EMOM"); an
+    existing link can still be unticked.
+  - **The wide table** drops its Sets and Rest columns for Format (both are
+    in the label and its sheet); a ladder or AMRAP shows "–" for reps; the
+    ⌄ details keep only the note. Format changes there queue, so quick taps
+    all count, as on the exercise screen.
+  - **Routine rows** (Edit routine's list, the line under ⓘ) use `itemLine`:
+    plain sets keep "3 × 8 · each side · 16 kg"; others read as the pill
+    without the rest ("Ladder · 5→1 each side · 12 kg").
+  - **History lines** (`loggedLine`): a session's format comes from its
+    own copy of the exercise (the item the sets name), never today's
+    routine. Plain sets now read "3 × 8 @ 16 kg" on an exercise's History
+    and in the Claude context too (they used the longer "16 kg × 8, 8, 8").
+    An AMRAP of reps or rounds with no weight says "23 reps".
+  - **"Set up as last time"** (`lastItemFor`) now carries the method too,
+    so an exercise added again comes back as the EMOM it was.
+  - **Tick-off:** the method is the timer, named after the exercise; it
+    wins over an attached timer, the card has no "Change timer" (the
+    format is changed in Edit routine), and the header timer button is
+    hidden for it. The target line reads "15 each round" for EMOM and
+    Intervals, the ladder's label for a ladder.
 
 After step 5: the full suite and build, STATUS updated, and the publish
 question put to the owner (publishing is his say-so).

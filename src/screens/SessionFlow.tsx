@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type React
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Exercise, type ExerciseMethod, type Routine, type RoutineItem, type SetEntry, type Side, type Space, type Workout } from '../db/schema';
-import { describeParts, formatSeconds, hasValue, lastTime, loadNumber, repsNumber, setsLine } from '../db/queries';
+import { describeParts, formatSeconds, hasValue, lastTime, loadNumber, repsNumber } from '../db/queries';
 import { isoDate, niceDate } from '../lib/dates';
 import { countdownPhases } from '../lib/timer';
 import { expectedWeight, lastTimeSet } from '../lib/nextSet';
@@ -44,13 +44,13 @@ import { routineFromWorkout } from '../lib/planning';
 import { ExercisePicture } from '../icons';
 import { useTimer, useTimerPrefs } from '../timerContext';
 import { Chips, Field, Icon, NumInput, SectionTitle, Sheet, parseDuration, useFeedback } from '../ui';
-import { ExercisePicker, itemSummary } from './RoutineEdit';
+import { ExercisePicker } from './RoutineEdit';
 import { VideoButton } from './Exercises';
 import { ExerciseTimerButton, ExerciseTimerRow, ExerciseTimerSheets, TimerBar, usePresets, type TimerSheet } from './ExerciseTimer';
 import TrackSummary, { GpxImport } from './TrackSummary';
 import { TickOffExercise } from './TickOffExercise';
 import { FormatPill, FormatSheet } from './FormatSheet';
-import { FORMAT_NAME, asTimed, formatFromTimer, formatOf, isTimed, runLength, savesAs, timerMethod, type Format } from '../lib/method';
+import { FORMAT_NAME, asTimed, formatFromTimer, formatOf, isTimed, itemLine, loggedLine, runLength, savesAs, timerMethod, type Format } from '../lib/method';
 import { amrapValues, clearLogged, clearRound, saveAmrap } from '../lib/methodRun';
 import { clearMethodRun, endMethodRun, startMethodRun, useMethodRun } from './MethodRun';
 import { newRecords } from '../lib/stats';
@@ -417,7 +417,7 @@ export function FocusExercise({
   const pos = timer.position;
   const resting = timer.active && timer.name === REST_TIMER && !!pos && !pos.done;
 
-  const summary = itemSummary(item) || exercise.equipment;
+  const summary = itemLine(item) || exercise.equipment;
 
   const infoSheet = info && (
     // Everything that is not needed to log the next set: last time, the note, the timer, and
@@ -428,7 +428,7 @@ export function FocusExercise({
       {last && (
         <div className="ex-last">
           <small>Last time, {niceDate(last.date)}</small>
-          <b>{setsLine(last.sets, exercise.measure)}</b>
+          <b>{loggedLine(last.sets, exercise.measure, last.method)}</b>
         </div>
       )}
       {last && !anyLogged && current != null && (
@@ -1845,7 +1845,8 @@ export function ExerciseFlow({
               <b>{w.title}</b>
               {groupNote && <small>{groupNote}</small>}
             </div>
-            <ExerciseTimerButton exercise={exercise} presets={presets} onSheet={setTimerSheet} />
+            {/* An exercise with its own EMOM, AMRAP or Intervals starts it from its timer card. */}
+            {!item.method && <ExerciseTimerButton exercise={exercise} presets={presets} onSheet={setTimerSheet} />}
           </>
         )}
       </header>

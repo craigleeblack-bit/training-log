@@ -3,6 +3,7 @@ import type { Exercise, RoutineItem, TimerPreset } from '../db/schema';
 import { attachedTimer, startPreset } from '../lib/exerciseTimer';
 import { cueLines, roundParts, targetLine, timerLabel, weekTargets } from '../lib/prescription';
 import { describeSpec } from '../lib/timer';
+import { formatLabel, formatOf, isTimed, methodSpec } from '../lib/method';
 import { videoFor, videoSearchUrl } from '../lib/videos';
 import { useTimer, useTimerPrefs } from '../timerContext';
 import { Icon } from '../ui';
@@ -30,10 +31,24 @@ export function TickOffExercise({
   const [prefs] = useTimerPrefs();
   const nav = useNavigate();
 
-  const preset = attachedTimer(exercise, presets);
+  // An EMOM, AMRAP or Intervals chosen for the exercise is its timer here, named after it;
+  // otherwise the saved timer attached to the exercise, if any.
+  const method = item.method;
+  const preset = method ? { name: exercise.name, spec: methodSpec(method) } : attachedTimer(exercise, presets);
   const running = !!preset && timer.active && timer.name === preset.name;
   const weeks = weekTargets(item.reps);
-  const target = weeks ? '' : targetLine(item);
+  const format = formatOf(item);
+  // A ladder reads as one ("Ladder · 5→1 each side"); a timed format's numbers are in its tag, so
+  // only the reps each round are left to say.
+  const target = weeks
+    ? ''
+    : format === 'ladder'
+      ? formatLabel(item)
+      : isTimed(format)
+        ? format !== 'amrap' && item.reps
+          ? `${item.reps} each round`
+          : ''
+        : targetLine(item);
   const round = roundParts(item.note);
   const cues = cueLines(exercise.cues, !!round);
   const video = videoFor(exercise);
@@ -50,7 +65,7 @@ export function TickOffExercise({
         <h1>{exercise.name}</h1>
         {(preset || item.load) && (
           <div className="ex-tags">
-            {preset && <span className="ex-tag strong">{timerLabel(preset.spec)}</span>}
+            {preset && <span className="ex-tag strong">{method ? formatLabel(item) : timerLabel(preset.spec)}</span>}
             {item.load && <span className="ex-tag">{item.load}</span>}
           </div>
         )}
@@ -96,9 +111,12 @@ export function TickOffExercise({
           <div className="grow">
             <b>{preset.name}</b>
             <span>{describeSpec(preset.spec)}</span>
-            <button type="button" className="quiet-link" onClick={onChangeTimer}>
-              Change timer
-            </button>
+            {/* The format is changed in Edit routine, not here. */}
+            {!method && (
+              <button type="button" className="quiet-link" onClick={onChangeTimer}>
+                Change timer
+              </button>
+            )}
           </div>
           <button
             type="button"

@@ -1,6 +1,7 @@
 import type { AppDB, Exercise, Workout } from '../db/schema';
-import { complexTotals, exerciseHistory, summariseSets, totalRounds } from '../db/queries';
+import { complexTotals, exerciseHistory, methodIn, totalRounds } from '../db/queries';
 import { niceDate } from './dates';
+import { loggedLine } from './method';
 
 export const CLAUDE_URL_KEY = 'claudeProjectUrl';
 export const CLAUDE_FALLBACK_URL = 'https://claude.ai/new';
@@ -36,7 +37,8 @@ export async function buildExerciseContext(db: AppDB, ex: Exercise, limit = 8): 
   const history = await exerciseHistory(db, ex);
   return exerciseContext(
     ex,
-    history.slice(0, limit).map((h) => ({ date: h.date, summary: summariseSets(h.sets, ex.measure) })),
+    // A ladder reads as one, and an EMOM, AMRAP or Intervals says so (`loggedLine`).
+    history.slice(0, limit).map((h) => ({ date: h.date, summary: loggedLine(h.sets, ex.measure, h.method) })),
   );
 }
 
@@ -56,10 +58,8 @@ export async function workoutLines(db: AppDB, w: Workout): Promise<string[]> {
   for (const [exerciseId, rows] of byExercise) {
     const ex = await db.exercises.get(exerciseId);
     if (!ex) continue;
-    const summary = summariseSets(
-      rows.sort((a, b) => a.setNo - b.setNo),
-      ex.measure,
-    );
+    rows.sort((a, b) => a.setNo - b.setNo || (a.side ?? '').localeCompare(b.side ?? ''));
+    const summary = loggedLine(rows, ex.measure, methodIn(w, rows));
     // For a complex, spell out what the rounds add up to in each movement.
     const rounds = ex.parts?.length ? totalRounds(rows) : 0;
     if (summary) lines.push(`- ${ex.name}: ${summary}${rounds && ex.parts ? ` (${complexTotals(ex.parts, rounds)})` : ''}`);

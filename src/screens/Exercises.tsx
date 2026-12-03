@@ -7,12 +7,12 @@ import {
   describeParts,
   exerciseHistory,
   formatSeconds,
-  summariseSets,
   totalRounds,
   type ExerciseSession,
 } from '../db/queries';
 import { niceDate } from '../lib/dates';
 import { buildExerciseContext } from '../lib/claude';
+import { loggedLine } from '../lib/method';
 import { useAskClaude } from '../actions';
 import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCategory } from '../lib/categories';
 import { cleanUrl, videoFor, videoSearchUrl } from '../lib/videos';
@@ -459,7 +459,7 @@ export function ExerciseDetail() {
         {history.slice(0, 30).map((h) => (
           <Link key={h.workoutId} to={`/workout/${h.workoutId}`} className="row">
             <div className="grow">
-              <div className="title">{summariseSets(h.sets, e.measure)}</div>
+              <div className="title">{loggedLine(h.sets, e.measure, h.method)}</div>
               <div className="sub">
                 {niceDate(h.date)}
                 {e.parts?.length && totalRounds(h.sets) ? ` · ${complexTotals(e.parts, totalRounds(h.sets))}` : ''}

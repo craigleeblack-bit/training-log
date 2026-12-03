@@ -4538,7 +4538,7 @@ button {
 
 .rt-row {
   display: grid;
-  grid-template-columns: 52px minmax(110px, 2.2fr) minmax(44px, 56px) minmax(60px, 1fr) minmax(64px, 1.2fr) minmax(52px, 68px) 64px;
+  grid-template-columns: 52px minmax(110px, 2fr) minmax(150px, 2fr) minmax(60px, 1fr) minmax(64px, 1.2fr) 64px;
   gap: 8px;
   align-items: center;
 }
@@ -4704,6 +4704,12 @@ button {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* No reps to type for a ladder (its rungs are the reps) or an AMRAP (its total is counted). */
+.rt-none {
+  padding: 0 8px;
+  color: var(--faint);
 }
 
 .rt-tools {

@@ -5,6 +5,7 @@ import { exportBackup, importBackup, validateBackup } from './backup';
 import {
   closedSlots,
   currentWeek,
+  exerciseHistory,
   lastItemFor,
   lastRoutineSession,
   lastTime,
@@ -295,6 +296,28 @@ describe('last time', () => {
     expect(last?.workoutId).toBe('early');
     // Without the cutoff (as before), the latest is the later session.
     expect((await lastTime(db, 'press', { workoutId: 'backfill' }))?.workoutId).toBe('later');
+  });
+
+  it('carries the EMOM it was done as, so History and Last time can say so', async () => {
+    const db = freshDb();
+    const emom = { kind: 'emom', every: 60, rounds: 2 } as const;
+    await db.exercises.add({ id: 'swing', name: 'Swing', measure: 'weight_reps', links: [] });
+    await db.workouts.bulkAdd([
+      workout({ id: 'plain', date: '2026-11-10', items: [{ id: 'p1', exerciseId: 'swing', sets: 2, reps: '15' }] }),
+      workout({ id: 'timed', date: '2026-11-17', items: [{ id: 't1', exerciseId: 'swing', sets: 2, reps: '15', method: emom }] }),
+    ]);
+    await db.sets.bulkAdd([
+      { id: '1', workoutId: 'plain', exerciseId: 'swing', itemId: 'p1', date: '2026-11-10', setNo: 1, reps: 15, weight: 20 },
+      { id: '2', workoutId: 'timed', exerciseId: 'swing', itemId: 't1', date: '2026-11-17', setNo: 1, reps: 15, weight: 24 },
+      { id: '3', workoutId: 'timed', exerciseId: 'swing', itemId: 't1', date: '2026-11-17', setNo: 2, reps: 15, weight: 24 },
+    ]);
+    expect((await lastTime(db, 'swing'))?.method).toEqual(emom);
+    const history = await exerciseHistory(db, (await db.exercises.get('swing'))!);
+    expect(history.map((h) => [h.workoutId, h.method])).toEqual([
+      ['timed', emom],
+      ['plain', undefined],
+    ]);
+    expect('method' in history[1]).toBe(false);
   });
 
   it('ignores empty rows and returns undefined when nothing is logged', async () => {

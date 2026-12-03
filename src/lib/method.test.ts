@@ -7,13 +7,16 @@ import {
   formatFromTimer,
   formatLabel,
   formatOf,
+  itemLine,
   ladderFits,
   ladderLine,
   ladderReps,
   ladderShape,
+  loggedLine,
   methodPhases,
   roundsDone,
 } from './method';
+import { methodIn } from '../db/queries';
 
 // Made-up examples only: this repository is public.
 const plain: RoutineItem = { id: 'i1', exerciseId: 'squat', sets: 3, reps: '8', rest: 90 };
@@ -255,5 +258,88 @@ describe('switching format', () => {
     expect(ladderFits('rounds')).toBe(true);
     expect(ladderFits('time')).toBe(false);
     expect(ladderFits('distance')).toBe(false);
+  });
+});
+
+// Step 5: Edit routine, the routine lists, History, "Last time" and the Claude context.
+describe('routines made before formats (step 5)', () => {
+  // An item as Edit routine saved it before step 5: a typed ladder, left and right, no method.
+  const older: RoutineItem = { id: 'i2', exerciseId: 'press', sets: 5, repsBySet: [5, 4, 3, 2, 1], eachSide: true, load: '12 kg', rest: 60 };
+  const sided: RoutineItem = { id: 'i3', exerciseId: 'row', sets: 3, reps: '8', eachSide: true, rest: 90 };
+
+  it('reads an older ladder each side as Ladder, and plain sides as Sets', () => {
+    expect(formatOf(older)).toBe('ladder');
+    expect(formatLabel(older)).toBe('Ladder · 5→1 each side');
+    expect(formatOf(sided)).toBe('sets');
+    expect(formatLabel(sided)).toBe('Sets · 3 × 8 each side · rest 1:30');
+  });
+
+  it('keeps the sides and the rest when the ladder is typed again or built', () => {
+    const typed = asLadder(older, [3, 5, 7, 10]);
+    expect(typed).toEqual({ ...older, repsBySet: [3, 5, 7, 10], sets: 4 });
+    expect(ladderShape(typed.repsBySet!)).toBe('custom');
+    expect(formatLabel(typed)).toBe('Ladder · 3-5-7-10 each side');
+    expect(asLadder(older, ladderReps(1, 3, 'down'))).toEqual({ ...older, repsBySet: [3, 2, 1], sets: 3 });
+  });
+
+  it('back to Sets keeps the sides, the set count and the first rung as its reps', () => {
+    expect(asSets(older)).toEqual({ id: 'i2', exerciseId: 'press', sets: 5, reps: '5', eachSide: true, load: '12 kg', rest: 60 });
+  });
+
+  it('gives a short line for the routine lists', () => {
+    expect(itemLine(older)).toBe('Ladder · 5→1 each side · 12 kg');
+    expect(itemLine(sided)).toBe('3 × 8 · each side');
+    expect(itemLine({ ...plain, load: '16 kg' })).toBe('3 × 8 · 16 kg');
+    expect(itemLine({ ...plain, method: emom, sets: 10, reps: '15', load: '24 kg' })).toBe('EMOM · 10 × 1:00 · 24 kg');
+    expect(itemLine({ ...plain, method: amrap, sets: 1 })).toBe('AMRAP · 5:00');
+    expect(itemLine({})).toBe('');
+  });
+});
+
+describe('loggedLine (History, Last time, Claude)', () => {
+  let n = 0;
+  const entry = (setNo: number, reps: number, weight?: number, side?: Side): SetEntry => ({
+    id: `h${n++}`,
+    workoutId: 'w1',
+    exerciseId: 'swing',
+    itemId: 'i1',
+    date: '2026-01-05',
+    setNo,
+    reps,
+    weight,
+    side,
+  });
+
+  it('with no method, reads a ladder as one and plain sets as usual', () => {
+    const ladder = [5, 4, 3, 2, 1].flatMap((r, i) => [entry(i + 1, r, 12, 'L'), entry(i + 1, r, 12, 'R')]);
+    expect(loggedLine(ladder, 'weight_reps')).toBe('12 kg × 5-4-3-2-1 each side');
+    expect(loggedLine([1, 2, 3].map((s) => entry(s, 8, 16)), 'weight_reps')).toBe('3 × 8 @ 16 kg');
+  });
+
+  it('puts an EMOM, an Intervals or an AMRAP first', () => {
+    const rounds = [1, 2, 3].map((s) => entry(s, 15, 24));
+    expect(loggedLine(rounds, 'weight_reps', { kind: 'emom', every: 60, rounds: 3 })).toBe('EMOM · 3 × 1:00 · 3 × 15 @ 24 kg');
+    expect(loggedLine(rounds, 'weight_reps', { ...intervals, rounds: 3 })).toBe('Intervals · 30 s / 30 s × 3 · 3 × 15 @ 24 kg');
+    expect(loggedLine([entry(1, 8, 19)], 'weight_reps', amrap)).toBe('AMRAP · 5:00 · 19 kg × 8');
+    expect(loggedLine([entry(1, 23)], 'reps', amrap)).toBe('AMRAP · 5:00 · 23 reps');
+  });
+
+  it('says nothing when nothing was logged', () => {
+    expect(loggedLine([], 'weight_reps', emom)).toBe('');
+    expect(loggedLine([], 'reps')).toBe('');
+  });
+
+  it('finds the method from the session copy the sets were logged against', () => {
+    const items: RoutineItem[] = [
+      { id: 'a', exerciseId: 'swing', sets: 3 },
+      { id: 'i1', exerciseId: 'swing', sets: 10, method: emom },
+    ];
+    expect(methodIn({ items }, [entry(1, 15)])).toEqual(emom);
+    // Sets from before items were tracked match the exercise's first item.
+    const { itemId: _gone, ...untracked } = entry(1, 15);
+    expect(methodIn({ items }, [untracked])).toBeUndefined();
+    expect(methodIn({ items: [items[1]] }, [untracked])).toEqual(emom);
+    expect(methodIn(undefined, [entry(1, 15)])).toBeUndefined();
+    expect(methodIn({ items }, [])).toBeUndefined();
   });
 });

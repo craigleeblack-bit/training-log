@@ -1,31 +1,22 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, MEASURE_LABEL, uid, type Exercise, type Measure, type Routine, type RoutineItem } from '../db/schema';
+import { db, MEASURE_LABEL, uid, type Exercise, type ExerciseMethod, type Measure, type Routine, type RoutineItem } from '../db/schema';
 import { CATEGORIES, CATEGORY_LABEL, categoryOf, guessCategory, type ExerciseCategory } from '../lib/categories';
-import { linkAbove, normaliseGroups, parseLadder, updateRoutine } from '../lib/logging';
+import { linkAbove, normaliseGroups, updateRoutine } from '../lib/logging';
 import { routineCopy } from '../lib/planning';
 import { kitList, missingIn } from '../lib/equipment';
-import { Chips, Field, Icon, IconPicker, Page, SectionTitle, Sheet, parseNumber, useFeedback } from '../ui';
+import { Chips, Field, Icon, IconPicker, Page, SectionTitle, Sheet, useFeedback } from '../ui';
 import { activityLabel, guessActivity, knownActivity, pictureOf } from '../lib/activities';
 import { ACTIVITY_OPTIONS, ActivityIcon, ExercisePicture } from '../icons';
 import RoutineTable from './RoutineTable';
 import { makeFullRoutine } from '../actions';
 import { displayColour } from '../lib/colours';
+import { formatOf, isTimed, itemLine, ladderFits } from '../lib/method';
+import { FormatFields } from './FormatSheet';
 
 const WEEKDAY_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const WEEKDAY_LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-
-export function itemSummary(item: RoutineItem): string {
-  const parts: string[] = [];
-  if (item.repsBySet?.length) parts.push(`${item.repsBySet.length} sets: ${item.repsBySet.join('-')}`);
-  else if (item.sets && item.reps) parts.push(`${item.sets} × ${item.reps}`);
-  else if (item.sets) parts.push(`${item.sets} set${item.sets === 1 ? '' : 's'}`);
-  else if (item.reps) parts.push(item.reps);
-  if (item.eachSide) parts.push('each side');
-  if (item.load) parts.push(item.load);
-  return parts.join(' · ');
-}
 
 /** What a dragged exercise carries, so the routine table can tell it from a dragged row. */
 export const EXERCISE_DRAG = 'application/x-exercise-id';
@@ -169,17 +160,26 @@ export function ExercisePicker({
   );
 }
 
+/**
+ * One exercise of the routine, in a sheet: its format (the same fields as the exercise screen's
+ * format sheet), reps, load, superset and note. Nothing is saved until Save, so the fields work on
+ * a copy (`draft`) and a field left alone stays exactly as it was.
+ */
 function ItemForm({
   item,
   name,
+  measure,
   onSave,
   onDelete,
   onClose,
   above,
+  aboveMethod,
   isLinked,
 }: {
   item: RoutineItem;
   name: string;
+  /** How the exercise is measured: ladders are offered only for reps. */
+  measure: Measure;
   /** Already a superset with the exercise above. */
   isLinked: boolean;
   onSave: (i: RoutineItem, linkAbove: boolean) => void;
@@ -187,48 +187,60 @@ function ItemForm({
   onClose: () => void;
   /** The exercise above this one, to pair with as a superset. Undefined for the first. */
   above?: string;
+  /** The EMOM, AMRAP or Intervals the exercise above is done as: no superset with it either. */
+  aboveMethod?: ExerciseMethod;
 }) {
-  const [sets, setSets] = useState(item.sets != null ? String(item.sets) : '');
-  const [reps, setReps] = useState(item.reps ?? '');
-  const [load, setLoad] = useState(item.load ?? '');
-  const [rest, setRest] = useState(item.rest != null ? String(item.rest) : '');
-  const [note, setNote] = useState(item.note ?? '');
-  const [ladder, setLadder] = useState(item.repsBySet?.join(', ') ?? '');
-  const [eachSide, setEachSide] = useState(!!item.eachSide);
+  const [draft, setDraft] = useState(item);
   const [linked, setLinked] = useState(isLinked);
-  const perSet = parseLadder(ladder);
+  const format = formatOf(draft);
+  const timed = isTimed(format);
+  // A clock and a superset's turn-taking clash: no EMOM, AMRAP or Intervals in one, and no
+  // superset for an exercise done as one.
+  const inGroup = linked || (!!item.group && !isLinked);
+  const sets = Math.max(1, draft.sets ?? 1);
+  // What stops a superset with the exercise above: this one's clock, or that one's.
+  const clock = draft.method ?? aboveMethod;
+  const clockName = clock && (clock.kind === 'emom' ? 'an EMOM' : clock.kind === 'amrap' ? 'an AMRAP' : 'Intervals');
+  /** Text fields: empty means not set, so an untouched field saves as it was. */
+  const text = (key: 'reps' | 'load' | 'note') => (value: string) => setDraft((d) => ({ ...d, [key]: value || undefined }));
   return (
     <Sheet title={name} onClose={onClose}>
+      <FormatFields
+        item={draft}
+        measure={measure}
+        sets={sets}
+        rest={draft.rest}
+        sidesFixed={false}
+        timedOffered={!inGroup}
+        typedLadder={ladderFits(measure)}
+        onSwitch={async () => true}
+        onItem={(change) => setDraft(change)}
+        onAddSet={() => setDraft((d) => ({ ...d, sets: Math.max(1, d.sets ?? 1) + 1 }))}
+        onRemoveSet={() => setDraft((d) => ({ ...d, sets: Math.max(1, Math.max(1, d.sets ?? 1) - 1) }))}
+        onRest={(by) => setDraft((d) => ({ ...d, rest: Math.max(0, (d.rest ?? 0) + by) || undefined }))}
+      />
       <div className="grid-2">
-        <Field label="Sets">
-          <input inputMode="numeric" value={sets} placeholder="3" onChange={(e) => setSets(e.target.value)} />
-        </Field>
-        <Field label="Reps / amount">
-          <input value={reps} placeholder="8–12" onChange={(e) => setReps(e.target.value)} />
-        </Field>
+        {/* A ladder's rungs are its reps, and an AMRAP's total is counted, so neither asks. */}
+        {format !== 'ladder' && format !== 'amrap' && (
+          <Field label={timed ? 'Reps each round' : 'Reps / amount'}>
+            <input value={draft.reps ?? ''} placeholder="8–12" onChange={(e) => text('reps')(e.target.value)} />
+          </Field>
+        )}
         <Field label="Load">
-          <input value={load} placeholder="60 kg, 2 × 16 kg, BW" onChange={(e) => setLoad(e.target.value)} />
-        </Field>
-        <Field label="Rest (seconds)">
-          <input inputMode="numeric" value={rest} placeholder="90" onChange={(e) => setRest(e.target.value)} />
+          <input value={draft.load ?? ''} placeholder="60 kg, 2 × 16 kg, BW" onChange={(e) => text('load')(e.target.value)} />
         </Field>
       </div>
-      <Field label="Different reps each set (optional)">
-        <input value={ladder} placeholder="A ladder: 1, 2, 3, 4, 5" onChange={(e) => setLadder(e.target.value)} />
-      </Field>
-      {perSet && <p className="sub">{perSet.length} sets, each to this target.</p>}
-      <label className="inline">
-        <input type="checkbox" checked={eachSide} onChange={(e) => setEachSide(e.target.checked)} />
-        Log left and right separately
-      </label>
       {above && (
-        <label className="inline">
-          <input type="checkbox" checked={linked} onChange={(e) => setLinked(e.target.checked)} />
-          Superset with {above}: one set of each, then rest
+        <label className="inline format-sides">
+          <input type="checkbox" checked={linked} disabled={!!clock && !linked} onChange={(e) => setLinked(e.target.checked)} />
+          <span>
+            Superset with {above}: one set of each, then rest
+            {clockName && !linked && <small>Not with {clockName}</small>}
+          </span>
         </label>
       )}
       <Field label="Note for this routine">
-        <textarea value={note} placeholder="Cue or reminder" onChange={(e) => setNote(e.target.value)} />
+        <textarea value={draft.note ?? ''} placeholder="Cue or reminder" onChange={(e) => text('note')(e.target.value)} />
       </Field>
       <div className="grid-2">
         <button className="btn danger" onClick={onDelete}>
@@ -239,14 +251,10 @@ function ItemForm({
           onClick={() =>
             onSave(
               {
-                ...item,
-                sets: perSet ? perSet.length : parseNumber(sets),
-                reps: reps.trim() || undefined,
-                load: load.trim() || undefined,
-                rest: parseNumber(rest),
-                note: note.trim() || undefined,
-                repsBySet: perSet,
-                eachSide: eachSide || undefined,
+                ...draft,
+                reps: draft.reps?.trim() || undefined,
+                load: draft.load?.trim() || undefined,
+                note: draft.note?.trim() || undefined,
               },
               linked,
             )
@@ -504,7 +512,7 @@ export default function RoutineEdit({
             const ex = exercises.find((e) => e.id === item.exerciseId);
             const meta = missing.length
               ? `Needs ${kitList(missing).toLowerCase()}`
-              : [item.group && 'Superset', itemSummary(item)].filter(Boolean).join(' · ');
+              : [item.group && 'Superset', itemLine(item)].filter(Boolean).join(' · ');
             return (
               <div key={item.id} className={`re-row${missing.length ? ' unavailable' : ''}`}>
                 <button type="button" className="re-open" onClick={() => setEditing(item.id)} disabled={ordering}>
@@ -631,9 +639,12 @@ export default function RoutineEdit({
 
       {current && (
         <ItemForm
+          key={current.id}
           item={current}
           name={nameOf(current.exerciseId)}
+          measure={exercises.find((e) => e.id === current.exerciseId)?.measure ?? 'weight_reps'}
           above={currentIndex > 0 ? nameOf(routine.items[currentIndex - 1].exerciseId) : undefined}
+          aboveMethod={currentIndex > 0 ? routine.items[currentIndex - 1].method : undefined}
           isLinked={currentIndex > 0 && !!current.group && current.group === routine.items[currentIndex - 1].group}
           onClose={() => setEditing(undefined)}
           onDelete={() => {

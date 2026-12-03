@@ -1,4 +1,4 @@
-import type { AppDB, ComplexPart, Exercise, Measure, Programme, ProgrammeSlot, Routine, RoutineItem, SetEntry, Workout } from './schema';
+import type { AppDB, ComplexPart, Exercise, ExerciseMethod, Measure, Programme, ProgrammeSlot, Routine, RoutineItem, SetEntry, Workout } from './schema';
 import { addDays, daysBetween, inWeek, weekDates, weekdayIndex } from '../lib/dates';
 
 export const slotKey = (s: Pick<ProgrammeSlot, 'week' | 'day'>): string => `${s.week}-${s.day}`;
@@ -109,6 +109,19 @@ export interface LastTime {
   date: string;
   workoutId: string;
   sets: SetEntry[];
+  /** The EMOM, AMRAP or Intervals the session's copy of the exercise was done as, if any. */
+  method?: ExerciseMethod;
+}
+
+/**
+ * The format a session's copy of an exercise had, for the sets logged against it: the item the
+ * sets name, else the session's first item for that exercise (sets from before items were tracked).
+ */
+export function methodIn(w: Pick<Workout, 'items'> | undefined, sets: SetEntry[]): ExerciseMethod | undefined {
+  const first = sets[0];
+  if (!w || !first) return undefined;
+  const item = w.items.find((i) => i.id === first.itemId) ?? w.items.find((i) => i.exerciseId === first.exerciseId);
+  return item?.method;
 }
 
 /**
@@ -126,9 +139,11 @@ export async function lastTime(
   if (!logged.length) return undefined;
   // Only finished sessions count: a skipped or half-done one is not a performance to beat.
   const started = new Map<string, number>();
+  const workouts = new Map<string, Workout>();
   for (const id of new Set(logged.map((r) => r.workoutId))) {
     const w = await db.workouts.get(id);
     if (w?.status !== 'done') continue;
+    workouts.set(id, w);
     // Earlier than the session being logged: an earlier day, or the same day and started first.
     if (before?.date && (w.date > before.date || (w.date === before.date && w.startedAt >= (before.startedAt ?? Infinity)))) continue;
     started.set(id, w.startedAt);
@@ -142,21 +157,22 @@ export async function lastTime(
   );
   const latest = rows[0];
   const sets = rows.filter((r) => r.workoutId === latest.workoutId).sort((a, b) => a.setNo - b.setNo);
-  return { date: latest.date, workoutId: latest.workoutId, sets };
+  const method = methodIn(workouts.get(latest.workoutId), sets);
+  return { date: latest.date, workoutId: latest.workoutId, sets, ...(method ? { method } : {}) };
 }
 
 /** The parts of a routine item that are worth carrying over when the exercise is used again. */
-export type ItemTemplate = Pick<RoutineItem, 'sets' | 'reps' | 'load' | 'rest' | 'repsBySet' | 'eachSide'>;
+export type ItemTemplate = Pick<RoutineItem, 'sets' | 'reps' | 'load' | 'rest' | 'repsBySet' | 'eachSide' | 'method'>;
 
 /**
  * How an exercise was set up the last time it was used: sets, reps, load, rest (and a per-set
- * ladder or "each side"). From the newest session that had it in, else from any routine that
+ * ladder, "each side", or its EMOM, AMRAP or Intervals). From the newest session that had it in, else from any routine that
  * has it. Undefined when it has never been used. The note and superset grouping belong to the
  * routine it was in, so they are left behind.
  */
 export async function lastItemFor(db: AppDB, exerciseId: string): Promise<ItemTemplate | undefined> {
   const pick = (i: RoutineItem): ItemTemplate => {
-    const t: ItemTemplate = { sets: i.sets, reps: i.reps, load: i.load, rest: i.rest, repsBySet: i.repsBySet, eachSide: i.eachSide };
+    const t: ItemTemplate = { sets: i.sets, reps: i.reps, load: i.load, rest: i.rest, repsBySet: i.repsBySet, eachSide: i.eachSide, method: i.method };
     // Leave out what is not set, so the item has no empty fields.
     for (const k of Object.keys(t) as (keyof ItemTemplate)[]) if (t[k] === undefined) delete t[k];
     return t;
@@ -363,13 +379,18 @@ export interface ExerciseSession {
   date: string;
   workoutId: string;
   sets: SetEntry[];
+  /** The EMOM, AMRAP or Intervals it was done as in that session, if any. */
+  method?: ExerciseMethod;
 }
 
 /** Every finished session an exercise was logged in, newest first. */
 export async function exerciseHistory(db: AppDB, exercise: Exercise): Promise<ExerciseSession[]> {
   const logged = (await db.sets.where('exerciseId').equals(exercise.id).toArray()).filter(hasValue);
   const ids = [...new Set(logged.map((r) => r.workoutId))];
-  const done = new Set((await db.workouts.bulkGet(ids)).filter((w) => w?.status === 'done').map((w) => w!.id));
+  const finished = new Map(
+    (await db.workouts.bulkGet(ids)).filter((w): w is Workout => w?.status === 'done').map((w) => [w.id, w]),
+  );
+  const done = new Set(finished.keys());
   const rows = logged.filter((r) => done.has(r.workoutId));
   const byWorkout = new Map<string, ExerciseSession>();
   for (const r of rows) {
@@ -378,6 +399,10 @@ export async function exerciseHistory(db: AppDB, exercise: Exercise): Promise<Ex
     byWorkout.set(r.workoutId, s);
   }
   const out = [...byWorkout.values()];
-  out.forEach((s) => s.sets.sort((a, b) => a.setNo - b.setNo));
+  out.forEach((s) => {
+    s.sets.sort((a, b) => a.setNo - b.setNo);
+    const method = methodIn(finished.get(s.workoutId), s.sets);
+    if (method) s.method = method;
+  });
   return out.sort((a, b) => b.date.localeCompare(a.date));
 }

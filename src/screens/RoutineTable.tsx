@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { db, uid, type Exercise, type Routine, type RoutineItem, type Space } from '../db/schema';
-import { formatSeconds } from '../db/queries';
 import { kitList, missingIn } from '../lib/equipment';
-import { groupItems, insertItemAt, moveItemTo, normaliseGroups, parseLadder, ungroupItems, updateRoutine } from '../lib/logging';
-import { Icon, parseDuration, parseNumber } from '../ui';
+import { groupItems, insertItemAt, moveItemTo, normaliseGroups, ungroupItems, updateRoutine } from '../lib/logging';
+import { formatLabel, formatOf, ladderFits } from '../lib/method';
+import { Icon } from '../ui';
 import { EXERCISE_DRAG } from './RoutineEdit';
+import { FormatSheet } from './FormatSheet';
 
 /** What a dragged row carries, so a drop can tell a reorder from a new exercise. */
 const ROW_DRAG = 'application/x-routine-item';
@@ -69,28 +70,10 @@ function Cell({
   );
 }
 
-/** The fields that don't fit the row: a ladder of reps, left and right, and a note. */
+/** What doesn't fit the row: the note. (Ladders and sides are in the format sheet.) */
 function Details({ item, onChange }: { item: RoutineItem; onChange: (i: RoutineItem) => void }) {
-  const ladder = item.repsBySet?.join(', ') ?? '';
   return (
     <div className="rt-details">
-      <label>
-        <span>Different reps each set</span>
-        <Cell
-          value={ladder}
-          label="Different reps each set"
-          placeholder="A ladder: 1, 2, 3, 4, 5"
-          wide
-          onCommit={(text) => {
-            const perSet = parseLadder(text);
-            onChange({ ...item, repsBySet: perSet, sets: perSet ? perSet.length : item.sets });
-          }}
-        />
-      </label>
-      <label className="inline">
-        <input type="checkbox" checked={!!item.eachSide} onChange={(e) => onChange({ ...item, eachSide: e.target.checked || undefined })} />
-        Log left and right separately
-      </label>
       <label>
         <span>Note for this routine</span>
         <Cell
@@ -116,6 +99,9 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
   const [armed, setArmed] = useState<string>();
   const [dropAt, setDropAt] = useState<number>();
   const [removed, setRemoved] = useState<{ item: RoutineItem; at: number; name: string }>();
+  const [formatFor, setFormatFor] = useState<string>();
+  // Format changes wait for the one before, so two quick taps on − both count.
+  const queue = useRef<Promise<void>>(Promise.resolve());
   const exerciseById = new Map(exercises.map((e) => [e.id, e]));
   const nameOf = (i: RoutineItem) => exerciseById.get(i.exerciseId)?.name ?? 'Unknown exercise';
 
@@ -130,6 +116,15 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
 
   const save = (next: RoutineItem[]) => updateRoutine(routine.id, { items: normaliseGroups(next) });
   const change = (next: RoutineItem) => save(items.map((i) => (i.id === next.id ? next : i)));
+  /** Change one exercise from what is stored now, not what this screen last drew. */
+  const changeItem = (id: string, step: (i: RoutineItem) => RoutineItem) => {
+    queue.current = queue.current.then(async () => {
+      const r = await db.routines.get(routine.id);
+      if (r) await updateRoutine(routine.id, { items: normaliseGroups(r.items.map((i) => (i.id === id ? step(i) : i))) });
+    });
+  };
+  const formatItem = items.find((i) => i.id === formatFor);
+  const formatExercise = formatItem && exerciseById.get(formatItem.exerciseId);
   const remove = (item: RoutineItem) => {
     setRemoved({ item, at: items.indexOf(item), name: nameOf(item) });
     void save(items.filter((i) => i.id !== item.id));
@@ -179,10 +174,9 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
       <div className="rt-row rt-head" aria-hidden>
         <span />
         <span>Exercise</span>
-        <span>Sets</span>
+        <span>Format</span>
         <span>Reps</span>
         <span>Load</span>
-        <span>Rest</span>
         <span />
       </div>
 
@@ -197,7 +191,9 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
         const groupStart = inGroup && prev?.group !== item.group;
         const groupEnd = inGroup && next?.group !== item.group;
         const groupSize = inGroup ? items.filter((i) => i.group === item.group).length : 0;
-        const ladder = item.repsBySet?.length ? item.repsBySet.join('-') : undefined;
+        // A ladder's rungs are its reps, and an AMRAP's total is counted: no reps to type.
+        const format = formatOf(item);
+        const noReps = format === 'ladder' || format === 'amrap';
         const cls = [
           'rt-item',
           inGroup ? 'grouped' : '',
@@ -243,17 +239,19 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
                 <b>{nameOf(item)}</b>
                 {missing.length > 0 && <small>Needs {kitList(missing).toLowerCase()}</small>}
               </span>
-              <Cell
-                value={item.sets != null ? String(item.sets) : ''}
-                label={`${nameOf(item)} sets`}
-                placeholder="3"
-                numeric
-                onCommit={(t) => change({ ...item, sets: parseNumber(t) })}
-              />
-              {ladder ? (
-                <button className="cell ladder" title="Different reps each set: change it under ⌄" onClick={() => setOpen(item.id)}>
-                  {ladder}
-                </button>
+              <button
+                type="button"
+                className="cell ladder"
+                aria-label={`${nameOf(item)} format: ${formatLabel(item)}. Change`}
+                title={formatLabel(item)}
+                onClick={() => setFormatFor(item.id)}
+              >
+                {formatLabel(item)}
+              </button>
+              {noReps ? (
+                <span className="rt-none" aria-hidden>
+                  –
+                </span>
               ) : (
                 <Cell
                   value={item.reps ?? ''}
@@ -268,15 +266,9 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
                 placeholder="16 kg"
                 onCommit={(t) => change({ ...item, load: t.trim() || undefined })}
               />
-              <Cell
-                value={item.rest != null ? formatSeconds(item.rest) : ''}
-                label={`${nameOf(item)} rest`}
-                placeholder="1:30"
-                onCommit={(t) => change({ ...item, rest: parseDuration(t) || undefined })}
-              />
               <span className="rt-tools">
                 <button
-                  className={`icon-btn sm${open === item.id || item.note || item.eachSide ? ' on' : ''}`}
+                  className={`icon-btn sm${open === item.id || item.note ? ' on' : ''}`}
                   aria-label={`More for ${nameOf(item)}`}
                   aria-expanded={open === item.id}
                   onClick={() => setOpen((o) => (o === item.id ? undefined : item.id))}
@@ -316,6 +308,24 @@ export default function RoutineTable({ routine, exercises, space }: { routine: R
             Clear
           </button>
         </div>
+      )}
+
+      {formatItem && (
+        <FormatSheet
+          item={formatItem}
+          measure={formatExercise?.measure ?? 'weight_reps'}
+          sets={Math.max(1, formatItem.sets ?? 1)}
+          rest={formatItem.rest}
+          sidesFixed={false}
+          timedOffered={!formatItem.group}
+          typedLadder={ladderFits(formatExercise?.measure ?? 'weight_reps')}
+          onSwitch={async () => true}
+          onClose={() => setFormatFor(undefined)}
+          onItem={(step) => changeItem(formatItem.id, step)}
+          onAddSet={() => changeItem(formatItem.id, (i) => ({ ...i, sets: Math.max(1, i.sets ?? 1) + 1 }))}
+          onRemoveSet={() => changeItem(formatItem.id, (i) => ({ ...i, sets: Math.max(1, (i.sets ?? 1) - 1) }))}
+          onRest={(by) => changeItem(formatItem.id, (i) => ({ ...i, rest: Math.max(0, (i.rest ?? 0) + by) || undefined }))}
+        />
       )}
 
       {removed && (

@@ -406,3 +406,45 @@ export function workRoundsDone(phases: Phase[], elapsed: number): number {
   }
   return n;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Everywhere else (step 5): routine lists, History, "Last time" and the Claude context
+
+/**
+ * An exercise's line in a routine list (Edit routine's rows, the details under ⓘ): plain sets keep
+ * their short "3 × 8 · each side · 16 kg"; a ladder or a timed format reads as its pill
+ * ("Ladder · 5→1 each side · 12 kg", "EMOM · 10 × 1:00 · 24 kg"). The rest is left out: it is
+ * on the exercise screen's pill.
+ */
+export function itemLine(item: Pick<RoutineItem, 'method' | 'repsBySet' | 'sets' | 'reps' | 'eachSide' | 'load'>): string {
+  const parts: string[] = [];
+  if (formatOf(item) !== 'sets') parts.push(formatLabel(item));
+  else {
+    if (item.sets && item.reps) parts.push(`${item.sets} × ${item.reps}`);
+    else if (item.sets) parts.push(`${item.sets} set${item.sets === 1 ? '' : 's'}`);
+    else if (item.reps) parts.push(item.reps);
+    if (item.eachSide) parts.push('each side');
+  }
+  if (item.load) parts.push(item.load);
+  return parts.join(' · ');
+}
+
+/**
+ * What was logged for one exercise in one session, in one line, for History, "Last time" and the
+ * Claude context. Done as an EMOM, AMRAP or Intervals, the format comes first:
+ * "EMOM · 10 × 1:00 · 10 × 15 @ 24 kg", "AMRAP · 5:00 · 19 kg × 8". Otherwise a ladder reads as
+ * one ("12 kg × 5-4-3-2-1 each side") and anything else as History's usual line ("3 × 8 @ 16 kg").
+ * `method` is the one the session's copy of the exercise had, if any.
+ */
+export function loggedLine(sets: SetEntry[], measure: Measure, method?: ExerciseMethod): string {
+  if (!method) return ladderLine(sets, measure);
+  const rows = sets.filter(hasValue);
+  // An AMRAP's one total with no weight says what it counts: "23 reps", not a bare "23".
+  const only = rows.length === 1 ? rows[0] : undefined;
+  const total =
+    method.kind === 'amrap' && only?.reps != null && only.weight == null && (measure === 'reps' || measure === 'rounds')
+      ? `${only.reps} ${measure === 'reps' ? 'reps' : 'rounds'}`
+      : undefined;
+  const line = total ?? setsLine(rows, measure);
+  return line ? `${formatLabel({ method })} · ${line}` : '';
+}

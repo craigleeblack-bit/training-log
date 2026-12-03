@@ -1,10 +1,13 @@
 /**
  * The exercise's format: the pill under its name and the sheet it opens
- * (`docs/plans/exercise-methods.md`, steps 2 to 4). The sheet offers all five formats: Sets,
- * Ladder, EMOM, AMRAP and Intervals. Edit routine is to use the same sheet (step 5), so it
- * only reports changes and leaves saving them to the screen that shows it.
+ * (`docs/plans/exercise-methods.md`, steps 2 to 5). The sheet offers all five formats: Sets,
+ * Ladder, EMOM, AMRAP and Intervals. Edit routine uses the same fields (`FormatFields`, inside
+ * its exercise sheet) and the wide routine table the same sheet, so the fields only report
+ * changes and leave saving them to the screen that shows them.
  */
+import { useEffect, useState } from 'react';
 import type { ExerciseMethod, Measure, RoutineItem } from '../db/schema';
+import { parseLadder } from '../lib/logging';
 import { formatSeconds } from '../db/queries';
 import {
   CAP_MAX,
@@ -29,7 +32,7 @@ import {
   ladderShape,
   type LadderShape,
 } from '../lib/method';
-import { Icon, Sheet } from '../ui';
+import { Field, Icon, Sheet } from '../ui';
 
 const SHAPES: { key: LadderShape; name: string }[] = [
   { key: 'down', name: 'Down' },
@@ -111,20 +114,8 @@ function PlusMinus({
   );
 }
 
-export function FormatSheet({
-  item,
-  measure,
-  sets,
-  rest,
-  sidesFixed,
-  timedOffered,
-  onSwitch,
-  onClose,
-  onItem,
-  onAddSet,
-  onRemoveSet,
-  onRest,
-}: {
+/** What the format's fields are given: the exercise, and where to report each change. */
+export interface FormatProps {
   item: RoutineItem;
   measure: Measure;
   /** Sets shown on the screen: the plan, or more if more were logged. */
@@ -140,7 +131,6 @@ export function FormatSheet({
    * asks to clear it first. Gives back whether to go ahead.
    */
   onSwitch: (to: Format) => Promise<boolean>;
-  onClose: () => void;
   /** Change the exercise's plan (format, ladder, sides). */
   onItem: (change: (i: RoutineItem) => RoutineItem) => void;
   onAddSet: () => void;
@@ -148,7 +138,34 @@ export function FormatSheet({
   onRemoveSet: () => void;
   /** Lengthen or shorten the rest, by seconds. */
   onRest: (by: number) => void;
-}) {
+  /** Under Ladder, a field to type any ladder ("3, 5, 7, 10"): Edit routine only. */
+  typedLadder?: boolean;
+}
+
+/** The format sheet: the five formats and the chosen one's few numbers. */
+export function FormatSheet({ onClose, ...props }: FormatProps & { onClose: () => void }) {
+  return (
+    <Sheet title="Format" onClose={onClose}>
+      <FormatFields {...props} />
+    </Sheet>
+  );
+}
+
+/** The format's fields without a sheet around them, for Edit routine's exercise sheet. */
+export function FormatFields({
+  item,
+  measure,
+  sets,
+  rest,
+  sidesFixed,
+  timedOffered,
+  onSwitch,
+  onItem,
+  onAddSet,
+  onRemoveSet,
+  onRest,
+  typedLadder,
+}: FormatProps) {
   const format = formatOf(item);
   const ladder = format === 'ladder';
   // Ladder only for exercises counted in reps; EMOM, AMRAP and Intervals not inside a superset or
@@ -225,7 +242,7 @@ export function FormatSheet({
   );
 
   return (
-    <Sheet title="Format" onClose={onClose}>
+    <>
       {offered.length > 1 && (
         <div className="seg format-seg" role="group" aria-label="Format">
           {offered.map((f) => (
@@ -279,6 +296,7 @@ export function FormatSheet({
             {custom ? `Custom: ${reps.join(' ')}` : reps.join(' ')}
             {item.eachSide ? ', each side' : ''}
           </p>
+          {typedLadder && <TypedLadder reps={reps} onLadder={(typed) => onItem((i) => asLadder(i, typed))} />}
           <div className="plan-row">{restRow}</div>
           {sidesRow}
         </>
@@ -299,7 +317,34 @@ export function FormatSheet({
           {sidesRow}
         </>
       )}
-    </Sheet>
+    </>
+  );
+}
+
+/**
+ * Any ladder, typed: "3, 5, 7, 10". It follows the builder above it, and what is typed is kept
+ * once it reads as two rungs or more (one would read back as Sets).
+ */
+function TypedLadder({ reps, onLadder }: { reps: number[]; onLadder: (reps: number[]) => void }) {
+  const shown = reps.join(', ');
+  const [text, setText] = useState(shown);
+  // The builder changed the ladder: show its rungs, unless they are what is typed already.
+  useEffect(() => {
+    setText((t) => (parseLadder(t)?.join(', ') === shown ? t : shown));
+  }, [shown]);
+  return (
+    <Field label="Or type the reps of each set">
+      <input
+        value={text}
+        inputMode="numeric"
+        placeholder="3, 5, 7, 10"
+        onChange={(e) => {
+          setText(e.target.value);
+          const typed = parseLadder(e.target.value);
+          if (typed && typed.length >= 2) onLadder(typed);
+        }}
+      />
+    </Field>
   );
 }
 
