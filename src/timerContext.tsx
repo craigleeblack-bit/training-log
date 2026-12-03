@@ -61,6 +61,8 @@ interface TimerApi {
   laps: number[];
   /** The tag given at start, if any (see `TimerState.owner`). */
   owner: string | undefined;
+  /** The phone would not keep the screen on while this timer runs: if it locks, the alarm may not sound. */
+  wakeRefused: boolean;
   start: (phases: Phase[], name: string, spec?: TimerSpec, owner?: string) => void;
   pause: () => void;
   resume: () => void;
@@ -227,7 +229,8 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     }
   });
 
-  useWakeLock(running);
+  // The screen stays on while a timer runs (option A, rest-timer plan): a locked phone may miss the alarm.
+  const wakeRefused = useWakeLock(running);
 
   const start = useCallback(
     (phases: Phase[], name: string, spec?: TimerSpec, owner?: string) => {
@@ -320,6 +323,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
       elapsed,
       laps: state?.laps ?? [],
       owner: state?.owner,
+      wakeRefused,
       start,
       pause,
       resume,
@@ -333,7 +337,7 @@ export function TimerProvider({ children }: { children: ReactNode }) {
     }),
     // position is derived from the clock on every render, so depend on its numbers.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, running, position?.index, position?.remaining, position?.done, start, pause, resume, stop, extend, skip, addRound, canAddRound, lap, undoLap],
+    [state, running, wakeRefused, position?.index, position?.remaining, position?.done, start, pause, resume, stop, extend, skip, addRound, canAddRound, lap, undoLap],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

@@ -75,12 +75,18 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    weight with the small ones, and find Sets, Rest, the note and Last time
    under ⓘ. Does anything you need feel too far away? This unblocks
    `exercise-methods.md`'s screen step.
-9. **Rest alarm test, the rest of it (published).** First results are in
-   `docs/plans/rest-timer.md` (music never dipped; the beep is barely
-   heard; the new alarm is clearer but a bit much). Still needed for step
-   3: with the phone **locked** straight after the tap, did the
-   notification show on the lock screen, did tapping it open the app, how
-   late did the card say each went off, and the same with "In 3 min".
+9. **New rest alarm and the pocket screen (`rest-timer.md` steps 2 and
+   3; built on `further-development`, not published until the owner says
+   so).** A few sets with music on:
+   - Does the alarm at the end of a rest sound right over the music:
+     heard, but not obnoxious? (Settings' test card still has "Old beep",
+     "Loud trial alarm" and "New alarm" to compare.)
+   - Does the button read **Rest** before a rest and **Log** on the last
+     set?
+   - Phone in the pocket during a rest: does it go black after a few
+     seconds, does a stray touch only light it, and does it come back for
+     the next set when the alarm goes?
+   - With the voice on in a Timer tab interval timer: heard more often?
 10. **One-exercise sessions and the weight (published; reopen the app
    once, Settings should end "· 0f078d7").** Today's
    card for a single exercise (or a one-exercise routine) opens the
@@ -401,15 +407,23 @@ pass and the build is clean. Not on the phone.
      lower 3-2-1 pips, a louder round-change note with the voice after it;
      the Log button reads **Rest** when a rest follows (`whatFollows`,
      `src/lib/afterSet.ts`). Checked in the preview at 375 px; 329 tests
-     and the build pass. Not heard on the phone.
+     and the build pass. Not heard on the phone. **Step 3 built** 3
+     December on `further-development` (not published): the rest screen
+     goes black after 6 s untouched with the countdown large and dim; a
+     tap only wakes it; a quiet line if the phone refuses to keep the
+     screen on. Checked in the preview at 375 px, light and dark; 329
+     tests and the build pass. **Next:** the owner's say-so to publish,
+     then phone item 9. Step 3's "go back to the exercise" item and step 4
+     (remove the test card) are still to do.
   4. `choosing-routine-and-exercise.md` part A: spaces first on Today's "+"
      and Plan's day "+".
   5. Same plan, part B: the exercise picker's chips become Recent, Push,
      Pull, Legs, Core, Mobility, Other.
   6. `body-weight.md` steps 1–2 (logic, edit switch); step 3 (the logging
      line) inside or after design review step 3.
-  7. `rest-timer.md` step 3: the locked-screen alarm, once the test shows
-     what works. Not "working" until tried on the phone.
+  7. ~~`rest-timer.md` step 3~~: option A built (item 3). Alarms with
+     the phone locked (for the gym) are a later decision, likely a real
+     Android app.
   8. `exercise-methods.md`, **revised 2 December after the owner played
      step 3** (format pill on the exercise screen; Ladder its own format;
      EMOM's ring clock), ahead of items 3–7. **Step 1 built** 2 December

@@ -165,13 +165,44 @@ errors; every sound plays without error. 329 tests and the build pass.
 Option B failed the 3-minute locked test, so the notification step is
 dropped. Instead:
 
-- [ ] A dark "pocket" rest screen: during a rest the exercise screen
+- [x] A dark "pocket" rest screen: during a rest the exercise screen
   dims to a near-black face with the countdown in large, dim figures, so
   the screen held on by the wake lock costs little battery. A tap anywhere
   brings back the normal screen. Small decision for the build: whether it
   ignores stray pocket touches (for example needs a long press).
-- [ ] If the wake lock is refused (battery saver), one quiet line on the
+- [x] If the wake lock is refused (battery saver), one quiet line on the
   rest screen says the alarm may not sound if the phone locks.
+
+**Built 3 December 2026** (`usePocket` and the rest view in
+`src/screens/SessionFlow.tsx`, `src/lib/wakeLock.ts`, `src/timerContext.tsx`,
+`.pocket` in `src/styles.css`):
+- The rest screen goes **black after 6 seconds untouched**, with "REST" and
+  the countdown large in dim grey (the same in light and dark mode). Not
+  while ⓘ or the format sheet is open. When the rest ends the normal
+  screen is back with the next set, and the alarm sounds.
+- **Small decision, stray touches:** a single tap wakes it, not a long
+  press. The pocket screen is one big button that only wakes the screen:
+  a touch on it never reaches "Start set now" or "− 15 s" underneath, so a
+  stray pocket touch can at worst light the screen. Touching the normal
+  rest screen restarts the 6 seconds, and it goes dark again by itself. A
+  long press would make a quick glance awkward for no gain.
+- **Wake lock refused** (battery saver, a browser without it): "The phone
+  won't keep the screen on. If it locks, the alarm may not sound." under the
+  ring, and on the pocket screen. `useWakeLock` now says whether it was
+  refused; the timer passes it on as `wakeRefused`.
+
+Checked in the dev preview at 375 px, light and dark: black after 6 s; a
+tap where "Start set 3 now" lies beneath only woke it, the rest ran on;
+touching the rest screen restarted the wait; the pocket screen left by
+itself when the rest ended; the warning line with the lock refused (the
+preview pane refuses it) and gone with a stand-in lock that succeeds. 329
+tests and the build pass. **Not tried on the phone**: real battery saver,
+and a phone in a pocket.
+
+**Not done here:** the next item (go back to the exercise when a rest ends
+elsewhere) was not in this build's brief. Note for whoever builds it:
+`owner` on the timer is now taken by EMOM and Intervals runs
+(`src/lib/methodRun.ts`), so the rest needs its own field.
 - [ ] The running timer remembers which exercise started the rest (an
   `owner` address stored with it in `timerContext.tsx`). When the rest
   ends and the app is elsewhere (another tab, the routine list), it goes

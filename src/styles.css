@@ -2310,6 +2310,69 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* The phone would not keep the screen on (rest-timer plan, step 3). */
+.rest-warn {
+  max-width: 32ch;
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* The pocket screen (rest-timer plan, step 3): a rest left alone goes near black, with the
+   countdown large and dim, so the screen held on costs little battery. The same in light and
+   dark mode on purpose. One tap anywhere brings the rest screen back. */
+.pocket {
+  position: fixed;
+  inset: 0;
+  z-index: 19; /* over the session screen, under sheets (20) and toasts */
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 0;
+  background: #000;
+  color: #5e5e5e;
+  font: inherit;
+  cursor: pointer;
+  animation: pocket-in 0.6s ease;
+}
+
+.pocket .word {
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pocket .clock {
+  font-size: clamp(5rem, 30vw, 8rem);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pocket .warn {
+  max-width: 26ch;
+  margin-top: var(--sp-4);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+@keyframes pocket-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pocket {
+    animation: none;
+  }
+}
+
 .up-next {
   display: flex;
   align-items: center;

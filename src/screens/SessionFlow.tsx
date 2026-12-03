@@ -173,6 +173,36 @@ function logLabel({ editing, setNo, side, rests }: { editing: boolean; setNo: nu
 
 /* ── One exercise at a time: log a set, rest, repeat ──────── */
 
+/** After this long untouched, the rest screen goes dark (the pocket screen). */
+const POCKET_AFTER_MS = 6000;
+
+/** The quiet line when the phone will not keep the screen on during a rest. */
+const WAKE_REFUSED = 'The phone won’t keep the screen on. If it locks, the alarm may not sound.';
+
+/**
+ * The pocket screen (`docs/plans/rest-timer.md`, step 3, option A): while `active` (a rest on
+ * the exercise screen), the screen goes near black after a few seconds untouched. `touched`
+ * brings the normal screen back and starts the wait again; touching the normal screen does too.
+ */
+function usePocket(active: boolean): { pocket: boolean; touched: () => void } {
+  const [pocket, setPocket] = useState(false);
+  const [touches, setTouches] = useState(0);
+  useEffect(() => {
+    if (!active) {
+      setPocket(false);
+      return;
+    }
+    if (pocket) return;
+    const id = window.setTimeout(() => setPocket(true), POCKET_AFTER_MS);
+    return () => window.clearTimeout(id);
+  }, [active, pocket, touches]);
+  const touched = useCallback(() => {
+    setPocket(false);
+    setTouches((n) => n + 1);
+  }, []);
+  return { pocket: active && pocket, touched };
+}
+
 /**
  * Unlogged changes on each exercise screen, by session and exercise, while the app stays open.
  * Not saved to the database: closing the app forgets them, as before; a logged set is saved.
@@ -422,6 +452,8 @@ export function FocusExercise({
 
   const pos = timer.position;
   const resting = timer.active && timer.name === REST_TIMER && !!pos && !pos.done;
+  // The rest screen goes dark when left alone (not while a sheet is open over it).
+  const { pocket, touched } = usePocket(resting && !info && !formatOpen);
 
   const summary = itemLine(item) || exercise.equipment;
 
@@ -554,9 +586,10 @@ export function FocusExercise({
     const total = pos.phase?.seconds ?? 1;
     const ring = 2 * Math.PI * 126;
     const doneHere = setsDone(item, entries);
+    const left = formatSeconds(Math.ceil(pos.remaining));
     return (
       <>
-        <div className="s-body rest">
+        <div className="s-body rest" onPointerDown={touched}>
           <span className="logged-chip">
             {Icon.check}
             {doneHere ? `Set ${doneHere} logged` : 'Exercise done'}
@@ -577,11 +610,12 @@ export function FocusExercise({
             <div className="face">
               <span className="word">Rest</span>
               <span className="clock" role="timer" aria-live="off">
-                {formatSeconds(Math.ceil(pos.remaining))}
+                {left}
               </span>
               <span className="of">of {formatSeconds(total)}</span>
             </div>
           </div>
+          {timer.wakeRefused && <p className="rest-warn">{WAKE_REFUSED}</p>}
           <div className="rest-adjust">
             <button type="button" aria-label="Take 15 seconds off" onClick={() => timer.extend(-15)}>
               − 15 s
@@ -598,12 +632,21 @@ export function FocusExercise({
             {current != null && <b className="amount">{compactSet(vals, exercise.measure)}</b>}
           </div>
         </div>
-        <div className="s-foot">
+        <div className="s-foot" onPointerDown={touched}>
           <button className="btn outline big block" onClick={timer.stop}>
             {current != null ? `Start ${unit.toLowerCase()} ${current} now` : 'Skip rest'}
             {Icon.arrow}
           </button>
         </div>
+        {pocket && (
+          // The pocket screen: near black, so the screen held on costs little battery. One tap
+          // anywhere only brings the rest screen back; it never presses what is under it.
+          <button type="button" className="pocket" onClick={touched} aria-label={`Rest, ${left} left. Tap to show the rest screen.`}>
+            <span className="word">Rest</span>
+            <span className="clock">{left}</span>
+            {timer.wakeRefused && <span className="warn">{WAKE_REFUSED}</span>}
+          </button>
+        )}
         {infoSheet}
         {formatSheet}
       </>
