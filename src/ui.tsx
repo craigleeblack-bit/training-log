@@ -34,11 +34,6 @@ export function Page({
   /** Small line above a sub-page's title, such as the space a programme belongs to. */
   kicker?: string;
   back?: boolean | string;
-  /**
-   * @deprecated No longer needed: a page without `back` gets the tab title. Still accepted so
-   * older screens compile; it is removed in the design review's sweep (step 6).
-   */
-  large?: boolean;
   actions?: ReactNode;
   children: ReactNode;
 }) {

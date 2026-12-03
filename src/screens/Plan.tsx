@@ -455,7 +455,7 @@ export default function PlanScreen({
   if (!embedded) {
     // The phone: the week as jigsaw pieces, then routines folded into their spaces.
     return (
-      <Page title="Plan" large>
+      <Page title="Plan">
         <SectionTitle>Week</SectionTitle>
         <JigsawWeek
           byDay={byDay}

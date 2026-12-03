@@ -435,7 +435,6 @@ export default function TimerScreen() {
   return (
     <Page
       title="Timer"
-      large
       actions={
         <button className="icon-btn" aria-label="Timer options" onClick={() => setOptions(true)}>
           {Icon.settings}

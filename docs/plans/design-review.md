@@ -323,13 +323,41 @@ pill, outside the alarm card); 323 tests and the build pass.
 
 ### 6. Sweep
 
-- [ ] Every remaining `font-size`, `border-radius` and padding in px in
+- [x] Every remaining `font-size`, `border-radius` and padding in px in
   `styles.css` either uses a token or carries a comment saying why not.
-- [ ] Contrast check, light and dark, every text at least 4.5 : 1, as in the
+- [x] Contrast check, light and dark, every text at least 4.5 : 1, as in the
   tidy-up.
 
 Done: the measure on every main screen shows at most the seven type sizes,
 three weights and four radii.
+
+*Built 3 December 2026.* Small decisions:
+- **Dead rules removed first** (40 rules, about 270 lines): the old hero,
+  ticks, slots, set rows, checklist and others that no screen uses.
+- **The mapping**, applied by a script over the whole file. Type: under
+  13 px to `--text-label`, to 15 to `--text-small`, to 18 to `--text-body`,
+  to 24 to `--text-heading`, to 32 to `--text-title`, 40 to 48 to
+  `--text-number`. Weights: 400 and 500 to 400 (the name in Edit
+  routine's list to 600, as names are elsewhere); 560 to 650 to 600; 680
+  to 750 to 700. Corners: 3 px or less to `--r-pill` (thin bars), 8 to 9
+  to `--r-sm`, 10 to 14 to `--r-md`, 16 to 26 to `--r-lg` (buttons
+  `--r-md`), 99 and 999 to `--r-pill`. Padding, each px value: up to 5 to
+  `--sp-1`, 6 to 8 to `--sp-2`, 10 to 13 to `--sp-3`, 14 to 18 to
+  `--sp-4`, 20 to 26 to `--sp-5`, 28 to 32 to `--sp-6`. So some notes and
+  bars are a few px roomier (10 became 12, 14 became 16).
+- **Kept off the scale, each with a comment:** the three clocks that grow
+  with the screen (timer, rest ring, a route's big number), a grouped
+  item's 4 px corner, and paddings that line things up (room for a
+  unit, a bullet indent, the tab bar's room, the wide editor's foot).
+- `--radius` is gone; the `large` prop on `Page` is gone; the `.seg`
+  buttons are on the tokens (`--r-sm` inside `--r-md`, small text).
+
+Checked at 375 px, light and dark, by a measure over 18 screens (Today,
+Week, Plan, Review, Timer, Library, Settings, Exercises, an exercise,
+the routine, Edit routine, a space, History, Calendar, More, Passes, a
+day): type 12/14/16/20/28/34/48 (and the reps hero, 72), weights
+400/600/700, corners 8/12/16/pill and circles; every text at least
+4.5 : 1 in both modes. 323 tests and the build pass.
 
 ## How it's checked
 

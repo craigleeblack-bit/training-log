@@ -39,9 +39,6 @@
   --route: #3456d1;
   --route-start: #1f7a55;
   --route-edge: #ffffff;
-  /* Older screens' corner. The shared parts use --r-md / --r-lg from
-     tokens.css; the rest move over screen by screen (design review). */
-  --radius: 14px;
   --shadow: 0 1px 2px rgba(20, 23, 28, 0.05);
   --nav-h: 60px;
   color-scheme: light dark;
@@ -137,7 +134,7 @@ button {
   max-width: 640px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px);
+  padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 72px); /* the tab bar, plus room so the last thing on a page clears it */
 }
 
 /* ── Page header ─────────────────────────────────────────────
@@ -484,11 +481,11 @@ button {
   display: grid;
   gap: 14px;
   min-width: 0;
-  padding: 12px;
+  padding: var(--sp-3);
   min-height: 84px;
   align-content: space-between;
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
   text-align: left;
@@ -499,15 +496,15 @@ button {
 }
 
 .space-card .name {
-  font-size: 0.94rem;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .space-card .sub {
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -528,7 +525,7 @@ button {
   background: transparent;
   box-shadow: none;
   color: var(--muted);
-  font-weight: 560;
+  font-weight: var(--weight-strong);
 }
 
 /* ── Buttons ─────────────────────────────────────────────────
@@ -635,12 +632,6 @@ button {
   gap: 10px;
 }
 
-.grid-3 {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 10px;
-}
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -659,12 +650,12 @@ button {
 .chip {
   min-width: 40px;
   min-height: 38px;
-  padding: 0 12px;
+  padding: 0 var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
-  font-weight: 560;
-  font-size: 0.92rem;
+  font-weight: var(--weight-strong);
+  font-size: var(--text-small);
 }
 
 .chip.on {
@@ -694,7 +685,7 @@ button {
 .badge {
   display: inline-flex;
   align-items: center;
-  padding: 2px var(--sp-2);
+  padding: var(--sp-1) var(--sp-2);
   border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--muted);
@@ -713,61 +704,12 @@ button {
   color: var(--warn-ink);
 }
 
-/* ── Today ───────────────────────────────────────────────── */
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.hero h2 {
-  font-size: 2.5rem;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
-  overflow-wrap: anywhere;
-}
-
-.hero h2.long {
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.hero .lede {
-  margin-top: 6px;
-  font-size: 0.94rem;
-  color: var(--muted);
-}
-
-.hero .lede.one-line {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+/* ── Small shared pieces: clamped text, the big tick, tiles ─ */
 .clamp {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-}
-
-.hero-done {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.hero-done h2 {
-  font-size: 1.75rem;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
 }
 
 .bigcheck {
@@ -797,14 +739,9 @@ button {
   align-content: start;
   gap: 6px;
   min-width: 0;
-  padding: 12px;
-  border-radius: 16px;
+  padding: var(--sp-3);
+  border-radius: var(--r-lg);
   background: var(--bg);
-}
-
-.tiles.on-bg .tile {
-  border: 1px solid var(--line);
-  background: var(--surface);
 }
 
 .tile .ico {
@@ -815,8 +752,8 @@ button {
 
 .tile b {
   display: block;
-  font-size: 1.12rem;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
@@ -828,13 +765,13 @@ button {
 
 .tile small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
 .tile .num input {
   min-height: 40px;
-  padding-left: 8px;
+  padding-left: var(--sp-2);
 }
 
 .btn.big {
@@ -858,7 +795,7 @@ button {
   box-sizing: border-box;
   border: 1.5px solid transparent;
   border-radius: 50%;
-  font-size: 0.94rem;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
@@ -872,14 +809,14 @@ button {
   border-color: var(--edge);
   background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .daymark.today {
   border: 2.5px solid var(--tone, var(--accent));
   background: var(--surface);
   color: var(--ink);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .daymark.done {
@@ -895,12 +832,12 @@ button {
 .prescription {
   white-space: pre-wrap;
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: var(--text-body);
 }
 
 .progress {
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   overflow: hidden;
 }
@@ -911,66 +848,6 @@ button {
   background: var(--tone, var(--accent));
 }
 
-/* ── Programme grid ──────────────────────────────────────── */
-.week-label {
-  font-size: 0.8rem;
-  font-weight: 650;
-  color: var(--muted);
-}
-
-.slot {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  text-align: left;
-}
-
-.slot.rest {
-  background: transparent;
-  color: var(--muted);
-}
-
-.slot.today-slot {
-  border-color: var(--tone, var(--accent));
-}
-
-.slot .day {
-  width: 34px;
-  flex: none;
-  font-size: 0.8rem;
-  font-weight: 650;
-  color: var(--muted);
-}
-
-.tick {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  flex: none;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  font-size: 0.75rem;
-  color: transparent;
-}
-
-.tick.done {
-  border-color: transparent;
-  background: var(--ok);
-  color: var(--on-ok);
-}
-
-.tick.skipped {
-  border-color: transparent;
-  background: var(--surface-2);
-  color: var(--muted);
-}
-
 /* ── Set logging ─────────────────────────────────────────── */
 .ex-card {
   display: grid;
@@ -978,35 +855,8 @@ button {
 }
 
 .ex-card h3 {
-  font-size: 1.05rem;
-  font-weight: 620;
-}
-
-.ex-meta {
-  font-size: 0.88rem;
-  color: var(--muted);
-}
-
-.last {
-  font-size: 0.86rem;
-  color: var(--muted);
-  padding: 7px 10px;
-  border-radius: 8px;
-  background: var(--surface-2);
-}
-
-.set-row {
-  display: grid;
-  grid-template-columns: 26px repeat(var(--cols, 2), minmax(0, 1fr)) 44px;
-  align-items: center;
-  gap: 8px;
-}
-
-.set-row .no {
-  font-size: 0.85rem;
-  font-weight: 650;
-  color: var(--muted);
-  text-align: center;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
 }
 
 .num {
@@ -1045,43 +895,6 @@ button {
   pointer-events: none;
 }
 
-.check {
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--faint);
-  font-size: 1.1rem;
-}
-
-.check.on {
-  border-color: transparent;
-  background: var(--ok);
-  color: var(--on-ok);
-}
-
-.checklist-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  background: none;
-  text-align: left;
-}
-
-.checklist-item:last-child {
-  border-bottom: 0;
-}
-
-.checklist-item.on .title {
-  color: var(--muted);
-  text-decoration: line-through;
-}
-
 /* ── Chart ───────────────────────────────────────────────── */
 .chart {
   width: 100%;
@@ -1110,7 +923,7 @@ button {
 
 .chart text {
   fill: var(--muted);
-  font-size: 11px;
+  font-size: var(--text-label);
 }
 
 /* ── Timer ───────────────────────────────────────────────── */
@@ -1118,21 +931,21 @@ button {
   display: grid;
   gap: 6px;
   justify-items: center;
-  padding: 26px 14px;
+  padding: var(--sp-5) var(--sp-4);
   text-align: center;
 }
 
 .timer-face .phase {
-  font-size: 0.95rem;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .timer-face .clock {
-  font-size: clamp(4rem, 24vw, 6.5rem);
-  font-weight: 650;
+  font-size: clamp(4rem, 24vw, 6.5rem); /* grows with the screen: the clock is read from a distance */
+  font-weight: var(--weight-strong);
   line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
@@ -1153,8 +966,8 @@ button {
 }
 
 .timer-face .where {
-  font-size: 1.05rem;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
 }
 
 /* Previous, pause, next. */
@@ -1168,14 +981,14 @@ button {
 .transport .icon-btn {
   width: 56px;
   height: 56px;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
 }
 
 /* A list of labelled − value + rows, used to build and adjust timers. */
 .adjust-list {
   display: grid;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--r-lg);
   background: var(--surface);
   overflow: hidden;
 }
@@ -1189,7 +1002,7 @@ button {
 }
 
 .adjust-list > p {
-  padding: 12px 14px;
+  padding: var(--sp-3) var(--sp-4);
 }
 
 .adjust,
@@ -1199,18 +1012,18 @@ button {
   justify-content: space-between;
   gap: 12px;
   min-height: 56px;
-  padding: 6px 8px 6px 14px;
-  font-weight: 560;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  font-weight: var(--weight-strong);
 }
 
 .toggle {
-  padding-right: 14px;
+  padding-right: var(--sp-4);
 }
 
 .toggle small {
   display: block;
-  font-size: 0.82rem;
-  font-weight: 400;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
   color: var(--muted);
 }
 
@@ -1235,15 +1048,15 @@ button {
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
-  font-weight: 620;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
 .adjust-ctl.wide button {
   width: auto;
-  padding: 0 14px;
+  padding: 0 var(--sp-4);
 }
 
 .adjust-ctl button:disabled {
@@ -1258,8 +1071,8 @@ button {
 .adjust-num {
   width: 68px;
   text-align: center;
-  font-size: 1.1rem;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1268,33 +1081,15 @@ button {
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: none;
   text-align: center;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   outline: none;
 }
 
 .adjust-num input:focus {
-  background: var(--surface-2);
-}
-
-/* The tappable body of a row that also has a small tool button beside it. */
-.row-main {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  margin: -13px 0 -13px -14px;
-  padding: 13px 8px 13px 14px;
-  border: 0;
-  background: none;
-  text-align: left;
-}
-
-.row-main:active {
   background: var(--surface-2);
 }
 
@@ -1309,12 +1104,12 @@ button {
   display: grid;
   gap: 10px;
   justify-items: center;
-  padding: 12px;
+  padding: var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
-  font-size: 0.94rem;
+  font-size: var(--text-small);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -1325,8 +1120,8 @@ button {
   place-items: center;
   width: 100%;
   aspect-ratio: 1;
-  padding: 8px;
-  border-radius: 10px;
+  padding: var(--sp-2);
+  border-radius: var(--r-md);
   background: var(--pass-bg);
   overflow: hidden;
 }
@@ -1353,11 +1148,11 @@ button {
 }
 
 .code-text {
-  padding: 12px 14px;
-  border-radius: 12px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
   background: var(--surface-2);
   font-family: ui-monospace, 'SF Mono', Consolas, monospace;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
   color: var(--ink);
 }
@@ -1387,8 +1182,8 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(env(safe-area-inset-top) + 8px) 8px 8px;
-  font-size: 1.05rem;
+  padding: calc(env(safe-area-inset-top) + var(--sp-2)) var(--sp-2) var(--sp-2);
+  font-size: var(--text-body);
 }
 
 .pass-stage {
@@ -1396,7 +1191,7 @@ button {
   min-height: 0;
   display: grid;
   place-items: center;
-  padding: 8px 20px;
+  padding: var(--sp-2) var(--sp-5);
 }
 
 .pass-stage .code-art {
@@ -1404,16 +1199,16 @@ button {
 }
 
 .pass-hint {
-  padding: 12px 24px calc(env(safe-area-inset-bottom) + 24px);
+  padding: var(--sp-3) var(--sp-5) calc(env(safe-area-inset-bottom) + var(--sp-5));
   text-align: center;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
   opacity: 0.7;
 }
 
 .scan-video {
   width: 100%;
   max-height: 100%;
-  border-radius: 18px;
+  border-radius: var(--r-lg);
   object-fit: cover;
 }
 
@@ -1454,12 +1249,12 @@ button {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
 .chart-read b {
-  font-size: 1rem;
+  font-size: var(--text-body);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
@@ -1498,7 +1293,7 @@ button {
 }
 
 .record {
-  padding-top: 8px;
+  padding-top: var(--sp-2);
   border-top: 1px solid var(--line);
 }
 
@@ -1524,19 +1319,19 @@ button {
 
 .month-head b {
   display: block;
-  font-size: 1.15rem;
-  font-weight: 680;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-bold);
 }
 
 .month-head small {
-  font-size: 0.82rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
 .month {
   display: grid;
   gap: 2px;
-  padding: 10px 6px;
+  padding: var(--sp-3) var(--sp-2);
 }
 
 .month-row {
@@ -1545,9 +1340,9 @@ button {
 }
 
 .month-row.head {
-  padding-bottom: 4px;
-  font-size: 0.75rem;
-  font-weight: 650;
+  padding-bottom: var(--sp-1);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   text-align: center;
   color: var(--muted);
 }
@@ -1558,9 +1353,9 @@ button {
   align-content: start;
   gap: 3px;
   min-height: 48px;
-  padding: 5px 0 4px;
+  padding: var(--sp-1) 0 var(--sp-1);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: none;
 }
 
@@ -1570,7 +1365,7 @@ button {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  font-size: 0.92rem;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1581,7 +1376,7 @@ button {
 .month-day.today .n {
   background: var(--ink);
   color: var(--bg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
 }
 
 .month-day.sel {
@@ -1616,7 +1411,7 @@ button {
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 14px;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
@@ -1630,7 +1425,7 @@ button {
 .track-map {
   width: 100%;
   height: 200px;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
   overflow: hidden;
   /* Leaflet stacks its own layers high; keep them under the app's header and sheets. */
@@ -1641,11 +1436,11 @@ button {
 .track-map-wrap.tall .track-map,
 .track-map.tall {
   height: min(42vh, 340px);
-  border-radius: var(--radius);
+  border-radius: var(--r-lg);
 }
 
 .track-card {
-  padding: 10px;
+  padding: var(--sp-3);
 }
 
 .track-stats {
@@ -1657,32 +1452,32 @@ button {
 .track-stats > div {
   display: grid;
   gap: 2px;
-  padding: 12px 14px;
+  padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: var(--r-lg);
   background: var(--surface);
 }
 
 .track-stats b {
-  font-size: 1.35rem;
-  font-weight: 680;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
 
 .track-stats small {
-  font-size: 0.8rem;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
 .track-stats .big {
   grid-column: 1 / -1;
   justify-items: center;
-  padding: 16px;
+  padding: var(--sp-4);
 }
 
 .track-stats .big b {
-  font-size: clamp(3rem, 17vw, 4.4rem);
+  font-size: clamp(3rem, 17vw, 4.4rem); /* grows with the screen: read at a glance while moving */
   line-height: 1;
 }
 
@@ -1695,11 +1490,11 @@ button {
 .notice {
   display: block;
   width: 100%;
-  padding: 12px 14px;
+  padding: var(--sp-3) var(--sp-4);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface-2);
-  font-size: 0.9rem;
+  font-size: var(--text-small);
   text-align: left;
 }
 
@@ -1725,12 +1520,12 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 16px;
+  padding: var(--sp-3) var(--sp-4);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--ink);
   color: var(--bg);
-  font-weight: 620;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
@@ -1799,16 +1594,16 @@ button {
   max-width: 640px;
   max-height: 92dvh;
   overflow-y: auto;
-  padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px);
-  border-radius: 20px 20px 0 0;
+  padding: var(--sp-4) var(--sp-4) calc(env(safe-area-inset-bottom) + var(--sp-4));
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
   background: var(--bg);
   display: grid;
   gap: 14px;
 }
 
 .sheet h2 {
-  font-size: 1.15rem;
-  font-weight: 650;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
 }
 
 .toast {
@@ -1818,12 +1613,12 @@ button {
   transform: translateX(-50%);
   z-index: 30;
   max-width: calc(100vw - 32px);
-  padding: 10px 16px;
-  border-radius: 12px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
   background: var(--ink);
   color: var(--bg);
-  font-size: 0.92rem;
-  font-weight: 560;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
 }
 
@@ -1885,28 +1680,7 @@ button {
 .chips.two .chip,
 .chips.five .chip {
   min-height: 46px;
-  border-radius: 12px;
-}
-
-.checklist-item .grow {
-  flex: 1;
-  min-width: 0;
-}
-
-.checklist-item .title {
-  font-weight: 560;
-}
-
-.check {
-  display: grid;
-  place-items: center;
-  flex: none;
-  padding: 0;
-}
-
-.tick .ico {
-  width: 14px;
-  height: 14px;
+  border-radius: var(--r-md);
 }
 
 .row > .ico {
@@ -1944,43 +1718,25 @@ button {
   display: grid;
   flex: 1;
   min-width: 0;
-  padding-left: 2px;
+  padding-left: var(--sp-1);
 }
 
 .s-head .mid b {
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .s-head .mid small {
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
-.s-head .finish,
 .s-head .end {
   justify-self: end;
 }
-
-.s-head .finish {
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  background: none;
-  font-size: 0.94rem;
-  font-weight: 650;
-  color: var(--accent-text);
-}
-
-.sets-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-
 
 .mini-pm {
   display: flex;
@@ -1993,7 +1749,7 @@ button {
   width: 44px;
   height: 36px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink);
 }
@@ -2012,7 +1768,6 @@ button {
   box-shadow: inset 4px 0 0 var(--accent);
 }
 
-
 .part-row {
   display: grid;
   grid-template-columns: 64px minmax(0, 1fr);
@@ -2022,11 +1777,7 @@ button {
 /* A row with small tools on the right: reorder, swap, remove. */
 .row.tools {
   gap: 2px;
-  padding-right: 6px;
-}
-
-.row.tools .tick {
-  margin-right: 10px;
+  padding-right: var(--sp-2);
 }
 
 .row.tools .title {
@@ -2075,7 +1826,7 @@ button {
   flex-wrap: nowrap;
   overflow-x: auto;
   margin-inline: -16px;
-  padding-inline: 16px;
+  padding-inline: var(--sp-4);
   scrollbar-width: none;
 }
 
@@ -2101,7 +1852,7 @@ button {
 }
 
 .s-body.top .prescription {
-  font-size: 1.06rem;
+  font-size: var(--text-body);
 }
 
 .s-foot {
@@ -2457,12 +2208,6 @@ button {
   font-weight: var(--weight-strong);
 }
 
-
-
-
-
-
-
 .rest-adjust button:active {
   transform: scale(0.97);
 }
@@ -2477,12 +2222,12 @@ button {
   align-items: center;
   gap: 8px;
   min-height: 32px;
-  padding: 0 14px;
-  border-radius: 999px;
+  padding: 0 var(--sp-4);
+  border-radius: var(--r-pill);
   background: color-mix(in srgb, var(--ok) 16%, var(--bg));
   color: var(--ok-ink);
-  font-size: 0.88rem;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .logged-chip .ico {
@@ -2527,23 +2272,23 @@ button {
 }
 
 .rest-ring .word {
-  font-size: 0.82rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ok-ink);
 }
 
 .rest-ring .clock {
-  font-size: clamp(3.6rem, 20vw, 5.25rem);
-  font-weight: 700;
+  font-size: clamp(3.6rem, 20vw, 5.25rem); /* grows with the screen: the rest is read from a distance */
+  font-weight: var(--weight-bold);
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
 
 .rest-ring .of {
-  font-size: 0.94rem;
+  font-size: var(--text-small);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -2556,12 +2301,12 @@ button {
 .rest-adjust button {
   min-width: 104px;
   height: 48px;
-  padding: 0 18px;
+  padding: 0 var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface);
-  font-size: 0.94rem;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -2571,23 +2316,23 @@ button {
   justify-content: space-between;
   gap: 12px;
   align-self: stretch;
-  padding: 14px 16px;
+  padding: var(--sp-4) var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: var(--r-lg);
   background: var(--surface);
 }
 
 .up-next small {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
 .up-next b {
   display: block;
-  font-size: 1.06rem;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
 }
 
 .up-next .amount {
@@ -2662,7 +2407,7 @@ button {
 }
 
 .amrap-count b {
-  font-size: 2.6rem;
+  font-size: var(--text-number);
   font-weight: var(--weight-bold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -2726,8 +2471,8 @@ button {
 }
 
 .s-body.wrap h1 {
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
@@ -2739,22 +2484,22 @@ button {
 
 .ask h2,
 .ask .q {
-  font-size: 1.06rem;
-  font-weight: 650;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
 }
 
 .ask textarea {
   min-height: 84px;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   resize: vertical;
 }
 
 .cal {
   display: grid;
   gap: 4px;
-  padding: 12px;
+  padding: var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -2767,16 +2512,16 @@ button {
 }
 
 .cal-head {
-  padding: 0 2px 2px;
-  font-size: 0.75rem;
-  font-weight: 600;
+  padding: 0 var(--sp-1) var(--sp-1);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
   text-align: center;
 }
 
 .cal-week {
-  padding: 3px 2px;
-  border-radius: 16px;
+  padding: var(--sp-1) var(--sp-1);
+  border-radius: var(--r-lg);
 }
 
 .cal-week.current {
@@ -2789,7 +2534,7 @@ button {
   height: 48px;
   padding: 0;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: none;
 }
 
@@ -2803,7 +2548,7 @@ button {
   align-items: center;
   justify-content: center;
   gap: 6px 16px;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
@@ -2852,14 +2597,14 @@ button {
 
 .daycard small {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
 .daycard h2 {
-  font-size: 1.25rem;
-  font-weight: 650;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-strong);
   letter-spacing: -0.01em;
 }
 
@@ -2872,7 +2617,7 @@ button {
 
 .daycard .btn {
   min-height: 52px;
-  border-radius: 16px;
+  border-radius: var(--r-md);
 }
 
 /* ── The week: Monday to Sunday, one icon per session ────── */
@@ -2885,23 +2630,18 @@ button {
   flex: none;
 }
 
-.empty-line {
-  color: var(--muted);
-  font-size: 0.94rem;
-}
-
 .lasttime {
   display: grid;
   gap: 4px;
-  padding: 12px 14px;
+  padding: var(--sp-3) var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 
 .lasttime > small {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-bold);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
@@ -2911,7 +2651,7 @@ button {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 0.88rem;
+  font-size: var(--text-small);
 }
 
 .lasttime .line span:last-child {
@@ -2932,9 +2672,9 @@ button {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 8px 12px 8px 8px;
+  padding: var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-2);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink);
   text-align: left;
@@ -2947,12 +2687,12 @@ button {
 }
 
 .icon-choice b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .icon-choice small {
-  font-size: 0.78rem;
-  font-weight: 400;
+  font-size: var(--text-label);
+  font-weight: var(--weight-regular);
   color: var(--muted);
 }
 
@@ -2973,7 +2713,7 @@ button {
   min-width: 40px;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: var(--surface);
   color: var(--ink);
 }
@@ -3009,7 +2749,7 @@ button {
 }
 
 .cal-day .cal-date {
-  font-size: 0.66rem;
+  font-size: var(--text-label);
   line-height: 1;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -3020,16 +2760,11 @@ button {
   min-height: 48px;
   align-content: center;
   gap: 2px;
-  padding: 3px 0;
+  padding: var(--sp-1) 0;
 }
-
 
 .lasttime .line span:last-child {
   white-space: nowrap;
-}
-
-.icon-btn.narrow {
-  width: 32px;
 }
 
 .header .kicker {
@@ -3038,21 +2773,12 @@ button {
   white-space: nowrap;
 }
 
-/* The labelled "+ Set" and the rest adjuster in the live session. */
-.mini-pm button.add-set {
-  width: auto;
-  gap: 4px;
-  padding: 0 12px;
-  grid-auto-flow: column;
-  font-weight: 650;
-  font-size: 0.9rem;
-}
-
+/* The rest adjuster in the live session. */
 .rest-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -3063,9 +2789,9 @@ button {
 
 .rest-row .mini-pm button {
   width: auto;
-  padding: 0 10px;
-  font-size: 0.82rem;
-  font-weight: 600;
+  padding: 0 var(--sp-3);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .chips.days {
@@ -3081,9 +2807,6 @@ button {
 }
 
 /* ── Plan: the week that repeats ─────────────────────────── */
-.plan-lede {
-  margin-top: -6px;
-}
 
 .plan-day {
   display: grid;
@@ -3091,7 +2814,7 @@ button {
   align-items: center;
   gap: 8px;
   min-height: 52px;
-  padding: 6px 4px 6px 14px;
+  padding: var(--sp-2) var(--sp-1) var(--sp-2) var(--sp-4);
   border-bottom: 1px solid var(--line);
 }
 
@@ -3100,8 +2823,8 @@ button {
 }
 
 .plan-dayname {
-  font-size: 0.86rem;
-  font-weight: 700;
+  font-size: var(--text-small);
+  font-weight: var(--weight-bold);
   color: var(--muted);
 }
 
@@ -3118,13 +2841,13 @@ button {
   gap: 6px;
   max-width: 100%;
   min-height: 34px;
-  padding: 4px 12px 4px 8px;
+  padding: var(--sp-1) var(--sp-3) var(--sp-1) var(--sp-2);
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--ink);
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .plan-chip .ico {
@@ -3140,7 +2863,7 @@ button {
 }
 
 .plan-rest {
-  font-size: 0.86rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -3470,7 +3193,7 @@ button {
   flex: none;
   padding: 0;
   border: 0;
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--tone, var(--accent)) 13%, var(--surface));
   color: var(--tone, var(--accent));
 }
@@ -3483,12 +3206,12 @@ button {
 .re-name {
   flex: 1;
   min-width: 0;
-  padding: 2px 0;
+  padding: var(--sp-1) 0;
   border: 0;
   border-bottom: 1.5px solid transparent;
   background: none;
-  font-size: 1.75rem;
-  font-weight: 700;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
   outline: none;
 }
@@ -3500,9 +3223,9 @@ button {
 .re-settings {
   display: grid;
   gap: 18px;
-  padding: 16px;
+  padding: var(--sp-4);
   border: 0;
-  border-radius: 22px;
+  border-radius: var(--r-lg);
 }
 
 .re-settings .field {
@@ -3517,13 +3240,13 @@ button {
 
 .re-space {
   min-height: 40px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
-  font-size: 0.94rem;
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
 }
 
 /* The chosen space: filled in its colour. Words use --tone-text, darker in light mode
@@ -3531,7 +3254,7 @@ button {
 .re-space.on {
   background: var(--tone-text, var(--accent));
   color: var(--accent-ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .re-days {
@@ -3544,11 +3267,11 @@ button {
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
-  font-size: 0.94rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .re-day.on {
@@ -3565,48 +3288,48 @@ button {
 }
 
 .re-style > span {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
 /* A two-part switch: the chosen half is a raised white tab. */
 .seg {
   display: flex;
-  padding: 3px;
-  border-radius: 12px;
+  padding: var(--sp-1);
+  border-radius: var(--r-md);
   background: var(--surface-2);
 }
 
 .seg button {
   min-height: 36px;
-  padding: 0 16px;
+  padding: 0 var(--sp-4);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   background: none;
   color: color-mix(in srgb, var(--muted) 45%, var(--ink));
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-regular);
 }
 
 .seg button.on {
   background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   box-shadow: var(--shadow);
 }
 
 .re-list {
   border: 0;
-  border-radius: 22px;
-  padding: 6px 0 0;
+  border-radius: var(--r-lg);
+  padding: var(--sp-2) 0 0;
 }
 
 .re-row {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding-right: 8px;
+  padding-right: var(--sp-2);
 }
 
 .re-row + .re-row {
@@ -3625,7 +3348,7 @@ button {
   flex: 1;
   min-width: 0;
   min-height: 60px;
-  padding: 8px 8px 8px 16px;
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
   border: 0;
   background: none;
   color: var(--ink);
@@ -3640,15 +3363,15 @@ button {
 .re-ex {
   flex: 1;
   min-width: 0;
-  font-size: 1rem;
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   overflow-wrap: anywhere;
 }
 
 .re-meta {
   max-width: 45%;
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
   text-align: right;
 }
@@ -3658,7 +3381,7 @@ button {
 }
 
 .re-tail {
-  padding: 6px 16px 12px;
+  padding: var(--sp-2) var(--sp-4) var(--sp-3);
 }
 
 .re-add {
@@ -3668,7 +3391,7 @@ button {
   height: 44px;
   padding: 0;
   border: 1.5px dashed var(--edge);
-  border-radius: 12px;
+  border-radius: var(--r-md);
   background: none;
   color: var(--muted);
 }
@@ -3703,18 +3426,18 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 10px 10px 16px;
-  border-radius: var(--radius);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
   background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface));
 }
 
 .rest-bar span {
   flex: 1;
-  font-weight: 650;
+  font-weight: var(--weight-strong);
 }
 
 .rest-bar b {
-  font-size: 1.3rem;
+  font-size: var(--text-heading);
   font-variant-numeric: tabular-nums;
 }
 
@@ -3730,7 +3453,7 @@ button {
 
 .row.unavailable .sub {
   color: var(--warn-ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .kit-filter {
@@ -3738,8 +3461,8 @@ button {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--accent-text);
   text-align: left;
   text-decoration: underline;
@@ -3754,9 +3477,9 @@ button {
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  padding: 20px 20px 20px 24px;
+  padding: var(--sp-5) var(--sp-5) var(--sp-5) var(--sp-5);
   border: 0;
-  border-radius: 26px;
+  border-radius: var(--r-lg);
   background: var(--panel);
   color: var(--on-panel);
   text-align: left;
@@ -3772,15 +3495,15 @@ button {
 }
 
 .sw-label {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--panel-muted);
 }
 
 .sw-clock {
-  font-size: 3rem;
+  font-size: var(--text-number);
   line-height: 1;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
 }
@@ -4227,13 +3950,13 @@ button {
   gap: 10px;
   width: 100%;
   min-height: 48px;
-  padding: 10px 14px;
+  padding: var(--sp-3) var(--sp-4);
   border: 1.5px dashed var(--edge);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--text-small);
   text-align: left;
 }
 
@@ -4265,8 +3988,8 @@ button {
 }
 
 .ex-note > span {
-  font-size: 0.82rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -4277,8 +4000,8 @@ button {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 0.92rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -4291,38 +4014,38 @@ button {
 
 .best-latest > div {
   display: grid;
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: var(--sp-3) var(--sp-3);
+  border-radius: var(--r-md);
   background: var(--surface-2);
 }
 
 .best-latest small {
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
 .best-latest b {
-  font-size: 1.2rem;
+  font-size: var(--text-heading);
   font-variant-numeric: tabular-nums;
 }
 
 .chart-open {
   margin-left: 10px;
-  padding: 2px 10px;
+  padding: var(--sp-1) var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 99px;
+  border-radius: var(--r-pill);
   background: var(--surface);
   color: var(--accent-text);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
 }
 
 .group-label {
   margin: 4px 2px -4px;
-  font-size: 0.76rem;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -4331,8 +4054,8 @@ button {
   grid-template-columns: auto 1fr 1fr;
   align-items: center;
   gap: 8px;
-  font-size: 0.86rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -4356,12 +4079,12 @@ button {
     grid-template-columns: 1fr;
     grid-auto-rows: 72px;
     height: auto;
-    padding-top: 14px;
+    padding-top: var(--sp-4);
   }
 
   .nav a {
     margin: 2px 8px;
-    border-radius: 14px;
+    border-radius: var(--r-md);
   }
 
   .nav a.active {
@@ -4372,7 +4095,7 @@ button {
   .app {
     max-width: calc(640px + var(--rail));
     padding-left: var(--rail);
-    padding-bottom: 48px;
+    padding-bottom: 48px; /* room at the foot of the page (no tab bar beside the rail) */
   }
 
   .pill {
@@ -4386,14 +4109,14 @@ button {
 
   .scrim {
     align-items: center;
-    padding: 24px;
+    padding: var(--sp-5);
   }
 
   .sheet {
     max-width: 560px;
     max-height: 85vh;
-    padding-bottom: 20px;
-    border-radius: 20px;
+    padding-bottom: var(--sp-5);
+    border-radius: var(--r-lg);
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
   }
 }
@@ -4428,14 +4151,14 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 18px 0 12px;
+  padding: var(--sp-4) 0 var(--sp-3);
   background: var(--bg);
 }
 
 .ws-head h2 {
   flex: 1;
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.01em;
 }
 
@@ -4444,11 +4167,11 @@ button {
 }
 
 .ws-plan .ws-head {
-  padding-inline: 16px;
+  padding-inline: var(--sp-4);
 }
 
 .ws-plan .content {
-  padding-bottom: 32px;
+  padding-bottom: var(--sp-6);
 }
 
 .row.selected {
@@ -4461,7 +4184,7 @@ button {
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: 14px;
-  padding: 0 28px 64px;
+  padding: 0 var(--sp-6) 64px; /* room at the foot of the wide editor */
 }
 
 .ws-none {
@@ -4479,14 +4202,14 @@ button {
   flex: 1;
   min-width: 0;
   margin-left: -8px;
-  padding: 4px 8px;
+  padding: var(--sp-1) var(--sp-2);
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--r-md);
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: var(--text-title);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
 }
 
@@ -4531,7 +4254,7 @@ button {
   display: grid;
   align-content: start;
   gap: 12px;
-  padding: 0 16px 32px;
+  padding: 0 var(--sp-4) var(--sp-6);
   background: var(--bg);
 }
 
@@ -4559,9 +4282,9 @@ button {
 }
 
 .rt-head {
-  padding: 0 10px;
-  font-size: 0.72rem;
-  font-weight: 650;
+  padding: 0 var(--sp-3);
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
@@ -4569,25 +4292,25 @@ button {
 
 .rt-item {
   position: relative;
-  padding: 8px 10px;
-  border-radius: 12px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--shadow);
 }
 
 .rt-item.grouped {
   border-left: 3px solid var(--tone, var(--accent));
-  border-radius: 4px;
+  border-radius: 4px; /* small, so the items of a group read as one block */
 }
 
 .rt-item.grouped.g-start {
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
+  border-top-left-radius: var(--r-md);
+  border-top-right-radius: var(--r-md);
 }
 
 .rt-item.grouped.g-end {
-  border-bottom-left-radius: 12px;
-  border-bottom-right-radius: 12px;
+  border-bottom-left-radius: var(--r-md);
+  border-bottom-right-radius: var(--r-md);
 }
 
 .rt-item.grouped:not(.g-start) {
@@ -4597,8 +4320,8 @@ button {
 .rt-band {
   display: block;
   margin: 0 0 4px 60px;
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: var(--text-label);
+  font-weight: var(--weight-bold);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--tone-text, var(--accent-text));
@@ -4629,7 +4352,7 @@ button {
   left: 0;
   right: 0;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-pill);
   background: var(--accent);
 }
 
@@ -4674,14 +4397,14 @@ button {
 }
 
 .rt-name b {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .rt-name small {
-  font-size: 0.78rem;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
@@ -4689,13 +4412,13 @@ button {
   width: 100%;
   min-width: 0;
   height: 36px;
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-sm);
   background: var(--surface-2);
   color: var(--ink);
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
   text-align: left;
 }
@@ -4723,7 +4446,7 @@ button {
 
 /* No reps to type for a ladder (its rungs are the reps) or an AMRAP (its total is counted). */
 .rt-none {
-  padding: 0 8px;
+  padding: 0 var(--sp-2);
   color: var(--faint);
 }
 
@@ -4741,14 +4464,14 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 16px;
-  padding: 12px 0 4px 60px;
+  padding: var(--sp-3) 0 var(--sp-1) 60px; /* lines up with the item text after its handle and icon */
 }
 
 .rt-details label > span {
   display: block;
   margin-bottom: 4px;
-  font-size: 0.78rem;
-  font-weight: 600;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
@@ -4758,9 +4481,9 @@ button {
 }
 
 .rt-empty {
-  padding: 28px;
+  padding: var(--sp-6);
   border: 1.5px dashed var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   text-align: center;
   color: var(--muted);
 }
@@ -4777,15 +4500,15 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
   background: var(--ink);
   color: var(--bg);
 }
 
 .rt-bar span {
   flex: 1;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .rt-bar .btn.ghost {
@@ -5126,7 +4849,7 @@ button.today-rest {
   left: 8px;
   right: 8px;
   height: 3px;
-  border-radius: 2px;
+  border-radius: var(--r-pill);
   background: var(--tone, var(--accent));
 }
 
@@ -5162,9 +4885,9 @@ button.today-rest {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 4px 4px 4px 12px;
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 
@@ -5173,14 +4896,14 @@ button.today-rest {
 }
 
 .ex-timer-row .quiet-link {
-  padding: 0 10px;
+  padding: 0 var(--sp-3);
 }
 
 /* ---- The exercise screen in a tick-off session (TickOffExercise.tsx) ---- */
 
 .s-body.ex-plan {
   gap: 20px;
-  padding-top: 12px;
+  padding-top: var(--sp-3);
 }
 
 .ex-head {
@@ -5207,26 +4930,26 @@ button.today-rest {
   display: inline-flex;
   align-items: center;
   min-height: 30px;
-  padding: 0 12px;
-  border-radius: 999px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   color: var(--ink);
-  font-size: 0.82rem;
-  font-weight: 650;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .ex-tag.strong {
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.02em;
 }
 
 /* Small capitals over a block: "Each round", "Rounds by week". */
 .ex-label {
   margin: 0;
-  font-size: 0.8rem;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -5235,9 +4958,9 @@ button.today-rest {
 .ex-card {
   display: grid;
   gap: 14px;
-  padding: 16px;
+  padding: var(--sp-4);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--r-lg);
   background: var(--surface);
 }
 
@@ -5247,8 +4970,8 @@ button.today-rest {
 }
 
 .ex-target {
-  font-size: 1.35rem;
-  font-weight: 700;
+  font-size: var(--text-heading);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -5268,20 +4991,20 @@ button.today-rest {
 .ex-weeks li {
   display: grid;
   gap: 4px;
-  padding: 8px 10px;
-  border-radius: 10px;
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--r-md);
   background: var(--surface-2);
 }
 
 .ex-weeks span {
-  font-size: 0.75rem;
-  font-weight: 650;
+  font-size: var(--text-label);
+  font-weight: var(--weight-strong);
   color: var(--muted);
 }
 
 .ex-weeks b {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -5293,28 +5016,28 @@ button.today-rest {
   display: grid;
   align-content: start;
   gap: 6px;
-  padding: 14px 12px;
+  padding: var(--sp-4) var(--sp-3);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--r-md);
   background: var(--surface);
 }
 
 .ex-round b {
-  font-size: 1.9rem;
+  font-size: var(--text-title);
   line-height: 1;
-  font-weight: 750;
+  font-weight: var(--weight-bold);
 }
 
 .ex-round span {
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
 }
 
 .ex-timer {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 14px 10px 16px;
+  padding: var(--sp-4) var(--sp-4) var(--sp-3) var(--sp-4);
 }
 
 .ex-timer .grow {
@@ -5325,11 +5048,11 @@ button.today-rest {
 }
 
 .ex-timer b {
-  font-size: 1rem;
+  font-size: var(--text-body);
 }
 
 .ex-timer span {
-  font-size: 0.85rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -5346,7 +5069,7 @@ button.today-rest {
   width: 56px;
   height: 56px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   background: var(--accent);
   color: var(--accent-ink);
   cursor: pointer;
@@ -5362,8 +5085,8 @@ button.today-rest {
   align-items: center;
   justify-content: space-between;
   min-height: 52px;
-  padding: 0 16px;
-  font-weight: 650;
+  padding: 0 var(--sp-4);
+  font-weight: var(--weight-strong);
   list-style: none;
   cursor: pointer;
 }
@@ -5386,9 +5109,9 @@ button.today-rest {
   display: grid;
   gap: 10px;
   margin: 0;
-  padding: 14px 16px 16px 34px;
+  padding: var(--sp-4) var(--sp-4) var(--sp-4) 34px; /* indent for the bullets */
   border-top: 1px solid var(--line);
-  font-size: 0.94rem;
+  font-size: var(--text-small);
   line-height: 1.4;
 }
 
@@ -5397,9 +5120,9 @@ button.today-rest {
   align-items: center;
   gap: 12px;
   min-height: 48px;
-  padding: 0 4px;
+  padding: 0 var(--sp-1);
   color: var(--ink);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-decoration: none;
 }
 
@@ -5417,8 +5140,8 @@ button.today-rest {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 4px 4px 0;
-  border-radius: var(--radius);
+  padding: var(--sp-1) var(--sp-1) var(--sp-1) 0;
+  border-radius: var(--r-md);
   background: color-mix(in srgb, var(--tone, var(--accent)) 16%, var(--surface));
 }
 
@@ -5429,7 +5152,7 @@ button.today-rest {
   gap: 10px;
   min-width: 0;
   min-height: 44px;
-  padding: 0 12px 0 14px;
+  padding: 0 var(--sp-3) 0 var(--sp-4);
   border: 0;
   background: none;
   color: var(--ink);
@@ -5443,11 +5166,11 @@ button.today-rest {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .timer-bar b {
-  font-size: 1.2rem;
+  font-size: var(--text-heading);
   font-variant-numeric: tabular-nums;
 }
 

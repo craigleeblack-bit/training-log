@@ -152,7 +152,7 @@ export default function Review() {
   }, []);
 
   return (
-    <Page title="Review" large>
+    <Page title="Review">
       <ProgressBody />
       {data && <ExerciseIndex exercises={data.exercises} counts={data.counts} />}
       {data && <Running tracks={data.tracks} />}

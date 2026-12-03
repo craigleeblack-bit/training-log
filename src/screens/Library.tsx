@@ -99,7 +99,7 @@ export function Library() {
   const mine = notes.filter((n) => n.kind === 'note');
   const books = notes.filter((n) => n.kind === 'book');
   return (
-    <Page title="Library" large>
+    <Page title="Library">
       <div className="card flush">
         <Link to="/exercises" className="row">
           {Icon.exercises}
