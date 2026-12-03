@@ -17,8 +17,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
      it still Sets?
    - Change sets and rest from the pill on a plain exercise. Missed
      having them under ⓘ?
-2. **Try an EMOM from the pill (built on `further-development`, not
-   published yet; needs the owner's say-so to publish).** A few minutes:
+2. **Try an EMOM from the pill (published 3 December 2026 with the
+   owner's say-so, `c9017dd`; the run passed and the live site carries it;
+   reopen the app once, Settings should end "· c9017dd").** A few minutes:
    - On swings, tap the line under the name, choose EMOM, set Rounds 3
      and Every 0:30. Start it with the phone on the floor: is the ring
      readable from standing, and do the dots fill as each round ends?
