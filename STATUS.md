@@ -37,9 +37,9 @@ pushing it to `main` publishes the app (see `CLAUDE.md`).
    - When it finishes: correct the total, Log it. Then "Correct the total"
      once more. Does it read right?
    - Start another and End early: are the reps tapped still there?
-4. **Formats in Edit routine and History (built 3 December 2026 on
-   `further-development`, not published: it reaches the phone only once
-   the owner says to publish).** A few minutes:
+4. **Formats in Edit routine and History (published 3 December 2026
+   with the owner's say-so, `56855ce`; the run passed and the live site
+   carries it; reopen the app once, Settings should end "· 56855ce").** A few minutes:
    - In Edit routine, open an exercise you set up as a ladder before: does
      it open on Ladder with the right rungs and Each side? Save it.
    - Set another exercise to EMOM there. Does the routine row and, on the
